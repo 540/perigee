@@ -7,6 +7,15 @@ export type FakeClaudeCall = { argv: string[]; stdin: string; cwd: string }
 
 const fakeClaudeDir = fileURLToPath(new URL('../../test/fake-claude', import.meta.url))
 
+export const claudeFixture = (name: string) =>
+  fileURLToPath(new URL(`../../test/fixtures/claude-cli/${name}`, import.meta.url))
+
+export const recordedEvents = (name: string) =>
+  readFileSync(claudeFixture(name), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+
 export const makeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'perigeo-')))
 
 export const fakeClaude = (overrides: Record<string, string> = {}) => {

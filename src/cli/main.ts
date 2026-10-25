@@ -15,7 +15,9 @@ import { listWorkflows } from './list.ts'
 import { listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
-const USAGE = 'usage: perigeo run <file> [--foreground] [--args JSON] | watch <runId> | runs | list'
+const USAGE = 'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | watch <runId> | runs | list'
+
+type RunFlags = { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
 
 const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
 
@@ -38,10 +40,13 @@ const waitForStart = async (runId: string, pid: number) => {
   }
 }
 
-const detach = async (path: string, name: string, repo: string, args: string | undefined) => {
+const forwardedFlags = (values: RunFlags) =>
+  (['args', 'budget'] as const).flatMap((flag) => (values[flag] === undefined ? [] : [`--${flag}`, values[flag]]))
+
+const detach = async (path: string, name: string, repo: string, values: RunFlags) => {
   const runId = makeRunId(name, new Date())
   const argv = [fileURLToPath(import.meta.url), 'run', path, '--foreground', '--run-id', runId, '--cwd', repo]
-  const child = spawn(process.execPath, [...argv, ...(args === undefined ? [] : ['--args', args])], {
+  const child = spawn(process.execPath, [...argv, ...forwardedFlags(values)], {
     detached: true,
     stdio: 'ignore',
   })
@@ -51,13 +56,21 @@ const detach = async (path: string, name: string, repo: string, args: string | u
   await watch(runId)
 }
 
-const run = async (file: string, repo: string, values: { foreground?: boolean; args?: string; 'run-id'?: string }) => {
+const parseBudget = (value: string) => {
+  const match = /^(\d+)(k?)$/.exec(value)
+  if (!match) throw new Error(`--budget expects a number of output tokens, optionally with a k suffix: ${value}`)
+  return Number(match[1]) * (match[2] ? 1000 : 1)
+}
+
+const run = async (file: string, repo: string, values: RunFlags) => {
+  const budget = values.budget === undefined ? null : parseBudget(values.budget)
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
-  if (!values.foreground) return detach(workflow.filename, String(workflow.meta.name), repo, values.args)
+  if (!values.foreground) return detach(workflow.filename, String(workflow.meta.name), repo, values)
   const { result } = await executeRun(workflow, {
     backend: new ClaudeCliBackend(),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
+    budget,
     stateDir: stateDir(),
     runId: values['run-id'],
   })
@@ -72,6 +85,7 @@ const main = async (argv: string[]) => {
       foreground: { type: 'boolean' },
       args: { type: 'string' },
       cwd: { type: 'string' },
+      budget: { type: 'string' },
       'run-id': { type: 'string' },
     },
   })

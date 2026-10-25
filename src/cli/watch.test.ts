@@ -113,6 +113,35 @@ describe('perigeo run', () => {
     assert.equal(lines.at(-1), 'run-end completed  pong')
     assert.equal(code, 0)
   })
+  test('hands --args and --budget to the detached run', async () => {
+    const repo = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), `${SCRIPT.split('\n')[0]}\nreturn args.n * budget.total\n`)
+
+    const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--args', '{"n":3}', '--budget', '2k'], {
+      cwd: repo,
+      env: { ...process.env, PERIGEO_HOME: makeTempDir() },
+    })
+    const { stdout, code } = await exited(child)
+
+    assert.equal(stdout.trimEnd().split('\n').at(-1), 'run-end completed  6000')
+    assert.equal(code, 0)
+  })
+
+  test('rejects a malformed --budget before detaching', () => {
+    const stateDir = makeTempDir()
+    const repo = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), SCRIPT)
+
+    const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--budget', 'mucho'], {
+      cwd: repo,
+      env: { ...process.env, PERIGEO_HOME: stateDir },
+      encoding: 'utf8',
+    })
+
+    assert.match(child.stderr, /--budget expects/)
+    assert.equal(child.status, 1)
+    assert.ok(!existsSync(join(stateDir, 'runs')))
+  })
 })
 
 describe('perigeo watch', () => {

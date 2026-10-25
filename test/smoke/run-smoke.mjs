@@ -6,7 +6,7 @@ import { join } from 'node:path'
 const env = { ...process.env, PERIGEO_HOME: mkdtempSync(join(tmpdir(), 'perigeo-smoke-')) }
 const perigeo = (...args) => spawnSync(process.execPath, ['dist/cli/main.js', ...args], { env, encoding: 'utf8' })
 
-const run = perigeo('run', 'test/smoke/smoke.mjs')
+const run = perigeo('run', 'test/smoke/smoke.mjs', '--budget', '20k')
 process.stdout.write(run.stdout)
 process.stderr.write(run.stderr)
 if (run.status !== 0) throw new Error(`perigeo run terminó con código ${run.status}`)
