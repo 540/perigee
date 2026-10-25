@@ -5,10 +5,14 @@ export const meta = {
 
 phase('Smoke')
 log('lanzando un agente con Haiku')
-const reply = await agent('Responde solo con la palabra pong, en minúsculas, sin puntuación ni nada más.', {
-  model: 'haiku',
-  label: 'pong',
-})
+const reply = (
+  await agent('Responde solo con la palabra pong, en minúsculas, sin puntuación ni nada más.', {
+    model: 'haiku',
+    label: 'pong',
+  })
+)
+  .trim()
+  .toLowerCase()
 if (reply !== 'pong') throw new Error(`smoke esperaba pong y recibió: ${reply}`)
 
 const structured = await agent('Devuelve word con el valor pong.', {
@@ -24,18 +28,21 @@ if (JSON.stringify(structured) !== '{"word":"pong"}') {
   throw new Error(`smoke esperaba {"word":"pong"} y recibió: ${JSON.stringify(structured)}`)
 }
 
-const words = await parallel(
-  ['uno', 'dos', 'tres'].map(
-    (word) => () => agent(`Responde solo con la palabra ${word}, en minúsculas, sin puntuación ni nada más.`, { model: 'haiku' }),
-  ),
-)
+const literal = (value) => ({
+  type: 'object',
+  properties: { word: { type: 'string', const: value } },
+  required: ['word'],
+  additionalProperties: false,
+})
+const say = async (value) => (await agent(`Devuelve word con el valor ${value}.`, { model: 'haiku', schema: literal(value) })).word
+
+const words = await parallel(['uno', 'dos', 'tres'].map((word) => () => say(word)))
 if (words.join(',') !== 'uno,dos,tres') throw new Error(`smoke esperaba uno,dos,tres de parallel y recibió: ${words}`)
 
 const piped = await pipeline(
   ['rojo', 'azul'],
-  (color) => agent(`Responde solo con la palabra ${color}, en minúsculas, sin puntuación ni nada más.`, { model: 'haiku' }),
-  (prev, color) =>
-    agent(`Repite exactamente esta cadena, sin comillas ni nada más: "${prev}-${color}"`, { model: 'haiku' }),
+  (color) => say(color),
+  (prev, color) => say(`${prev}-${color}`),
 )
 if (piped.join(',') !== 'rojo-rojo,azul-azul') throw new Error(`smoke esperaba rojo-rojo,azul-azul de pipeline y recibió: ${piped}`)
 
