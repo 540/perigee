@@ -71,13 +71,15 @@ const drive = async (
   runDirectory.append(startEvent)
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
+    const status = options.signal?.aborted ? 'stopped' : 'completed'
     runDirectory.writeJson('result.json', result ?? null)
-    runDirectory.append({ type: 'run-end', status: 'completed', result })
-    finish('completed')
+    runDirectory.append({ type: 'run-end', status, result })
+    finish(status)
     return { runId, result }
   } catch (error) {
-    runDirectory.append({ type: 'run-end', status: 'failed', error: String(error) })
-    finish('failed')
+    const status = options.signal?.aborted ? 'stopped' : 'failed'
+    runDirectory.append({ type: 'run-end', status, error: String(error) })
+    finish(status)
     throw error
   }
 }

@@ -23,7 +23,13 @@ export type AgentResult = {
   model: string
 }
 
-export type BackendFailureReason = 'error' | 'schema-mismatch' | 'timeout' | 'usage-limit' | 'spawn-failed'
+export type BackendFailureReason =
+  | 'error'
+  | 'schema-mismatch'
+  | 'timeout'
+  | 'usage-limit'
+  | 'spawn-failed'
+  | 'cancelled'
 
 export class BackendError extends Error {
   readonly reason: BackendFailureReason
