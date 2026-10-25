@@ -169,7 +169,7 @@ describe('resumeRun', () => {
     const agentIds = events.filter((event) => event.type === 'agent-start').map((event) => event.agentId)
     assert.equal(new Set(agentIds).size, agentIds.length)
     const metadata = JSON.parse(readFileSync(join(original.stateDir, 'runs', original.runId, 'run.json'), 'utf8'))
-    assert.equal(metadata.status, 'succeeded')
+    assert.equal(metadata.status, 'completed')
   })
 
   test('keeps the budget the run started with', async () => {
