@@ -23,7 +23,7 @@ const perigeoRun = (body: string, extraArgs: string[] = []) => {
   const fake = fakeClaude()
   const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', ...extraArgs], {
     cwd,
-    env: fake.env,
+    env: { ...fake.env, PERIGEO_HOME: makeTempDir() },
     encoding: 'utf8',
   })
   return { ...child, cwd, calls: fake.calls }

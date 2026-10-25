@@ -8,6 +8,7 @@ export type LoadedWorkflow = {
   filename: string
   meta: WorkflowMeta
   body: string
+  source: string
 }
 
 const literalValue = (node: Expression): unknown => {
@@ -56,6 +57,7 @@ export const parseWorkflow = (source: string, filename: string): LoadedWorkflow 
     filename,
     meta: literalValue(init) as WorkflowMeta,
     body: source.slice(0, metaExport.start) + source.slice(metaExport.declaration.start),
+    source,
   }
 }
 
