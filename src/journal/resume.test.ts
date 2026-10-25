@@ -186,6 +186,27 @@ describe('resumeRun', () => {
     assert.equal(result, 20000)
   })
 
+  test('a fully cached resume leaves budget.spent() at 0', async () => {
+    const stateDir = makeTempDir()
+    const script = parseWorkflow(
+      `${META}await parallel([() => agent('a'), () => agent('b')])\nreturn budget.spent()`,
+      '/repo/wf.mjs',
+    )
+    const original = await executeRun(script, {
+      backend: new FakeBackend(() => 'ok', { outputTokens: () => 7 }),
+      cwd: makeTempDir(),
+      stateDir,
+      budget: 1000,
+    })
+    const backend = new FakeBackend(() => 'ok', { outputTokens: () => 7 })
+
+    const { result } = await resumeRun(original.runId, { backend, stateDir, warn: ignoreWarnings })
+
+    assert.equal(original.result, 14)
+    assert.equal(result, 0)
+    assert.equal(backend.requests.length, 0)
+  })
+
   test('serves cached calls without spending or checking the budget', async () => {
     const stateDir = makeTempDir()
     const { runId } = await executeRun(parseWorkflow(`${META}return agent('cacheado')`, '/repo/wf.mjs'), {
