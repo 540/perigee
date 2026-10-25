@@ -1,0 +1,66 @@
+export const failurePolicy = {
+  fixtures: {
+    agentTimeoutMs: 50,
+    slowAgentMs: 500,
+  },
+  inputs: ['situation'],
+  equivalents: [],
+  cases: [
+    {
+      id: 101,
+      situation: 'success',
+      agentResult: '{"ok":true}',
+      nullReason: null,
+      queuedAgents: 'launched',
+      runState: 'completed',
+      backendCalls: 1,
+    },
+    {
+      id: 102,
+      situation: 'api-error-after-cli-retries',
+      agentResult: null,
+      nullReason: 'error',
+      queuedAgents: 'launched',
+      runState: 'completed',
+      backendCalls: 1,
+    },
+    {
+      id: 103,
+      situation: 'schema-mismatch',
+      agentResult: null,
+      nullReason: 'schema-mismatch',
+      queuedAgents: 'launched',
+      runState: 'completed',
+      backendCalls: 1,
+    },
+    {
+      id: 104,
+      situation: 'timeout',
+      agentResult: null,
+      nullReason: 'timeout',
+      queuedAgents: 'launched',
+      runState: 'completed',
+      backendCalls: 1,
+    },
+    {
+      id: 105,
+      situation: 'usage-limit',
+      agentResult: null,
+      nullReason: 'usage-limit',
+      queuedAgents: 'null-usage-limit',
+      runState: 'failed',
+      backendCalls: 1,
+    },
+    {
+      id: 106,
+      situation: 'claude-binary-missing',
+      agentResult: null,
+      nullReason: 'spawn-failed',
+      queuedAgents: 'not-launched',
+      runState: 'failed',
+      backendCalls: 1,
+    },
+  ],
+} as const
+
+export type FailurePolicyCase = (typeof failurePolicy.cases)[number]
