@@ -59,7 +59,7 @@ npm install                  # dependencias y compilación a dist/ (prepare)
 npm link                     # instala el binario perigeo
 npm run check                # tsc (src y tools) + biome check + node --test sobre src/ y tools/
 npm run mutate               # mutación de tablas: cada celda de salida de los .cases.ts debe tener un test que la defienda
-npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku, y su resume desde la caché (cuesta céntimos)
+npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku, y test/smoke/resume.mjs reanudado desde la caché (cuesta céntimos)
 scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el claude real y Haiku
 ```
 
