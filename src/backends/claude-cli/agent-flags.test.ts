@@ -114,6 +114,22 @@ describe('agent() over claude -p', () => {
     )
   })
 
+  test('returns the object without warnings when the schema uses a format ajv does not know', async (t) => {
+    const schema = { ...SCHEMA, properties: { ...SCHEMA.properties, link: { type: 'string', format: 'uri' } } }
+    const warn = t.mock.method(console, 'warn', () => {})
+    useFake({ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') })
+
+    assert.deepEqual(await runAgent({ schema }), { ok: true })
+    assert.equal(warn.mock.callCount(), 0)
+  })
+
+  test('returns the object when the schema uses a keyword ajv does not know', async () => {
+    const schema = { ...SCHEMA, properties: { ok: { type: 'boolean', 'x-hint': 'si todo fue bien' } } }
+    useFake({ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') })
+
+    assert.deepEqual(await runAgent({ schema }), { ok: true })
+  })
+
   for (const c of agentResult.cases) {
     const scenarios = (c.hasSchema ? OUTCOMES : SCHEMALESS_OUTCOMES)[c.processOutcome]
     if (!c.hasSchema && c.processOutcome === 'schema-mismatch') {

@@ -13,7 +13,7 @@ type ResultEvent = {
   modelUsage: Record<string, unknown>
 }
 
-const ajv = new Ajv()
+const ajv = new Ajv({ strict: false, validateFormats: false })
 
 const buildArgs = (request: AgentRequest) => [
   '-p',
