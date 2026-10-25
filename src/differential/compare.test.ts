@@ -33,18 +33,11 @@ const EXPECTED_AGENTS =
   '["fan-a@Fan","fan-c@Fan","pipe-x-1@Pipe","pipe-x-2@Pipe","pipe-y-1@Pipe","pipe-y-2@Pipe","seed@Seed","summary@Summary"]'
 
 describe('differential comparison of the recorded runs', () => {
-  test('both sides agree on values, agents, phases and resume, and run status, and differ in logs', () => {
+  test('both sides agree on values, agents, phases, resume, logs and run status', () => {
     const rows = compare(observeClaudeCode(claudeJournal(), claudeState()), observePerigeo(perigeoJournal()))
     assert.equal(
       formatTable(rows),
-      [
-        'result  ok',
-        'agents  ok',
-        'phases  ok',
-        'resume  ok',
-        'logs    Claude Code ["parallel[1] failed: b"] ≠ perigeo []',
-        'status  ok',
-      ].join('\n'),
+      ['result  ok', 'agents  ok', 'phases  ok', 'resume  ok', 'logs    ok', 'status  ok'].join('\n'),
     )
   })
 
@@ -77,6 +70,12 @@ describe('differential comparison of the recorded runs', () => {
       'los dos {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-1"},{"s":"y-1"}]}, ' +
         'se esperaba {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]}',
     )
+  })
+
+  test('a log missing from the resumed run shows in logs', () => {
+    const recorded = perigeoJournal()
+    const journal = recorded.filter((event, index) => event.type !== 'log' || index < resumeIndex(recorded))
+    assert.equal(rowsFor(journal).logs, 'Claude Code ["parallel[1] failed: b"] ≠ perigeo []')
   })
 
   test('an agent missing from one journal shows in agents', () => {

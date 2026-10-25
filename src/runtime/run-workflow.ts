@@ -36,6 +36,7 @@ export type RunOptions = {
   runDirectory?: RunDirectory
   resume?: ResumeState
   budget?: number | null
+  signal?: AbortSignal
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -68,31 +69,41 @@ const checkItems = (primitive: string, count: number) => {
     throw new Error(`${primitive}() accepts at most ${MAX_ITEMS_PER_CALL} items, got ${count}`)
 }
 
-const parallel = async (thunks: (() => unknown)[]) => {
-  checkItems('parallel', thunks.length)
-  return Promise.all(
-    thunks.map((thunk) =>
-      Promise.resolve()
-        .then(thunk)
-        .catch(() => null),
-    ),
-  )
+const failureMessage = (error: unknown) => {
+  if (typeof error === 'string') return error
+  const message = (error as { message?: unknown } | null | undefined)?.message
+  return typeof message === 'string' ? message : '<non-string error>'
 }
 
-const pipeline = async (items: unknown[], ...stages: Stage[]) => {
-  checkItems('pipeline', items.length)
-  return Promise.all(
-    items.map(async (item, index) => {
-      try {
+const settle = async (primitive: string, tasks: Promise<unknown>[], log: (message: string) => void) =>
+  (await Promise.allSettled(tasks)).map((outcome, index) => {
+    if (outcome.status === 'fulfilled') return outcome.value
+    log(`${primitive}[${index}] failed: ${failureMessage(outcome.reason)}`)
+    return null
+  })
+
+const concurrency = (log: (message: string) => void) => ({
+  parallel: async (thunks: (() => unknown)[]) => {
+    checkItems('parallel', thunks.length)
+    return settle(
+      'parallel',
+      thunks.map((thunk) => Promise.resolve().then(thunk)),
+      log,
+    )
+  },
+  pipeline: async (items: unknown[], ...stages: Stage[]) => {
+    checkItems('pipeline', items.length)
+    return settle(
+      'pipeline',
+      items.map(async (item, index) => {
         let result = item
         for (const stage of stages) result = await stage(result, item, index)
         return result
-      } catch {
-        return null
-      }
-    }),
-  )
-}
+      }),
+      log,
+    )
+  },
+})
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
@@ -107,24 +118,29 @@ export const runWorkflow = async (
     runDirectory,
     resume = { cache: new Map(), agentIdOffset: 0 },
     budget: total = null,
+    signal = new AbortController().signal,
   }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
   let fatalError: BackendError | undefined
   let usageLimitReached = false
+  const cancellation = new AbortController()
+  signal.addEventListener('abort', () => cancellation.abort(new BackendError('cancelled', 'the run was stopped')))
   const runWithTimeout = async (request: AgentRequest) => {
     if (usageLimitReached)
       throw new BackendError('usage-limit', 'not launched: the subscription usage limit was reached')
+    cancellation.signal.throwIfAborted()
     const controller = new AbortController()
     const timer = setTimeout(
       () => controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
       agentTimeoutMs,
     ).unref()
-    const timedOut = new Promise<never>((_, reject) =>
-      controller.signal.addEventListener('abort', () => reject(controller.signal.reason)),
+    const agentSignal = AbortSignal.any([controller.signal, cancellation.signal])
+    const interrupted = new Promise<never>((_, reject) =>
+      agentSignal.addEventListener('abort', () => reject(agentSignal.reason)),
     )
-    return Promise.race([backend.run({ ...request, signal: controller.signal }), timedOut]).finally(() =>
+    return Promise.race([backend.run({ ...request, signal: agentSignal }), interrupted]).finally(() =>
       clearTimeout(timer),
     )
   }
@@ -198,7 +214,7 @@ export const runWorkflow = async (
   }
   const phase = (title: string) => record({ type: 'phase', title })
   const log = (message: string) => record({ type: 'log', message })
-  const context = createContext({ agent, parallel, pipeline, phase, log, args, budget, workflow: nestedWorkflow })
+  const context = createContext({ agent, ...concurrency(log), phase, log, args, budget, workflow: nestedWorkflow })
   sandboxClock(context)
   const script = runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,
