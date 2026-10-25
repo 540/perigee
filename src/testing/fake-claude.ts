@@ -1,0 +1,27 @@
+import { mkdtempSync, readFileSync, realpathSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { delimiter, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+export type FakeClaudeCall = { argv: string[]; stdin: string; cwd: string }
+
+const fakeClaudeDir = fileURLToPath(new URL('../../test/fake-claude', import.meta.url))
+
+export const makeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'perigeo-')))
+
+export const fakeClaude = (overrides: Record<string, string> = {}) => {
+  const recordPath = join(makeTempDir(), 'calls.jsonl')
+  return {
+    env: {
+      ...process.env,
+      PATH: `${fakeClaudeDir}${delimiter}${process.env.PATH}`,
+      FAKE_CLAUDE_RECORD: recordPath,
+      ...overrides,
+    },
+    calls: (): FakeClaudeCall[] =>
+      readFileSync(recordPath, 'utf8')
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line)),
+  }
+}

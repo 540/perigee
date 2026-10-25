@@ -1,0 +1,26 @@
+{
+  "name": "perigeo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "perigeo": "dist/cli/main.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "tsc",
+    "check": "tsc --noEmit && biome check && node --test 'src/**/*.test.ts'",
+    "smoke": "tsc && node dist/cli/main.js run test/smoke/smoke.mjs --foreground"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.3",
+    "@types/node": "^24.19.2",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0"
+  }
+}
