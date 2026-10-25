@@ -6,7 +6,11 @@ import { type JournalEvent, type JournalEventInput, makeRunId, RunDirectory } fr
 import { type LoadedWorkflow, loadWorkflow } from '../loader/load-workflow.ts'
 import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
-export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & { stateDir: string; runId?: string }
+export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & {
+  stateDir: string
+  runId?: string
+  effectiveConfig?: object
+}
 
 export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args' | 'budget' | 'runId'> & {
   scriptPath?: string
@@ -34,7 +38,7 @@ export const headMovedWarning = (stateDir: string, runId: string) =>
 
 export const executeRun = async (
   workflow: LoadedWorkflow,
-  { stateDir, runId: givenRunId, ...options }: ExecuteRunOptions,
+  { stateDir, runId: givenRunId, effectiveConfig, ...options }: ExecuteRunOptions,
 ) => {
   const startedAt = new Date()
   const runId = givenRunId ?? makeRunId(String(workflow.meta.name), startedAt)
@@ -47,7 +51,7 @@ export const executeRun = async (
     args: options.args ?? null,
     repo: options.cwd,
     gitSha: gitSha(options.cwd),
-    effectiveConfig: { backend: options.backend.name },
+    effectiveConfig: effectiveConfig ?? { backend: options.backend.name },
     status: 'running',
     pid: process.pid,
     startedAt: startedAt.toISOString(),
@@ -91,7 +95,10 @@ const cachedOutputs = (events: JournalEvent[]) =>
       .map((event) => [String(event.cacheKey), event.output]),
   )
 
-export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...options }: ResumeRunOptions) => {
+export const resumeRun = async (
+  runId: string,
+  { stateDir, scriptPath, warn, effectiveConfig, ...options }: ResumeRunOptions,
+) => {
   const { runDirectory, events } = RunDirectory.reopen(join(stateDir, 'runs', runId))
   const previous = readMetadata(runDirectory.path)
   const repo = String(previous.repo)
@@ -102,6 +109,7 @@ export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...
     ...previous,
     ...(scriptPath && { scriptPath: workflow.filename }),
     scriptHash: scriptHash(workflow),
+    effectiveConfig: effectiveConfig ?? previous.effectiveConfig,
     status: 'running',
     pid: process.pid,
     endedAt: null,

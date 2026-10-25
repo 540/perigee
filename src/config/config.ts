@@ -1,0 +1,106 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { Ajv, type ErrorObject } from 'ajv'
+import {
+  CLAUDE_CLI_DEFAULTS,
+  ClaudeCliBackend,
+  type ClaudeCliSettings,
+} from '../backends/claude-cli/claude-cli-backend.ts'
+
+export type ClaudeCliConfig = ClaudeCliSettings & { auth: 'subscription' | 'api-key'; model: string | null }
+
+export type Config = {
+  defaultBackend: 'claude-cli'
+  backends: { 'claude-cli': ClaudeCliConfig }
+  maxConcurrency: number
+  maxAgents: number
+  agentTimeoutMinutes: number
+}
+
+export type ConfigFlags = {
+  concurrency?: number
+  agentTimeoutMinutes?: number
+  model?: string
+  skipPermissions?: boolean
+}
+
+const DEFAULTS: Config = {
+  defaultBackend: 'claude-cli',
+  backends: { 'claude-cli': { ...CLAUDE_CLI_DEFAULTS, auth: 'subscription', model: null } },
+  maxConcurrency: 16,
+  maxAgents: 1000,
+  agentTimeoutMinutes: 60,
+}
+
+const count = { type: 'integer', minimum: 1 }
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    defaultBackend: { enum: ['claude-cli'] },
+    backends: {
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        'claude-cli': {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            binary: { type: 'string', minLength: 1 },
+            auth: { enum: ['subscription', 'api-key'] },
+            concurrency: count,
+            permissionMode: { enum: ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan'] },
+            disallowedTools: { type: 'array', items: { type: 'string' } },
+            model: { type: 'string', minLength: 1 },
+          },
+        },
+      },
+    },
+    maxConcurrency: count,
+    maxAgents: count,
+    agentTimeoutMinutes: { type: 'number', exclusiveMinimum: 0 },
+  },
+}
+
+const validate = new Ajv({ allErrors: true }).compile<Partial<Config>>(SCHEMA)
+
+const describeError = (error: ErrorObject) => {
+  if (error.keyword === 'additionalProperties')
+    return `unknown key ${error.instancePath}/${error.params.additionalProperty}`
+  if (error.keyword === 'enum') return `${error.instancePath} must be one of ${error.params.allowedValues.join(', ')}`
+  return `${error.instancePath} ${error.message}`
+}
+
+export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
+  const path = join(stateDir, 'config.json')
+  const file: unknown = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
+  if (!validate(file)) throw new Error(`invalid config ${path}: ${validate.errors?.map(describeError).join('; ')}`)
+  const claude = { ...DEFAULTS.backends['claude-cli'], ...file.backends?.['claude-cli'] }
+  return {
+    ...DEFAULTS,
+    ...file,
+    backends: {
+      'claude-cli': {
+        ...claude,
+        concurrency: flags.concurrency ?? claude.concurrency,
+        permissionMode: flags.skipPermissions ? 'bypassPermissions' : claude.permissionMode,
+        disallowedTools: [...new Set([...CLAUDE_CLI_DEFAULTS.disallowedTools, ...claude.disallowedTools])],
+        model: flags.model ?? claude.model,
+      },
+    },
+    agentTimeoutMinutes: flags.agentTimeoutMinutes ?? file.agentTimeoutMinutes ?? DEFAULTS.agentTimeoutMinutes,
+  }
+}
+
+export const configuredRunOptions = (config: Config) => {
+  const claude = config.backends['claude-cli']
+  return {
+    backend: new ClaudeCliBackend(claude),
+    maxConcurrency: config.maxConcurrency,
+    maxAgents: config.maxAgents,
+    agentTimeoutMs: config.agentTimeoutMinutes * 60_000,
+    defaultModel: claude.model ?? undefined,
+    effectiveConfig: config,
+  }
+}

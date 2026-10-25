@@ -30,7 +30,9 @@ export type RunOptions = {
   cwd: string
   args?: unknown
   maxConcurrency?: number
+  maxAgents?: number
   agentTimeoutMs?: number
+  defaultModel?: string
   runDirectory?: RunDirectory
   resume?: ResumeState
   budget?: number | null
@@ -110,7 +112,9 @@ export const runWorkflow = async (
     cwd,
     args,
     maxConcurrency = 16,
+    maxAgents = MAX_AGENTS_PER_RUN,
     agentTimeoutMs = DEFAULT_AGENT_TIMEOUT_MS,
+    defaultModel,
     runDirectory,
     resume = { cache: new Map(), agentIdOffset: 0 },
     budget: total = null,
@@ -154,8 +158,9 @@ export const runWorkflow = async (
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     if (fatalError) throw fatalError
+    const model = options.model ?? defaultModel
     const hash = createHash('sha256')
-      .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
+      .update(JSON.stringify({ backend: backend.name, model: model ?? null, prompt, options }))
       .digest('hex')
     const repetition = (repetitions.get(hash) ?? 0) + 1
     repetitions.set(hash, repetition)
@@ -164,7 +169,7 @@ export const runWorkflow = async (
     if (!cached && budget.remaining() === 0)
       throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
     agentCalls++
-    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
+    if (agentCalls > maxAgents) throw new Error(`a run can launch at most ${maxAgents} agents`)
     const agentId = `agent-${resume.agentIdOffset + agentCalls}`
     const started = { agentId, label: options.label, phase: agentPhase, cacheKey }
     record({ type: 'agent-start', ...started })
@@ -180,6 +185,7 @@ export const runWorkflow = async (
         prompt,
         cwd,
         ...request,
+        ...(model && { model }),
         ...(runDirectory && {
           transcriptPath: runDirectory.transcriptPath(agentId),
           unclassifiedPath: runDirectory.unclassifiedPath(options.label ?? agentId),

@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 export PERIGEO_HOME="$(mktemp -d)"
+echo '{"backends":{"claude-cli":{"model":"haiku","concurrency":2}},"agentTimeoutMinutes":10}' > "$PERIGEO_HOME/config.json"
 node test/smoke/run-smoke.mjs
 node test/smoke/run-stop.mjs
 ran="$(node dist/cli/main.js run test/smoke/resume.mjs --foreground)"
