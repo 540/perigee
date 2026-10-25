@@ -2,6 +2,7 @@ export type AgentRequest = {
   prompt: string
   model?: string
   cwd: string
+  transcriptPath?: string
 }
 
 export type AgentUsage = {
