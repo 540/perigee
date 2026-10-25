@@ -34,7 +34,7 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
     runDirectory.writeJson('run.json', { ...metadata, status, endedAt: new Date().toISOString() })
   runDirectory.writeJson('run.json', metadata)
   runDirectory.writeFile('script.mjs', workflow.source)
-  runDirectory.append({ type: 'run-start', runId })
+  runDirectory.append({ type: 'run-start', runId, budget: options.budget ?? null })
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
     runDirectory.writeJson('result.json', result ?? null)

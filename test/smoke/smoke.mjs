@@ -39,4 +39,8 @@ const piped = await pipeline(
 )
 if (piped.join(',') !== 'rojo-rojo,azul-azul') throw new Error(`smoke esperaba rojo-rojo,azul-azul de pipeline y recibió: ${piped}`)
 
-return [reply, ...words, ...piped, JSON.stringify(structured)].join(' ')
+if (budget.total !== 20000) throw new Error(`smoke esperaba budget.total 20000 y recibió: ${budget.total}`)
+const spent = budget.spent()
+if (!(spent > 0 && spent < 20000)) throw new Error(`smoke esperaba budget.spent() entre 0 y 20000 y recibió: ${spent}`)
+
+return [reply, ...words, ...piped, JSON.stringify(structured), `spent=${spent}`].join(' ')
