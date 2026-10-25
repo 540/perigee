@@ -7,7 +7,7 @@ import {
   type ClaudeCliSettings,
 } from '../backends/claude-cli/claude-cli-backend.ts'
 
-export type ClaudeCliConfig = ClaudeCliSettings & { auth: 'subscription' | 'api-key'; model: string | null }
+export type ClaudeCliConfig = ClaudeCliSettings & { model: string | null }
 
 export type Config = {
   defaultBackend: 'claude-cli'
@@ -26,7 +26,7 @@ export type ConfigFlags = {
 
 const DEFAULTS: Config = {
   defaultBackend: 'claude-cli',
-  backends: { 'claude-cli': { ...CLAUDE_CLI_DEFAULTS, auth: 'subscription', model: null } },
+  backends: { 'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null } },
   maxConcurrency: 16,
   maxAgents: 1000,
   agentTimeoutMinutes: 60,
@@ -77,6 +77,10 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
   const file: unknown = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
   if (!validate(file)) throw new Error(`invalid config ${path}: ${validate.errors?.map(describeError).join('; ')}`)
   const claude = { ...DEFAULTS.backends['claude-cli'], ...file.backends?.['claude-cli'] }
+  if (claude.auth === 'api-key' && !process.env.ANTHROPIC_API_KEY)
+    throw new Error(
+      `invalid config ${path}: /backends/claude-cli/auth api-key requires ANTHROPIC_API_KEY in the environment`,
+    )
   return {
     ...DEFAULTS,
     ...file,

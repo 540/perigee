@@ -19,6 +19,7 @@ const ajv = new Ajv({ strict: false, validateFormats: false })
 
 export type ClaudeCliSettings = {
   binary: string
+  auth: 'subscription' | 'api-key'
   concurrency: number
   permissionMode: string
   disallowedTools: string[]
@@ -26,10 +27,18 @@ export type ClaudeCliSettings = {
 
 export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
   binary: 'claude',
+  auth: 'subscription',
   concurrency: 6,
   permissionMode: 'acceptEdits',
   disallowedTools: ['Workflow', 'ScheduleWakeup', 'CronCreate', 'CronDelete', 'RemoteTrigger'],
 }
+
+const API_KEY_VARIABLES = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']
+
+const buildEnv = (settings: ClaudeCliSettings) =>
+  settings.auth === 'subscription'
+    ? Object.fromEntries(Object.entries(process.env).filter(([name]) => !API_KEY_VARIABLES.includes(name)))
+    : process.env
 
 const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '-p',
@@ -79,6 +88,7 @@ export class ClaudeCliBackend implements Backend {
     return new Promise((resolve, reject) => {
       const child = spawn(this.#settings.binary, buildArgs(request, this.#settings), {
         cwd: request.cwd,
+        env: buildEnv(this.#settings),
         stdio: ['pipe', 'pipe', 'pipe'],
       })
       let stdout = ''
