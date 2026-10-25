@@ -7,6 +7,8 @@ export type AgentRequest = {
   effort?: string
   agentType?: string
   transcriptPath?: string
+  unclassifiedPath?: string
+  signal?: AbortSignal
 }
 
 export type AgentUsage = {
@@ -21,7 +23,7 @@ export type AgentResult = {
   model: string
 }
 
-export type BackendFailureReason = 'error' | 'schema-mismatch'
+export type BackendFailureReason = 'error' | 'schema-mismatch' | 'timeout' | 'usage-limit' | 'spawn-failed'
 
 export class BackendError extends Error {
   readonly reason: BackendFailureReason

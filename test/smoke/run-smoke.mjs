@@ -1,4 +1,6 @@
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const perigeo = (...args) => spawnSync(process.execPath, ['dist/cli/main.js', ...args], { encoding: 'utf8' })
 
@@ -14,3 +16,12 @@ const runs = perigeo('runs')
 process.stdout.write(runs.stdout)
 const row = runs.stdout.split('\n').find((line) => line.startsWith(`${runId} `))
 if (row?.split(/ {2,}/)[3] !== 'completed') throw new Error(`perigeo runs no muestra ${runId} como completed`)
+
+const runPath = join(process.env.PERIGEO_HOME, 'runs', runId)
+const impossible = readFileSync(join(runPath, 'journal.jsonl'), 'utf8')
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line))
+  .find((event) => event.type === 'agent-end' && event.label === 'imposible')
+if (impossible?.output !== null || impossible.reason !== 'schema-mismatch')
+  throw new Error(`smoke esperaba null con motivo schema-mismatch y el journal dice: ${JSON.stringify(impossible)}`)

@@ -48,6 +48,10 @@ export class RunDirectory {
     return join(this.path, 'agents', `${agentId}.jsonl`)
   }
 
+  unclassifiedPath(label: string) {
+    return join(this.path, 'unclassified', `${label}.jsonl`)
+  }
+
   writeFile(name: string, content: string) {
     writeFileSync(join(this.path, name), content)
   }
