@@ -38,8 +38,8 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
     runDirectory.writeJson('result.json', result ?? null)
-    runDirectory.append({ type: 'run-end', status: 'succeeded', result })
-    finish('succeeded')
+    runDirectory.append({ type: 'run-end', status: 'completed', result })
+    finish('completed')
     return { runId, result }
   } catch (error) {
     runDirectory.append({ type: 'run-end', status: 'failed', error: String(error) })

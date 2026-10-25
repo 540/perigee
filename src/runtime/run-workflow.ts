@@ -8,6 +8,7 @@ import { Semaphore } from './semaphore.ts'
 
 const MAX_AGENTS_PER_RUN = 1000
 const MAX_ITEMS_PER_CALL = 4096
+const DEFAULT_AGENT_TIMEOUT_MS = 60 * 60 * 1000
 
 export type AgentOptions = {
   label?: string
@@ -24,6 +25,7 @@ export type RunOptions = {
   cwd: string
   args?: unknown
   maxConcurrency?: number
+  agentTimeoutMs?: number
   runDirectory?: RunDirectory
 }
 
@@ -85,17 +87,36 @@ const pipeline = async (items: unknown[], ...stages: Stage[]) => {
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
-  { backend, cwd, args, maxConcurrency = 16, runDirectory }: RunOptions,
+  { backend, cwd, args, maxConcurrency = 16, agentTimeoutMs = DEFAULT_AGENT_TIMEOUT_MS, runDirectory }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
-  const launch = (request: AgentRequest) => globalSlots.run(() => backendSlots.run(() => backend.run(request)))
+  const fatal = Promise.withResolvers<never>()
+  let fatalError: BackendError | undefined
+  let usageLimitReached = false
+  const runWithTimeout = async (request: AgentRequest) => {
+    if (usageLimitReached)
+      throw new BackendError('usage-limit', 'not launched: the subscription usage limit was reached')
+    const controller = new AbortController()
+    const timer = setTimeout(
+      () => controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
+      agentTimeoutMs,
+    )
+    const timedOut = new Promise<never>((_, reject) =>
+      controller.signal.addEventListener('abort', () => reject(controller.signal.reason)),
+    )
+    return Promise.race([backend.run({ ...request, signal: controller.signal }), timedOut]).finally(() =>
+      clearTimeout(timer),
+    )
+  }
+  const launch = (request: AgentRequest) => globalSlots.run(() => backendSlots.run(() => runWithTimeout(request)))
   const record = (event: JournalEventInput) => runDirectory?.append(event)
   const repetitions = new Map<string, number>()
   let agentCalls = 0
   const agent = async (prompt: string, options: AgentOptions = {}) => {
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
+    if (fatalError) throw fatalError
     agentCalls++
     if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
     const agentId = `agent-${agentCalls}`
@@ -113,7 +134,10 @@ export const runWorkflow = async (
         prompt,
         cwd,
         ...request,
-        ...(runDirectory && { transcriptPath: runDirectory.transcriptPath(agentId) }),
+        ...(runDirectory && {
+          transcriptPath: runDirectory.transcriptPath(agentId),
+          unclassifiedPath: runDirectory.unclassifiedPath(options.label ?? agentId),
+        }),
       })
       record({
         type: 'agent-end',
@@ -127,6 +151,12 @@ export const runWorkflow = async (
     } catch (error) {
       if (!(error instanceof BackendError)) throw error
       record({ type: 'agent-end', ...started, output: null, reason: error.reason, durationMs: durationMs() })
+      if (error.reason === 'usage-limit') usageLimitReached = true
+      if (error.reason === 'spawn-failed') {
+        fatalError = error
+        fatal.reject(error)
+        throw error
+      }
       return null
     }
   }
@@ -134,8 +164,11 @@ export const runWorkflow = async (
   const log = (message: string) => record({ type: 'log', message })
   const context = createContext({ agent, parallel, pipeline, phase, log, args, workflow: nestedWorkflow })
   sandboxClock(context)
-  return runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
+  const script = runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,
     lineOffset: -1,
   })
+  const result = await Promise.race([script, fatal.promise])
+  if (usageLimitReached) throw new Error('the subscription usage limit was reached: resume the run once it resets')
+  return result
 }

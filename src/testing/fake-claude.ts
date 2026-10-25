@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export type FakeClaudeCall = { argv: string[]; stdin: string; cwd: string }
+export type FakeClaudeCall = { argv: string[]; stdin: string; cwd: string; pid: number }
 
 const fakeClaudeDir = fileURLToPath(new URL('../../test/fake-claude', import.meta.url))
 

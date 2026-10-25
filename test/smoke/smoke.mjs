@@ -24,6 +24,18 @@ if (JSON.stringify(structured) !== '{"word":"pong"}') {
   throw new Error(`smoke esperaba {"word":"pong"} y recibió: ${JSON.stringify(structured)}`)
 }
 
+const impossible = await agent('Devuelve n=4.', {
+  model: 'haiku',
+  label: 'imposible',
+  schema: {
+    type: 'object',
+    properties: { n: { type: 'integer', minimum: 5, maximum: 3 } },
+    required: ['n'],
+    additionalProperties: false,
+  },
+})
+if (impossible !== null) throw new Error(`smoke esperaba null del esquema imposible y recibió: ${JSON.stringify(impossible)}`)
+
 const words = await parallel(
   ['uno', 'dos', 'tres'].map(
     (word) => () => agent(`Responde solo con la palabra ${word}, en minúsculas, sin puntuación ni nada más.`, { model: 'haiku' }),

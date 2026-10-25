@@ -1,8 +1,30 @@
 import assert from 'node:assert/strict'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { fakeClaude, makeTempDir } from '../../testing/fake-claude.ts'
 import { BackendError } from '../backend.ts'
 import { ClaudeCliBackend } from './claude-cli-backend.ts'
+
+const fixture = (name: string) => fileURLToPath(new URL(`../../../test/fixtures/claude-cli/${name}`, import.meta.url))
+
+const rejectsWith = (outcome: Promise<unknown>, reason: string, message?: RegExp) =>
+  assert.rejects(outcome, (error) => {
+    assert.ok(error instanceof BackendError)
+    assert.equal(error.reason, reason)
+    if (message) assert.match(error.message, message)
+    return true
+  })
+
+const isAlive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 
 describe('ClaudeCliBackend', () => {
   const originalEnv = process.env
@@ -62,5 +84,53 @@ describe('ClaudeCliBackend', () => {
       assert.equal(error.reason, 'error')
       return true
     })
+  })
+
+  test('recognizes the subscription usage limit', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: fixture('usage-limit.synthetic.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    await rejectsWith(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() }), 'usage-limit')
+  })
+
+  test('treats an API error claude -p gave up on as a classified error', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: fixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
+
+    await rejectsWith(
+      new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), unclassifiedPath }),
+      'error',
+      /issue with the selected model/,
+    )
+    assert.equal(existsSync(unclassifiedPath), false)
+  })
+
+  test('saves the whole output it cannot classify and fails with reason error', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: fixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
+
+    await rejectsWith(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), unclassifiedPath }), 'error')
+    assert.equal(readFileSync(unclassifiedPath, 'utf8'), readFileSync(fixture('interrupted.jsonl'), 'utf8'))
+  })
+
+  test('fails with spawn-failed when the claude binary is not in the PATH', async () => {
+    process.env = { ...originalEnv, PATH: makeTempDir() }
+
+    await rejectsWith(
+      new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() }),
+      'spawn-failed',
+      /claude binary was not found/,
+    )
+  })
+
+  test('kills the claude process when the request is aborted and fails with the abort reason', async () => {
+    useFake({ FAKE_CLAUDE_DELAY_MS: '10000' })
+    const controller = new AbortController()
+    const outcome = new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), signal: controller.signal })
+    while (!existsSync(fake.env.FAKE_CLAUDE_RECORD)) await new Promise((resolve) => setTimeout(resolve, 10))
+
+    controller.abort(new BackendError('timeout', 'too slow'))
+
+    await rejectsWith(outcome, 'timeout')
+    assert.equal(isAlive(fake.calls()[0].pid), false)
   })
 })

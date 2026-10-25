@@ -27,7 +27,10 @@ describe('runWorkflow', () => {
 
     await run("await agent('primero', { model: 'haiku' })", { backend, cwd: '/target/repo' })
 
-    assert.deepEqual(backend.requests, [{ prompt: 'primero', model: 'haiku', cwd: '/target/repo' }])
+    assert.deepEqual(
+      backend.requests.map(({ signal: _signal, ...request }) => request),
+      [{ prompt: 'primero', model: 'haiku', cwd: '/target/repo' }],
+    )
   })
 
   test('delivers args as an object', async () => {

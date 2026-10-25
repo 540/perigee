@@ -1,11 +1,13 @@
 import { spawn } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import { Ajv } from 'ajv'
 import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
 
 type ResultEvent = {
   type: 'result'
   is_error: boolean
+  terminal_reason: string
   result: string
   structured_output?: unknown
   total_cost_usd: number
@@ -35,12 +37,23 @@ const buildArgs = (request: AgentRequest) => [
   ...(request.agentType ? ['--agent', request.agentType] : []),
 ]
 
-const findResult = (stdout: string) =>
-  stdout
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => JSON.parse(line))
-    .find((event): event is ResultEvent => event.type === 'result')
+type StreamEvent = { type: string; rate_limit_info?: { status: string } }
+
+const parseEvents = (stdout: string): StreamEvent[] | undefined => {
+  try {
+    return stdout
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line))
+  } catch {
+    return undefined
+  }
+}
+
+const isResult = (event: StreamEvent): event is StreamEvent & ResultEvent => event.type === 'result'
+
+const isUsageLimit = (event: StreamEvent) =>
+  event.type === 'rate_limit_event' && event.rate_limit_info?.status === 'rejected'
 
 export class ClaudeCliBackend implements Backend {
   readonly name = 'claude-cli'
@@ -58,11 +71,48 @@ export class ClaudeCliBackend implements Backend {
       child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
         stderr += chunk
       })
-      child.on('error', (error) => reject(new BackendError('error', `claude -p could not start: ${error.message}`)))
+      let startError: Error | undefined
+      child.on('error', (error) => {
+        startError = error
+      })
+      request.signal?.addEventListener('abort', () => child.kill())
+      const unclassified = (code: number | null) => {
+        if (request.unclassifiedPath) {
+          mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
+          writeFileSync(request.unclassifiedPath, stdout)
+        }
+        return new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`)
+      }
       child.on('close', (code) => {
-        const result = code === 0 ? findResult(stdout) : undefined
-        if (!result || result.is_error) {
-          reject(new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`))
+        if (startError) {
+          reject(
+            new BackendError(
+              'spawn-failed',
+              `the claude binary was not found or could not start: ${startError.message}`,
+            ),
+          )
+          return
+        }
+        if (request.signal?.aborted) {
+          reject(request.signal.reason)
+          return
+        }
+        const events = parseEvents(stdout)
+        if (!events) {
+          reject(unclassified(code))
+          return
+        }
+        if (events.some(isUsageLimit)) {
+          reject(new BackendError('usage-limit', 'claude -p reached the subscription usage limit'))
+          return
+        }
+        const result = events.find(isResult)
+        if (result?.is_error && result.terminal_reason === 'api_error') {
+          reject(new BackendError('error', `claude -p failed with an API error: ${result.result}`))
+          return
+        }
+        if (code !== 0 || !result || result.is_error) {
+          reject(unclassified(code))
           return
         }
         if (request.schema && !ajv.validate(request.schema, result.structured_output)) {
