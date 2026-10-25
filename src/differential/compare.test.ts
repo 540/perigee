@@ -33,7 +33,7 @@ const EXPECTED_AGENTS =
   '["fan-a@Fan","fan-c@Fan","pipe-x-1@Pipe","pipe-x-2@Pipe","pipe-y-1@Pipe","pipe-y-2@Pipe","seed@Seed","summary@Summary"]'
 
 describe('differential comparison of the recorded runs', () => {
-  test('both sides agree on values, agents, phases and resume, and differ in logs and run status', () => {
+  test('both sides agree on values, agents, phases and resume, and run status, and differ in logs', () => {
     const rows = compare(observeClaudeCode(claudeJournal(), claudeState()), observePerigeo(perigeoJournal()))
     assert.equal(
       formatTable(rows),
@@ -43,7 +43,7 @@ describe('differential comparison of the recorded runs', () => {
         'phases  ok',
         'resume  ok',
         'logs    Claude Code ["parallel[1] failed: b"] ≠ perigeo []',
-        'status  Claude Code "completed" ≠ perigeo "succeeded"',
+        'status  ok',
       ].join('\n'),
     )
   })
