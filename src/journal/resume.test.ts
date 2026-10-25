@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { describe, test } from 'node:test'
+import { appendFileSync, chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { delimiter, join } from 'node:path'
+import { describe, type TestContext, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { BackendError } from '../backends/backend.ts'
 import { FakeBackend, type FakeResponder } from '../backends/fake-backend.ts'
+import { pidAlive } from '../cli/runs.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
 import { executeRun, resumeRun } from '../runtime/execute-run.ts'
 import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
@@ -15,6 +16,7 @@ import { resumeCache } from './__cases__/resume.cases.ts'
 import { readJournal } from './run-directory.ts'
 
 const MAIN = fileURLToPath(new URL('../cli/main.ts', import.meta.url))
+const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fake-claude/claude', import.meta.url))
 const META = "export const meta = { name: 'resume', description: 'workflow de prueba' }\n"
 
 const ignoreWarnings = () => {}
@@ -248,7 +250,7 @@ describe('resumeRun', () => {
   })
 })
 
-describe('perigeo resume', () => {
+describe('perigeo resume --foreground', () => {
   const script = (value: string) => `${META}await agent('x')\nreturn '${value}'\n`
 
   const runInRepo = () => {
@@ -271,7 +273,7 @@ describe('perigeo resume', () => {
     const { repo, runId, perigeo } = runInRepo()
     writeFileSync(join(repo, 'wf.mjs'), script('v2'))
 
-    const resumed = perigeo('resume', runId)
+    const resumed = perigeo('resume', runId, '--foreground')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.equal(resumed.stderr, '')
@@ -282,7 +284,7 @@ describe('perigeo resume', () => {
     const { repo, runId, perigeo, claude } = runInRepo()
     writeFileSync(join(repo, 'wf-editado.mjs'), script('editado'))
 
-    const resumed = perigeo('resume', runId, '--script', './wf-editado.mjs')
+    const resumed = perigeo('resume', runId, '--foreground', '--script', './wf-editado.mjs')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.equal(resumed.stdout, 'editado\n')
@@ -295,10 +297,88 @@ describe('perigeo resume', () => {
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'otro')
     const after = git(repo, 'rev-parse', 'HEAD').trim()
 
-    const resumed = perigeo('resume', runId)
+    const resumed = perigeo('resume', runId, '--foreground')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.match(resumed.stderr, new RegExp(`warning: .*${before}.*${after}`))
     assert.equal(resumed.stdout, 'v1\n')
+  })
+})
+
+describe('perigeo resume', () => {
+  const killChildOf = (t: TestContext, stateDir: string, runId: string) =>
+    t.after(() => {
+      const { pid } = JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8'))
+      if (pid !== process.pid && pidAlive(pid)) process.kill(pid)
+    })
+
+  const crashedOnSecondAgent = () => {
+    const repo = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), `${META}await agent('uno')\nreturn agent('dos')\n`)
+    const bin = makeTempDir()
+    const marker = join(bin, 'first-call-done')
+    writeFileSync(
+      join(bin, 'claude'),
+      `#!/bin/sh\nif [ -e '${marker}' ]; then kill -9 $PPID; exit 1; fi\ntouch '${marker}'\nexec '${FAKE_CLAUDE}' "$@"\n`,
+    )
+    chmodSync(join(bin, 'claude'), 0o755)
+    const stateDir = makeTempDir()
+    const claude = fakeClaude({ PERIGEO_HOME: stateDir })
+    const env = withoutGit(claude.env)
+    const crashed = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground'], {
+      cwd: repo,
+      env: { ...env, PATH: `${bin}${delimiter}${env.PATH}` },
+      encoding: 'utf8',
+    })
+    assert.equal(crashed.signal, 'SIGKILL')
+    const [runId] = readdirSync(join(stateDir, 'runs'))
+    return { repo, stateDir, runId, env, claude }
+  }
+
+  test('detaches, prints the runId and follows the run to completed, serving the earlier agents from the cache', (t) => {
+    const crashed = crashedOnSecondAgent()
+    killChildOf(t, crashed.stateDir, crashed.runId)
+
+    const resumed = spawnSync(process.execPath, [MAIN, 'resume', crashed.runId], {
+      cwd: crashed.repo,
+      env: crashed.env,
+      encoding: 'utf8',
+    })
+
+    assert.equal(resumed.status, 0, resumed.stderr)
+    const lines = resumed.stdout.trimEnd().split('\n')
+    assert.equal(lines[0], crashed.runId)
+    assert.equal(lines.at(-1), 'run-end completed  pong')
+    const ends = afterResume(crashed.stateDir, crashed.runId).filter((event) => event.type === 'agent-end')
+    assert.deepEqual(
+      ends.map((event) => [event.output, event.cached ?? false]),
+      [
+        ['pong', true],
+        ['pong', false],
+      ],
+    )
+    assert.equal(crashed.claude.calls().length, 2)
+  })
+
+  test('warns in the terminal when the repo HEAD moved before detaching', (t) => {
+    const repo = makeTempDir()
+    git(repo, 'init', '-q')
+    writeFileSync(join(repo, 'wf.mjs'), `${META}return 'v1'\n`)
+    git(repo, 'add', '.')
+    git(repo, 'commit', '-q', '-m', 'init')
+    const stateDir = makeTempDir()
+    const env = withoutGit(fakeClaude({ PERIGEO_HOME: stateDir }).env)
+    const perigeo = (...args: string[]) =>
+      spawnSync(process.execPath, [MAIN, ...args], { cwd: repo, env, encoding: 'utf8' })
+    assert.equal(perigeo('run', './wf.mjs', '--foreground').status, 0)
+    const [runId] = readdirSync(join(stateDir, 'runs'))
+    killChildOf(t, stateDir, runId)
+    git(repo, 'commit', '-q', '--allow-empty', '-m', 'otro')
+
+    const resumed = perigeo('resume', runId)
+
+    assert.equal(resumed.status, 0, resumed.stderr)
+    assert.match(resumed.stderr, /warning: repo HEAD changed/)
+    assert.equal(resumed.stdout.trimEnd().split('\n').at(-1), 'run-end completed  v1')
   })
 })
