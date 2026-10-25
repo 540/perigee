@@ -57,7 +57,8 @@ Node 24. TypeScript compilado con `tsc`; los tests (`node --test`) importan los 
 ```bash
 npm install                  # dependencias y compilación a dist/ (prepare)
 npm link                     # instala el binario perigeo
-npm run check                # tsc --noEmit + biome check + node --test 'src/**/*.test.ts'
+npm run check                # tsc (src y tools) + biome check + node --test sobre src/ y tools/
+npm run mutate               # mutación de tablas: cada celda de salida de los .cases.ts debe tener un test que la defienda
 npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku (cuesta céntimos)
 scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el claude real y Haiku
 ```
@@ -65,7 +66,8 @@ scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el c
 - **No se cierra un bead con `npm run check` en rojo.** El hook de pre-commit (`.beads/hooks/pre-commit`, vía `core.hooksPath`) lanza `npm run check` y rechaza el commit si falla.
 - `npm run smoke` no forma parte de `npm run check`: se lanza a mano, y cada ticket que toca el backend o la ejecución le añade lo suyo antes de cerrarse.
 - Los tests del backend `claude -p` usan el binario falso `test/fake-claude/claude` en el `PATH`: registra argumentos, stdin y directorio de trabajo, y devuelve la grabación real de `test/fixtures/claude-cli/`.
-- Los `src/**/__cases__/*.cases.ts` son tablas de casos generadas y nunca se editan a mano. Cada test que recorre una tabla lleva el `id` de la fila en su nombre.
+- **No se cierra un bead que añade o cambia tablas si `npm run mutate -- <fichero.cases.ts>` sobre sus `.cases.ts` deja celdas `survived` o `no-test`.** `--report <ruta>` escribe el informe JSON.
+- Los `**/__cases__/*.cases.ts` son tablas de casos generadas y nunca se editan a mano. Cada test que recorre una tabla lleva el `id` de la fila en su nombre.
 
 ## Architecture Overview
 

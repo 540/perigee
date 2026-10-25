@@ -12,8 +12,9 @@
   "scripts": {
     "build": "tsc",
     "prepare": "tsc",
-    "check": "tsc --noEmit && biome check && node --test 'src/**/*.test.ts'",
-    "smoke": "tsc && node dist/cli/main.js run test/smoke/smoke.mjs --foreground"
+    "check": "tsc --noEmit && tsc -p tools && biome check && node --test 'src/**/*.test.ts' 'tools/**/*.test.ts'",
+    "smoke": "tsc && node dist/cli/main.js run test/smoke/smoke.mjs --foreground",
+    "mutate": "node tools/mutate-cases/mutate.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",
