@@ -38,6 +38,7 @@ const sandboxClock = (context: Context) => {
   sandbox.Date.now = nondeterministic('Date.now()')
   sandbox.Math.random = nondeterministic('Math.random()')
   context.Date = new Proxy(sandbox.Date, {
+    apply: nondeterministic('Date() without new'),
     construct: (target, argArray, newTarget) => {
       if (argArray.length === 0) nondeterministic('new Date() without arguments')()
       return Reflect.construct(target, argArray, newTarget)

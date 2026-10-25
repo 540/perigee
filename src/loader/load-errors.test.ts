@@ -68,6 +68,27 @@ describe('script contract errors', () => {
     assert.deepEqual(parseWorkflow(source, FILENAME).meta.phases, [{ title: 'Analyze' }])
   })
 
+  test('Date() called as a function fails at run after 1 agent', async () => {
+    const backend = new FakeBackend(() => 'ok')
+
+    const outcome = await attempt(`${META}${FIRST_AGENT}return Date()`, backend)
+
+    assert.equal(outcome.failsAt, 'run')
+    assert.equal(backend.requests.length, 1)
+    assert.match(
+      outcome.error ?? '',
+      /Date\(\) without new is not allowed in a workflow: it breaks deterministic resume/,
+    )
+  })
+
+  test('new Date(0) and Date.UTC() keep working', async () => {
+    const workflow = parseWorkflow(`${META}return new Date(0).getTime() + Date.UTC(2026, 9, 25)`, FILENAME)
+
+    const result = await runWorkflow(workflow, { backend: new FakeBackend(() => 'ok'), cwd: '/repo' })
+
+    assert.equal(result, Date.UTC(2026, 9, 25))
+  })
+
   for (const defect of ['isolation-worktree', 'nested-workflow-call'] as const) {
     test(`${defect} says it is not supported in this version`, async () => {
       const outcome = await attempt(SCRIPTS[defect], new FakeBackend(() => 'ok'))
