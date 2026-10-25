@@ -1,0 +1,73 @@
+export const workflowResolution = {
+  fixtures: {},
+  inputs: ['requested', 'inRepo', 'inPlugins'],
+  equivalents: [],
+  cases: [
+    {
+      id: 101,
+      requested: './wf/smoke.mjs',
+      inRepo: false,
+      inPlugins: 'none',
+      resolvesTo: './wf/smoke.mjs',
+      error: null,
+    },
+    {
+      id: 102,
+      requested: './wf/missing.mjs',
+      inRepo: false,
+      inPlugins: 'none',
+      resolvesTo: null,
+      error: 'not-found',
+    },
+    {
+      id: 103,
+      requested: 'implement',
+      inRepo: true,
+      inPlugins: 'none',
+      resolvesTo: 'repo',
+      error: null,
+    },
+    {
+      id: 104,
+      requested: 'implement',
+      inRepo: false,
+      inPlugins: 'acme-shop',
+      resolvesTo: 'acme-shop:implement',
+      error: null,
+    },
+    {
+      id: 105,
+      requested: 'implement',
+      inRepo: true,
+      inPlugins: 'acme-shop',
+      resolvesTo: 'repo',
+      error: null,
+    },
+    {
+      id: 106,
+      requested: 'implement',
+      inRepo: false,
+      inPlugins: 'acme-shop+acme-mobile',
+      resolvesTo: null,
+      error: 'ambiguous',
+    },
+    {
+      id: 107,
+      requested: 'acme-shop:implement',
+      inRepo: true,
+      inPlugins: 'acme-shop',
+      resolvesTo: 'acme-shop:implement',
+      error: null,
+    },
+    {
+      id: 108,
+      requested: 'deploy',
+      inRepo: false,
+      inPlugins: 'none',
+      resolvesTo: null,
+      error: 'not-found',
+    },
+  ],
+} as const
+
+export type WorkflowResolutionCase = (typeof workflowResolution.cases)[number]

@@ -43,6 +43,7 @@ const findResult = (stdout: string) =>
 
 export class ClaudeCliBackend implements Backend {
   readonly name = 'claude-cli'
+  readonly maxConcurrency = 6
 
   run(request: AgentRequest): Promise<AgentResult> {
     return new Promise((resolve, reject) => {
