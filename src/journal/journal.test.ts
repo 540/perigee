@@ -153,6 +153,18 @@ describe('agent-end', () => {
     assert.equal(end?.reason, 'error')
   })
 
+  test('carries the phase option of agent() although the backend never receives it', async () => {
+    const script =
+      "export const meta = { name: 'ph', description: 'fase' }\nawait agent('x', { label: 'uno', phase: 'Analyze' })\n"
+    const backend = new FakeBackend(() => 'ok')
+
+    const events = await runInState(script, backend)
+
+    const end = events.find((event) => event.type === 'agent-end')
+    assert.equal(end?.phase, 'Analyze')
+    assert.ok(!('phase' in backend.requests[0]))
+  })
+
   test('numbers repeated calls with the same cache hash', async () => {
     const script =
       "export const meta = { name: 'rep', description: 'repeticiones' }\nawait agent('x'); await agent('x')\n"

@@ -10,8 +10,12 @@ const MAX_AGENTS_PER_RUN = 1000
 const MAX_ITEMS_PER_CALL = 4096
 
 export type AgentOptions = {
-  model?: string
   label?: string
+  phase?: string
+  schema?: object
+  model?: string
+  effort?: string
+  agentType?: string
   isolation?: string
 }
 
@@ -103,7 +107,8 @@ export const runWorkflow = async (
   const repetitions = new Map<string, number>()
   let agentCalls = 0
   const agent = async (prompt: string, options: AgentOptions = {}) => {
-    if (options.isolation !== undefined) throw unsupported(`isolation: '${options.isolation}'`)
+    const { phase: agentPhase, isolation, ...request } = options
+    if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     agentCalls++
     if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
     const agentId = `agent-${resume.agentIdOffset + agentCalls}`
@@ -112,7 +117,7 @@ export const runWorkflow = async (
       .digest('hex')
     const repetition = (repetitions.get(hash) ?? 0) + 1
     repetitions.set(hash, repetition)
-    const started = { agentId, label: options.label, cacheKey: `${hash}:${repetition}` }
+    const started = { agentId, label: options.label, phase: agentPhase, cacheKey: `${hash}:${repetition}` }
     record({ type: 'agent-start', ...started })
     if (resume.cache.has(started.cacheKey)) {
       const output = resume.cache.get(started.cacheKey)
@@ -124,8 +129,8 @@ export const runWorkflow = async (
     try {
       const result = await launch({
         prompt,
-        model: options.model,
         cwd,
+        ...request,
         ...(runDirectory && { transcriptPath: runDirectory.transcriptPath(agentId) }),
       })
       record({

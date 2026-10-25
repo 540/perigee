@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -37,10 +38,11 @@ const setup = ({
   )
   mkdirSync(join(configDir, 'plugins'), { recursive: true })
   writeFileSync(join(configDir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: registry }))
-  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir, PERIGEO_HOME: makeTempDir() })
+  const perigeoHome = makeTempDir()
+  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir, PERIGEO_HOME: perigeoHome })
   const perigeo = (args: string[], cwd = repo) =>
     spawnSync(process.execPath, [MAIN, ...args], { cwd, env: fake.env, encoding: 'utf8' })
-  return { repo, configDir, perigeo, calls: fake.calls }
+  return { repo, configDir, perigeoHome, perigeo, calls: fake.calls }
 }
 
 const returning = (value: string) => `return ${JSON.stringify(value)}`
@@ -59,10 +61,9 @@ describe('workflow resolution', () => {
 
       const child = perigeo(['run', c.requested, '--foreground'])
 
-      if (c.error === null) {
-        assert.equal(child.stdout, `${c.resolvesTo}\n`)
-        assert.equal(child.status, 0)
-      } else {
+      assert.equal(child.stdout, c.resolvesTo === null ? '' : `${c.resolvesTo}\n`)
+      if (c.error === null) assert.equal(child.status, 0)
+      else {
         assert.match(child.stderr, ERRORS[c.error])
         assert.equal(child.status, 1)
       }
@@ -114,6 +115,38 @@ describe('workflow resolution', () => {
 
     assert.equal(perigeo(['run', 'implement', '--foreground']).stdout, 'v2\n')
   })
+})
+
+describe('run directory of a workflow resolved by name', () => {
+  const body = "return 'año ✓'"
+  const origins = [
+    { origin: 'repo', workflowPath: (repo: string) => join(repo, '.claude/workflows/implement.mjs'), plugins: [] },
+    {
+      origin: 'plugin',
+      workflowPath: (_repo: string, configDir: string) =>
+        join(configDir, 'plugins/cache/acme-shop/workflows/implement.mjs'),
+      plugins: [{ name: 'acme-shop', workflows: { 'implement.mjs': body } }],
+    },
+  ]
+  for (const { origin, workflowPath, plugins } of origins) {
+    test(`${origin} workflow leaves its resolved path, sha256 and exact copy`, () => {
+      const { repo, configDir, perigeoHome, perigeo } = setup({
+        repoWorkflows: origin === 'repo' ? { '.claude/workflows/implement.mjs': body } : {},
+        plugins,
+      })
+      const path = workflowPath(repo, configDir)
+
+      assert.equal(perigeo(['run', 'implement', '--foreground']).status, 0)
+
+      const [runId] = readdirSync(join(perigeoHome, 'runs'))
+      const runDir = join(perigeoHome, 'runs', runId)
+      const original = readFileSync(path)
+      const run = JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8'))
+      assert.equal(run.scriptPath, path)
+      assert.equal(run.scriptHash, createHash('sha256').update(original).digest('hex'))
+      assert.deepEqual(readFileSync(join(runDir, 'script.mjs')), original)
+    })
+  }
 })
 
 describe('perigeo run --cwd', () => {
