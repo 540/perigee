@@ -11,6 +11,19 @@ const reply = await agent('Responde solo con la palabra pong, en minúsculas, si
 })
 if (reply !== 'pong') throw new Error(`smoke esperaba pong y recibió: ${reply}`)
 
+const structured = await agent('Devuelve word con el valor pong.', {
+  model: 'haiku',
+  schema: {
+    type: 'object',
+    properties: { word: { type: 'string', enum: ['pong'] } },
+    required: ['word'],
+    additionalProperties: false,
+  },
+})
+if (JSON.stringify(structured) !== '{"word":"pong"}') {
+  throw new Error(`smoke esperaba {"word":"pong"} y recibió: ${JSON.stringify(structured)}`)
+}
+
 const words = await parallel(
   ['uno', 'dos', 'tres'].map(
     (word) => () => agent(`Responde solo con la palabra ${word}, en minúsculas, sin puntuación ni nada más.`, { model: 'haiku' }),
@@ -26,4 +39,4 @@ const piped = await pipeline(
 )
 if (piped.join(',') !== 'rojo-rojo,azul-azul') throw new Error(`smoke esperaba rojo-rojo,azul-azul de pipeline y recibió: ${piped}`)
 
-return [reply, ...words, ...piped].join(' ')
+return [reply, ...words, ...piped, JSON.stringify(structured)].join(' ')
