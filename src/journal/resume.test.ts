@@ -172,6 +172,20 @@ describe('resumeRun', () => {
     assert.equal(metadata.status, 'succeeded')
   })
 
+  test('keeps the budget the run started with', async () => {
+    const stateDir = makeTempDir()
+    const { runId } = await executeRun(parseWorkflow(`${META}return budget.total`, '/repo/wf.mjs'), {
+      backend: new FakeBackend(() => 'ok'),
+      cwd: makeTempDir(),
+      stateDir,
+      budget: 20000,
+    })
+
+    const { result } = await resumeRun(runId, { backend: new FakeBackend(() => 'ok'), stateDir, warn: ignoreWarnings })
+
+    assert.equal(result, 20000)
+  })
+
   test('drops a truncated last journal line before appending', async () => {
     const original = await killedAt("await agent('uno')\nreturn agent('dos')", () => 'ok', 'dos')
     appendFileSync(join(original.stateDir, 'runs', original.runId, 'journal.jsonl'), '{"seq":99,"ty')

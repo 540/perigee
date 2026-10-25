@@ -8,7 +8,7 @@ import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
 export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & { stateDir: string }
 
-export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args'> & {
+export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args' | 'budget'> & {
   scriptPath?: string
   warn: (message: string) => void
 }
@@ -83,6 +83,7 @@ export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...
   const workflow = await loadWorkflow(scriptPath ?? join(runDirectory.path, 'script.mjs'))
   const sha = gitSha(repo)
   if (sha !== previous.gitSha) warn(`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`)
+  const budget = events[0].budget as number | null
   const metadata = {
     ...previous,
     ...(scriptPath && { scriptPath: workflow.filename }),
@@ -95,11 +96,12 @@ export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...
     runDirectory,
     metadata,
     workflow,
-    { type: 'run-resume', runId, scriptPath: workflow.filename, budget: options.budget ?? null },
+    { type: 'run-resume', runId, scriptPath: workflow.filename, budget },
     {
       ...options,
       cwd: repo,
       args: previous.args ?? undefined,
+      budget,
       resume: {
         cache: cachedOutputs(events),
         agentIdOffset: events.filter((event) => event.type === 'agent-start').length,
