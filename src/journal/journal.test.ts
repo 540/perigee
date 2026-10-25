@@ -169,6 +169,20 @@ describe('agent-end', () => {
   })
 })
 
+describe('phase', () => {
+  test('journals a title missing from meta.phases as its own group', async () => {
+    const script =
+      "export const meta = { name: 'fases', description: 'fases', phases: [{ title: 'A' }] }\nphase('A'); phase('Z')\n"
+
+    const events = await runInState(script, new FakeBackend(() => 'ok'))
+
+    assert.deepEqual(
+      events.filter((event) => event.type === 'phase').map((event) => event.title),
+      ['A', 'Z'],
+    )
+  })
+})
+
 describe('runId', () => {
   test('is <workflow>-<date>-<time>-<hex suffix> in local time', () => {
     const runId = makeRunId('implement', new Date(2026, 9, 25, 11, 32))

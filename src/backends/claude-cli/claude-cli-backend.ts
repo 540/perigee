@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process'
-import { writeFileSync } from 'node:fs'
+import { appendFileSync } from 'node:fs'
 import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
 
 type ResultEvent = {
@@ -36,13 +36,13 @@ export class ClaudeCliBackend implements Backend {
       let stderr = ''
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
         stdout += chunk
+        if (request.transcriptPath) appendFileSync(request.transcriptPath, chunk)
       })
       child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
         stderr += chunk
       })
       child.on('error', (error) => reject(new BackendError('error', `claude -p could not start: ${error.message}`)))
       child.on('close', (code) => {
-        if (request.transcriptPath) writeFileSync(request.transcriptPath, stdout)
         const result = code === 0 ? findResult(stdout) : undefined
         if (!result || result.is_error) {
           reject(new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`))
