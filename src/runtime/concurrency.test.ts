@@ -25,12 +25,13 @@ const stageSource = (behaviour: string, n: number) =>
 
 describe('parallel()', () => {
   for (const c of parallelResults.cases) {
-    test(`${c.id}: thunks ${c.thunk0}, ${c.thunk1}, ${c.thunk2} give ${c.result} without rejecting`, async () => {
+    test(`${c.id}: thunks ${c.thunk0}, ${c.thunk1}, ${c.thunk2} give ${c.result} ${c.rejects ? 'and reject' : 'without rejecting'}`, async () => {
       const outcome = run(
         `return JSON.stringify(await parallel([${[c.thunk0, c.thunk1, c.thunk2].map(thunkSource).join(', ')}]))`,
       )
 
-      assert.equal(await outcome, c.result)
+      if (c.rejects) await assert.rejects(outcome)
+      else assert.equal(await outcome, c.result)
     })
   }
 })

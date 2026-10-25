@@ -59,10 +59,9 @@ describe('workflow resolution', () => {
 
       const child = perigeo(['run', c.requested, '--foreground'])
 
-      if (c.error === null) {
-        assert.equal(child.stdout, `${c.resolvesTo}\n`)
-        assert.equal(child.status, 0)
-      } else {
+      assert.equal(child.stdout, c.resolvesTo === null ? '' : `${c.resolvesTo}\n`)
+      if (c.error === null) assert.equal(child.status, 0)
+      else {
         assert.match(child.stderr, ERRORS[c.error])
         assert.equal(child.status, 1)
       }

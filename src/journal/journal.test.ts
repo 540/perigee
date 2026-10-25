@@ -69,11 +69,13 @@ const mainValue = (event: JournalEvent) =>
 
 describe('run directory', () => {
   const { repo, runDir } = perigeoRunInRepo()
-  const read = (name: string) => readFileSync(join(runDir, name), 'utf8')
-  const checks: Record<(typeof runDirFiles.cases)[number]['file'], (requiredContent: string) => void> = {
-    'run.json': (requiredContent) => {
-      const metadata = JSON.parse(read('run.json'))
-      for (const key of requiredContent.split(', ')) assert.ok(key in metadata, `run.json lacks ${key}`)
+  const agentId = readJournal(join(runDir, 'journal.jsonl')).find((event) => event.type === 'agent-start')?.agentId
+  const pathOf = (file: string) => join(runDir, file.replace('<agentId>', String(agentId)))
+  const fields = runDirFiles.cases[0].requiredContent
+  const checks: Record<(typeof runDirFiles.cases)[number]['requiredContent'], (content: string) => void> = {
+    [fields]: (content) => {
+      const metadata = JSON.parse(content)
+      for (const key of fields.split(', ')) assert.ok(key in metadata, `lacks ${key}`)
       assert.equal(metadata.workflow, 'journal')
       assert.equal(metadata.scriptPath, join(repo, 'wf.mjs'))
       assert.equal(metadata.repo, repo)
@@ -82,26 +84,28 @@ describe('run directory', () => {
       assert.equal(typeof metadata.pid, 'number')
       assert.ok(Date.parse(metadata.endedAt) >= Date.parse(metadata.startedAt))
     },
-    'script.mjs': () => {
-      assert.deepEqual(readFileSync(join(runDir, 'script.mjs')), readFileSync(join(repo, 'wf.mjs')))
+    'byte-identical copy of the executed script': (content) => {
+      assert.equal(content, readFileSync(join(repo, 'wf.mjs'), 'utf8'))
     },
-    'journal.jsonl': () => {
-      const lines = read('journal.jsonl').split('\n')
+    'one JSON object per line': (content) => {
+      const lines = content.split('\n')
       assert.equal(lines.pop(), '')
-      for (const line of lines) assert.equal(typeof JSON.parse(line), 'object')
+      assert.deepEqual(
+        lines.map((line) => JSON.parse(line).seq),
+        lines.map((_, index) => index + 1),
+      )
     },
-    'agents/<agentId>.jsonl': () => {
-      const start = readJournal(join(runDir, 'journal.jsonl')).find((event) => event.type === 'agent-start')
-      assert.equal(read(`agents/${start?.agentId}.jsonl`), readFileSync(FIXTURE, 'utf8'))
+    'full stream-json output of that agent': (content) => {
+      assert.equal(content, readFileSync(FIXTURE, 'utf8'))
     },
-    'result.json': () => {
-      assert.equal(JSON.parse(read('result.json')), 7)
+    'value returned by the workflow': (content) => {
+      assert.equal(JSON.parse(content), 7)
     },
   }
 
   for (const c of runDirFiles.cases) {
     test(`${c.id}: ${c.file} holds ${c.requiredContent}`, () => {
-      checks[c.file](c.requiredContent)
+      checks[c.requiredContent](readFileSync(pathOf(c.file), 'utf8'))
     })
   }
 
