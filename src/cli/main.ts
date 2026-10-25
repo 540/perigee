@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
+import { configuredRunOptions, loadConfig } from '../config/config.ts'
 import { makeRunId, readJournal } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
@@ -16,9 +16,18 @@ import { listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--foreground] [--script PATH] | watch <runId> | runs | list'
+  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--dangerously-skip-permissions]'
 
-type RunFlags = { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
+type ConfigFlagValues = {
+  concurrency?: string
+  'agent-timeout'?: string
+  model?: string
+  'dangerously-skip-permissions'?: boolean
+}
+
+type RunFlags = ConfigFlagValues & { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
+
+type ResumeFlags = ConfigFlagValues & { foreground?: boolean; script?: string }
 
 const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
 
@@ -51,8 +60,12 @@ const waitForStart = async (runId: string, pid: number, before: number) => {
   }
 }
 
-const forwardedFlags = (values: RunFlags) =>
-  (['args', 'budget'] as const).flatMap((flag) => (values[flag] === undefined ? [] : [`--${flag}`, values[flag]]))
+const forwardedFlags = (values: RunFlags) => [
+  ...(['args', 'budget', 'concurrency', 'agent-timeout', 'model'] as const).flatMap((flag) =>
+    values[flag] === undefined ? [] : [`--${flag}`, values[flag]],
+  ),
+  ...(values['dangerously-skip-permissions'] ? ['--dangerously-skip-permissions'] : []),
+]
 
 const detach = async (runId: string, args: string[]) => {
   const before = starts(runId)
@@ -72,7 +85,22 @@ const parseBudget = (value: string) => {
   return Number(match[1]) * (match[2] ? 1000 : 1)
 }
 
+const parsePositive = (flag: string, value: string | undefined, valid: (n: number) => boolean) => {
+  if (value === undefined) return undefined
+  if (!valid(Number(value))) throw new Error(`--${flag} expects a positive number: ${value}`)
+  return Number(value)
+}
+
+const config = (values: ConfigFlagValues) =>
+  loadConfig(stateDir(), {
+    concurrency: parsePositive('concurrency', values.concurrency, (n) => Number.isInteger(n) && n > 0),
+    agentTimeoutMinutes: parsePositive('agent-timeout', values['agent-timeout'], (n) => n > 0),
+    model: values.model,
+    skipPermissions: values['dangerously-skip-permissions'],
+  })
+
 const run = async (file: string, repo: string, values: RunFlags) => {
+  const effectiveConfig = config(values)
   const budget = values.budget === undefined ? null : parseBudget(values.budget)
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
   if (!values.foreground) {
@@ -80,7 +108,7 @@ const run = async (file: string, repo: string, values: RunFlags) => {
     return detach(runId, ['run', workflow.filename, '--run-id', runId, '--cwd', repo, ...forwardedFlags(values)])
   }
   const { result } = await executeRun(workflow, {
-    backend: new ClaudeCliBackend(),
+    ...configuredRunOptions(effectiveConfig),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
     budget,
@@ -92,13 +120,19 @@ const run = async (file: string, repo: string, values: RunFlags) => {
 
 const warn = (message: string) => process.stderr.write(`perigeo: warning: ${message}\n`)
 
-const resume = async (runId: string, values: { foreground?: boolean; script?: string }) => {
+const resume = async (runId: string, values: ResumeFlags) => {
+  const effectiveConfig = config(values)
   if (!values.foreground) {
     headMovedWarning(stateDir(), runId).forEach(warn)
-    return detach(runId, ['resume', runId, ...(values.script === undefined ? [] : ['--script', values.script])])
+    return detach(runId, [
+      'resume',
+      runId,
+      ...(values.script === undefined ? [] : ['--script', values.script]),
+      ...forwardedFlags(values),
+    ])
   }
   const { result } = await resumeRun(runId, {
-    backend: new ClaudeCliBackend(),
+    ...configuredRunOptions(effectiveConfig),
     stateDir: stateDir(),
     scriptPath: values.script,
     warn,
@@ -117,6 +151,10 @@ const main = async (argv: string[]) => {
       script: { type: 'string' },
       budget: { type: 'string' },
       'run-id': { type: 'string' },
+      concurrency: { type: 'string' },
+      'agent-timeout': { type: 'string' },
+      model: { type: 'string' },
+      'dangerously-skip-permissions': { type: 'boolean' },
     },
   })
   const [command, target] = positionals

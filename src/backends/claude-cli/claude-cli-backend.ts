@@ -17,20 +17,30 @@ type ResultEvent = {
 
 const ajv = new Ajv({ strict: false, validateFormats: false })
 
-const buildArgs = (request: AgentRequest) => [
+export type ClaudeCliSettings = {
+  binary: string
+  concurrency: number
+  permissionMode: string
+  disallowedTools: string[]
+}
+
+export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
+  binary: 'claude',
+  concurrency: 6,
+  permissionMode: 'acceptEdits',
+  disallowedTools: ['Workflow', 'ScheduleWakeup', 'CronCreate', 'CronDelete', 'RemoteTrigger'],
+}
+
+const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '-p',
   '--output-format',
   'stream-json',
   '--verbose',
   '--permission-mode',
-  'acceptEdits',
+  settings.permissionMode,
   '--no-session-persistence',
   '--disallowedTools',
-  'Workflow',
-  'ScheduleWakeup',
-  'CronCreate',
-  'CronDelete',
-  'RemoteTrigger',
+  ...settings.disallowedTools,
   ...(request.schema ? ['--json-schema', JSON.stringify(request.schema)] : []),
   ...(request.model ? ['--model', request.model] : []),
   ...(request.effort ? ['--effort', request.effort] : []),
@@ -57,11 +67,20 @@ const isUsageLimit = (event: StreamEvent) =>
 
 export class ClaudeCliBackend implements Backend {
   readonly name = 'claude-cli'
-  readonly maxConcurrency = 6
+  readonly maxConcurrency: number
+  readonly #settings: ClaudeCliSettings
+
+  constructor(settings: ClaudeCliSettings = CLAUDE_CLI_DEFAULTS) {
+    this.#settings = settings
+    this.maxConcurrency = settings.concurrency
+  }
 
   run(request: AgentRequest): Promise<AgentResult> {
     return new Promise((resolve, reject) => {
-      const child = spawn('claude', buildArgs(request), { cwd: request.cwd, stdio: ['pipe', 'pipe', 'pipe'] })
+      const child = spawn(this.#settings.binary, buildArgs(request, this.#settings), {
+        cwd: request.cwd,
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
       let stdout = ''
       let stderr = ''
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
