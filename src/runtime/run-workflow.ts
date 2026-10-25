@@ -107,7 +107,6 @@ export const runWorkflow = async (
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
-  const fatal = Promise.withResolvers<never>()
   let fatalError: BackendError | undefined
   let usageLimitReached = false
   const runWithTimeout = async (request: AgentRequest) => {
@@ -186,7 +185,6 @@ export const runWorkflow = async (
       if (error.reason === 'usage-limit') usageLimitReached = true
       if (error.reason === 'spawn-failed') {
         fatalError = error
-        fatal.reject(error)
         throw error
       }
       return null
@@ -200,7 +198,9 @@ export const runWorkflow = async (
     filename: workflow.filename,
     lineOffset: -1,
   })
-  const result = await Promise.race([script, fatal.promise])
+  const result = await script.finally(() => {
+    if (fatalError) throw fatalError
+  })
   if (usageLimitReached) throw new Error('the subscription usage limit was reached: resume the run once it resets')
   return result
 }

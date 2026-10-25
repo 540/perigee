@@ -14,7 +14,8 @@
     "prepare": "tsc",
     "check": "tsc --noEmit && tsc -p tools && biome check && node --test 'src/**/*.test.ts' 'tools/**/*.test.ts'",
     "smoke": "tsc && sh test/smoke/smoke.sh",
-    "mutate": "node tools/mutate-cases/mutate.ts"
+    "mutate": "node tools/mutate-cases/mutate.ts",
+    "differential": "node src/differential/differential.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.3",

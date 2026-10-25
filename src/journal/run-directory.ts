@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, mkdirSync, readFileSync, truncateSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type JournalEventInput = { type: string } & Record<string, unknown>
@@ -57,6 +57,7 @@ export class RunDirectory {
   }
 
   writeJson(name: string, value: unknown) {
-    this.writeFile(name, `${JSON.stringify(value, null, 2)}\n`)
+    this.writeFile(`${name}.tmp`, `${JSON.stringify(value, null, 2)}\n`)
+    renameSync(join(this.path, `${name}.tmp`), join(this.path, name))
   }
 }

@@ -6,9 +6,9 @@ import { type JournalEvent, type JournalEventInput, makeRunId, RunDirectory } fr
 import { type LoadedWorkflow, loadWorkflow } from '../loader/load-workflow.ts'
 import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
-export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & { stateDir: string }
+export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & { stateDir: string; runId?: string }
 
-export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args' | 'budget'> & {
+export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args' | 'budget' | 'runId'> & {
   scriptPath?: string
   warn: (message: string) => void
 }
@@ -22,9 +22,22 @@ const gitSha = (cwd: string) => {
   return git.status === 0 ? git.stdout.trim() : null
 }
 
-export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...options }: ExecuteRunOptions) => {
+const readMetadata = (runDir: string): RunMetadata => JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8'))
+
+const headMoved = (previous: RunMetadata) => {
+  const sha = gitSha(String(previous.repo))
+  return sha === previous.gitSha ? [] : [`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`]
+}
+
+export const headMovedWarning = (stateDir: string, runId: string) =>
+  headMoved(readMetadata(join(stateDir, 'runs', runId)))
+
+export const executeRun = async (
+  workflow: LoadedWorkflow,
+  { stateDir, runId: givenRunId, ...options }: ExecuteRunOptions,
+) => {
   const startedAt = new Date()
-  const runId = makeRunId(String(workflow.meta.name), startedAt)
+  const runId = givenRunId ?? makeRunId(String(workflow.meta.name), startedAt)
   const runDirectory = new RunDirectory(join(stateDir, 'runs', runId))
   const metadata = {
     runId,
@@ -78,11 +91,10 @@ const cachedOutputs = (events: JournalEvent[]) =>
 
 export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...options }: ResumeRunOptions) => {
   const { runDirectory, events } = RunDirectory.reopen(join(stateDir, 'runs', runId))
-  const previous: RunMetadata = JSON.parse(readFileSync(join(runDirectory.path, 'run.json'), 'utf8'))
+  const previous = readMetadata(runDirectory.path)
   const repo = String(previous.repo)
   const workflow = await loadWorkflow(scriptPath ?? join(runDirectory.path, 'script.mjs'))
-  const sha = gitSha(repo)
-  if (sha !== previous.gitSha) warn(`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`)
+  headMoved(previous).forEach(warn)
   const budget = events[0].budget as number | null
   const metadata = {
     ...previous,

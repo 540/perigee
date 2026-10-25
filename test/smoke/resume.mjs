@@ -5,7 +5,18 @@ export const meta = {
 
 const words = await parallel(
   ['norte', 'sur'].map(
-    (word) => () => agent(`Responde solo con la palabra ${word}, en minúsculas, sin puntuación ni nada más.`, { model: 'haiku' }),
+    (word) => () =>
+      agent(`Devuelve word con el valor ${word}.`, {
+        model: 'haiku',
+        schema: {
+          type: 'object',
+          properties: { word: { type: 'string', const: word } },
+          required: ['word'],
+          additionalProperties: false,
+        },
+      }),
   ),
 )
-return words.join(' ')
+const joined = words.map(({ word }) => word).join(' ')
+if (joined !== 'norte sur') throw new Error(`smoke-resume esperaba norte sur y recibió: ${joined}`)
+return joined

@@ -6,6 +6,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { BackendError } from '../backends/backend.ts'
 import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
 import { FakeBackend } from '../backends/fake-backend.ts'
+import { inspectRun } from '../cli/runs.ts'
 import { type JournalEvent, readJournal } from '../journal/run-directory.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
 import { claudeFixture, fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
@@ -64,6 +65,7 @@ const runSituation = async (situation: string) => {
     backend,
     journal,
     ends,
+    runPath,
     runState: JSON.parse(readFileSync(join(runPath, 'run.json'), 'utf8')).status,
   }
 }
@@ -117,6 +119,14 @@ describe('failure policy', () => {
     assert.deepEqual(logs(journal), ['return', 'finally'])
   })
 
+  for (const situation of ['usage-limit', 'claude-binary-missing']) {
+    test(`perigeo runs shows a run that ended by ${situation} as failed`, async () => {
+      const { runPath } = await runSituation(situation)
+
+      assert.equal(inspectRun(runPath).state, 'failed')
+    })
+  }
+
   test('perigeo resume finishes a run cut by the usage limit, relaunching the agents that ended in null', async () => {
     const { stateDir, runId } = await runSituation('usage-limit')
     const backend = new FakeBackend((request) => request.label)
@@ -143,10 +153,12 @@ describe('failure policy', () => {
     )
 
     await assert.rejects(executeRun(workflow, { backend, cwd: makeTempDir(), stateDir }), /claude binary was not found/)
+    const [runId] = readdirSync(join(stateDir, 'runs'))
     assert.equal(
       backend.requests.some((request) => request.label === 'c'),
       false,
     )
+    assert.equal(inspectRun(join(stateDir, 'runs', runId)).state, 'failed')
   })
 })
 
