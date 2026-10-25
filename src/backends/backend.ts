@@ -6,6 +6,7 @@ export type AgentRequest = {
   model?: string
   effort?: string
   agentType?: string
+  transcriptPath?: string
 }
 
 export type AgentUsage = {

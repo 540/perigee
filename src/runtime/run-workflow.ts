@@ -1,5 +1,8 @@
+import { createHash } from 'node:crypto'
+import { performance } from 'node:perf_hooks'
 import { type Context, createContext, runInContext } from 'node:vm'
 import { type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
+import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
 import { Semaphore } from './semaphore.ts'
 
@@ -21,6 +24,7 @@ export type RunOptions = {
   cwd: string
   args?: unknown
   maxConcurrency?: number
+  runDirectory?: RunDirectory
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -81,25 +85,54 @@ const pipeline = async (items: unknown[], ...stages: Stage[]) => {
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
-  { backend, cwd, args, maxConcurrency = 16 }: RunOptions,
+  { backend, cwd, args, maxConcurrency = 16, runDirectory }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
   const launch = (request: AgentRequest) => globalSlots.run(() => backendSlots.run(() => backend.run(request)))
+  const record = (event: JournalEventInput) => runDirectory?.append(event)
+  const repetitions = new Map<string, number>()
   let agentCalls = 0
-  const agent = async (prompt: string, { phase, isolation, ...options }: AgentOptions = {}) => {
+  const agent = async (prompt: string, options: AgentOptions = {}) => {
+    const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     agentCalls++
     if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
+    const agentId = `agent-${agentCalls}`
+    const hash = createHash('sha256')
+      .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
+      .digest('hex')
+    const repetition = (repetitions.get(hash) ?? 0) + 1
+    repetitions.set(hash, repetition)
+    const started = { agentId, label: options.label, phase: agentPhase, cacheKey: `${hash}:${repetition}` }
+    record({ type: 'agent-start', ...started })
+    const startedAt = performance.now()
+    const durationMs = () => Math.round(performance.now() - startedAt)
     try {
-      const result = await launch({ prompt, cwd, ...options })
+      const result = await launch({
+        prompt,
+        cwd,
+        ...request,
+        ...(runDirectory && { transcriptPath: runDirectory.transcriptPath(agentId) }),
+      })
+      record({
+        type: 'agent-end',
+        ...started,
+        output: result.output,
+        inputTokens: result.usage.inputTokens,
+        outputTokens: result.usage.outputTokens,
+        durationMs: durationMs(),
+      })
       return result.output
     } catch (error) {
-      if (error instanceof BackendError) return null
-      throw error
+      if (!(error instanceof BackendError)) throw error
+      record({ type: 'agent-end', ...started, output: null, reason: error.reason, durationMs: durationMs() })
+      return null
     }
   }
-  const context = createContext({ agent, parallel, pipeline, args, workflow: nestedWorkflow })
+  const phase = (title: string) => record({ type: 'phase', title })
+  const log = (message: string) => record({ type: 'log', message })
+  const context = createContext({ agent, parallel, pipeline, phase, log, args, workflow: nestedWorkflow })
   sandboxClock(context)
   return runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,

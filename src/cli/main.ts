@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { resolve } from 'node:path'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
-import { runWorkflow } from '../runtime/run-workflow.ts'
+import { executeRun } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
 
 const formatResult = (result: unknown) => (typeof result === 'string' ? result : JSON.stringify(result))
@@ -21,10 +22,11 @@ const run = async (argv: string[]) => {
   if (command !== 'run' || !file) throw new Error('usage: perigeo run <file> --foreground [--args JSON]')
   if (!values.foreground) throw new Error('perigeo run without --foreground is not supported yet')
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
-  const result = await runWorkflow(workflow, {
+  const { result } = await executeRun(workflow, {
     backend: new ClaudeCliBackend(),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
+    stateDir: process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo'),
   })
   if (result !== undefined) process.stdout.write(`${formatResult(result)}\n`)
 }

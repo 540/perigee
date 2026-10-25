@@ -37,7 +37,7 @@ const setup = ({
   )
   mkdirSync(join(configDir, 'plugins'), { recursive: true })
   writeFileSync(join(configDir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: registry }))
-  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir })
+  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir, PERIGEO_HOME: makeTempDir() })
   const perigeo = (args: string[], cwd = repo) =>
     spawnSync(process.execPath, [MAIN, ...args], { cwd, env: fake.env, encoding: 'utf8' })
   return { repo, configDir, perigeo, calls: fake.calls }
