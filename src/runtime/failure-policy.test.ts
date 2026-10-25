@@ -59,8 +59,6 @@ const runSituation = async (situation: string) => {
   const journal = readJournal(join(runPath, 'journal.jsonl'))
   const ends = (label: string) => journal.filter((event) => event.type === 'agent-end' && event.label === label)
   return {
-    stateDir,
-    runId,
     outcome,
     backend,
     journal,
@@ -127,18 +125,30 @@ describe('failure policy', () => {
     })
   }
 
-  test('perigeo resume finishes a run cut by the usage limit, relaunching the agents that ended in null', async () => {
-    const { stateDir, runId } = await runSituation('usage-limit')
+  test('perigeo resume picks up a run cut by the usage limit, serving the earlier agents from the cache', async () => {
+    const stateDir = makeTempDir()
+    const workflow = parseWorkflow(
+      "export const meta = { name: 'limit', description: 'x' }\nconst before = await agent('before', { label: 'before' })\nconst after = await agent('after', { label: 'after' })\nreturn [before, after].join(' ')",
+      '/repo/wf.mjs',
+    )
+    const limited = new FakeBackend((request) => {
+      if (request.label === 'after') throw new BackendError('usage-limit', 'limit')
+      return request.label
+    })
+    await assert.rejects(executeRun(workflow, { backend: limited, cwd: makeTempDir(), stateDir }), /usage limit/)
+    const [runId] = readdirSync(join(stateDir, 'runs'))
     const backend = new FakeBackend((request) => request.label)
 
     const { result } = await resumeRun(runId, { backend, stateDir, warn: () => {} })
 
-    assert.equal(result, 'fin')
+    const cached = readJournal(join(stateDir, 'runs', runId, 'journal.jsonl'))
+      .filter((event) => event.type === 'agent-end' && event.cached)
+      .map((event) => event.label)
     assert.deepEqual(
-      backend.requests.map((request) => request.label),
-      ['first', 'q1', 'q2'],
+      { result, launched: backend.requests.map((request) => request.label), cached },
+      { result: 'before after', launched: ['after'], cached: ['before'] },
     )
-    assert.equal(JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8')).status, 'completed')
+    assert.equal(inspectRun(join(stateDir, 'runs', runId)).state, 'completed')
   })
 
   test('a missing claude binary aborts the run even when the agent runs inside parallel()', async () => {
