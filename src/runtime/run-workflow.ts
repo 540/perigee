@@ -31,6 +31,7 @@ export type RunOptions = {
   maxConcurrency?: number
   runDirectory?: RunDirectory
   resume?: ResumeState
+  budget?: number | null
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -98,6 +99,7 @@ export const runWorkflow = async (
     maxConcurrency = 16,
     runDirectory,
     resume = { cache: new Map(), agentIdOffset: 0 },
+    budget: total = null,
   }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
@@ -106,9 +108,16 @@ export const runWorkflow = async (
   const record = (event: JournalEventInput) => runDirectory?.append(event)
   const repetitions = new Map<string, number>()
   let agentCalls = 0
+  let spent = 0
+  const budget = {
+    total,
+    spent: () => spent,
+    remaining: () => (total === null ? Number.POSITIVE_INFINITY : Math.max(0, total - spent)),
+  }
   const agent = async (prompt: string, options: AgentOptions = {}) => {
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
+    if (budget.remaining() === 0) throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
     agentCalls++
     if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
     const agentId = `agent-${resume.agentIdOffset + agentCalls}`
@@ -133,6 +142,7 @@ export const runWorkflow = async (
         ...request,
         ...(runDirectory && { transcriptPath: runDirectory.transcriptPath(agentId) }),
       })
+      spent += result.usage.outputTokens
       record({
         type: 'agent-end',
         ...started,
@@ -150,7 +160,7 @@ export const runWorkflow = async (
   }
   const phase = (title: string) => record({ type: 'phase', title })
   const log = (message: string) => record({ type: 'log', message })
-  const context = createContext({ agent, parallel, pipeline, phase, log, args, workflow: nestedWorkflow })
+  const context = createContext({ agent, parallel, pipeline, phase, log, args, budget, workflow: nestedWorkflow })
   sandboxClock(context)
   return runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,

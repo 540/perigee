@@ -14,6 +14,12 @@ const printResult = (result: unknown) => {
   if (result !== undefined) process.stdout.write(`${formatResult(result)}\n`)
 }
 
+const parseBudget = (value: string) => {
+  const match = /^(\d+)(k?)$/.exec(value)
+  if (!match) throw new Error(`--budget expects a number of output tokens, optionally with a k suffix: ${value}`)
+  return Number(match[1]) * (match[2] ? 1000 : 1)
+}
+
 const run = async (argv: string[]) => {
   const { positionals, values } = parseArgs({
     args: argv,
@@ -23,6 +29,7 @@ const run = async (argv: string[]) => {
       args: { type: 'string' },
       cwd: { type: 'string' },
       script: { type: 'string' },
+      budget: { type: 'string' },
     },
   })
   const [command, file] = positionals
@@ -38,13 +45,15 @@ const run = async (argv: string[]) => {
     })
     return printResult(result)
   }
-  if (command !== 'run' || !file) throw new Error('usage: perigeo run <file> --foreground [--args JSON]')
+  if (command !== 'run' || !file)
+    throw new Error('usage: perigeo run <file> --foreground [--args JSON] [--budget TOKENS]')
   if (!values.foreground) throw new Error('perigeo run without --foreground is not supported yet')
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
   const { result } = await executeRun(workflow, {
     backend: new ClaudeCliBackend(),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
+    budget: values.budget === undefined ? null : parseBudget(values.budget),
     stateDir,
   })
   printResult(result)

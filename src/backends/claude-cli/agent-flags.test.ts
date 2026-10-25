@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { afterEach, describe, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
 import { parseWorkflow } from '../../loader/load-workflow.ts'
 import { runWorkflow } from '../../runtime/run-workflow.ts'
-import { fakeClaude, makeTempDir } from '../../testing/fake-claude.ts'
+import { claudeFixture, fakeClaude, makeTempDir, recordedEvents } from '../../testing/fake-claude.ts'
 import { BackendError } from '../backend.ts'
 import { agentResult, fixedFlags, optionFlags } from './__cases__/agent-flags.cases.ts'
 import { ClaudeCliBackend } from './claude-cli-backend.ts'
@@ -17,31 +15,24 @@ const SCHEMA = {
   additionalProperties: false,
 }
 
-const fixture = (name: string) => fileURLToPath(new URL(`../../../test/fixtures/claude-cli/${name}`, import.meta.url))
-
 type Scenarios = Record<(typeof agentResult.cases)[number]['processOutcome'], Record<string, string>[]>
 
 const OUTCOMES: Scenarios = {
-  success: [{ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') }],
-  'schema-mismatch': [{ FAKE_CLAUDE_FIXTURE: fixture('schema-mismatch.jsonl') }],
+  success: [{ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') }],
+  'schema-mismatch': [{ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-mismatch.jsonl') }],
   'process-error': [
-    { FAKE_CLAUDE_FIXTURE: fixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' },
-    { FAKE_CLAUDE_FIXTURE: fixture('interrupted.jsonl'), FAKE_CLAUDE_SIGNAL: 'SIGTERM' },
+    { FAKE_CLAUDE_FIXTURE: claudeFixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' },
+    { FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_SIGNAL: 'SIGTERM' },
   ],
 }
 
 const SCHEMALESS_OUTCOMES: Scenarios = {
-  success: [{ FAKE_CLAUDE_FIXTURE: fixture('text-listo.jsonl') }],
+  success: [{ FAKE_CLAUDE_FIXTURE: claudeFixture('text-listo.jsonl') }],
   'schema-mismatch': OUTCOMES['schema-mismatch'],
   'process-error': OUTCOMES['process-error'],
 }
 
-const finalTextOf = (name: string) =>
-  readFileSync(fixture(name), 'utf8')
-    .trim()
-    .split('\n')
-    .map((line) => JSON.parse(line))
-    .find((event) => event.type === 'result').result
+const finalTextOf = (name: string) => recordedEvents(name).find((event) => event.type === 'result').result
 
 const containsSequence = (argv: string[], flag: string) => {
   const parts = flag.split(' ')
@@ -64,7 +55,7 @@ describe('agent() over claude -p', () => {
     })
 
   const argvFor = async (options: Record<string, unknown> = {}) => {
-    const fake = useFake({ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') })
+    const fake = useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') })
     await runAgent(options)
     const [call] = fake.calls()
     return call.argv
@@ -105,13 +96,29 @@ describe('agent() over claude -p', () => {
 
   test('returns null with schema-mismatch when the structured output fails ajv validation', async () => {
     const strictSchema = { ...SCHEMA, properties: { ok: { type: 'string' } } }
-    useFake({ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') })
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') })
 
     assert.equal(await runAgent({ schema: strictSchema }), null)
     await assert.rejects(
       new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), schema: strictSchema }),
       (error) => error instanceof BackendError && error.reason === 'schema-mismatch',
     )
+  })
+
+  test('returns the object without warnings when the schema uses a format ajv does not know', async (t) => {
+    const schema = { ...SCHEMA, properties: { ...SCHEMA.properties, link: { type: 'string', format: 'uri' } } }
+    const warn = t.mock.method(console, 'warn', () => {})
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') })
+
+    assert.deepEqual(await runAgent({ schema }), { ok: true })
+    assert.equal(warn.mock.callCount(), 0)
+  })
+
+  test('returns the object when the schema uses a keyword ajv does not know', async () => {
+    const schema = { ...SCHEMA, properties: { ok: { type: 'boolean', 'x-hint': 'si todo fue bien' } } }
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') })
+
+    assert.deepEqual(await runAgent({ schema }), { ok: true })
   })
 
   for (const c of agentResult.cases) {

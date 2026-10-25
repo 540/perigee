@@ -40,7 +40,7 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
     startedAt: startedAt.toISOString(),
     endedAt: null as string | null,
   }
-  return drive(runDirectory, metadata, workflow, { type: 'run-start', runId }, options)
+  return drive(runDirectory, metadata, workflow, { type: 'run-start', runId, budget: options.budget ?? null }, options)
 }
 
 const drive = async (
@@ -95,7 +95,7 @@ export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...
     runDirectory,
     metadata,
     workflow,
-    { type: 'run-resume', runId, scriptPath: workflow.filename },
+    { type: 'run-resume', runId, scriptPath: workflow.filename, budget: options.budget ?? null },
     {
       ...options,
       cwd: repo,

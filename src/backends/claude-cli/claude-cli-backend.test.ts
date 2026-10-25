@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, describe, test } from 'node:test'
-import { fakeClaude, makeTempDir } from '../../testing/fake-claude.ts'
+import { fakeClaude, makeTempDir, recordedEvents } from '../../testing/fake-claude.ts'
 import { BackendError } from '../backend.ts'
 import { ClaudeCliBackend } from './claude-cli-backend.ts'
 
@@ -45,12 +45,20 @@ describe('ClaudeCliBackend', () => {
   })
 
   test('normalizes the result event of the recorded run', async () => {
+    const events = recordedEvents('text-success.jsonl')
+    const init = events.find((event) => event.type === 'system' && event.subtype === 'init')
+    const recorded = events.find((event) => event.type === 'result')
+
     const result = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
 
     assert.deepEqual(result, {
       output: 'pong',
-      usage: { inputTokens: 2, outputTokens: 4, costUsd: 0.00686328 },
-      model: 'claude-haiku-5-5',
+      usage: {
+        inputTokens: recorded.usage.input_tokens,
+        outputTokens: recorded.usage.output_tokens,
+        costUsd: recorded.total_cost_usd,
+      },
+      model: init.model,
     })
   })
 

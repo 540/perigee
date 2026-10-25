@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 export PERIGEO_HOME="$(mktemp -d)"
-ran="$(node dist/cli/main.js run test/smoke/smoke.mjs --foreground)"
+ran="$(node dist/cli/main.js run test/smoke/smoke.mjs --foreground --budget 20k)"
 echo "$ran"
 run_id="$(ls "$PERIGEO_HOME/runs")"
 journal="$PERIGEO_HOME/runs/$run_id/journal.jsonl"
