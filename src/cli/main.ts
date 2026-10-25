@@ -12,11 +12,11 @@ import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
 import { executeRun, headMovedWarning, resumeRun } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
-import { listRuns, pidAlive } from './runs.ts'
+import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--foreground] [--script PATH] | watch <runId> | runs | list'
+  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--foreground] [--script PATH] | watch <runId> | stop <runId> | runs | list'
 
 type RunFlags = { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
 
@@ -36,6 +36,23 @@ const watch = async (runId: string) => {
     write: (text) => process.stdout.write(text),
   })
   if (state !== 'completed') process.exitCode = 1
+}
+
+const stop = async (runId: string) => {
+  const { metadata, state } = inspectRun(runDirOf(runId))
+  if (state !== 'running') {
+    process.stdout.write(`run ${runId} is already ${state}\n`)
+    return
+  }
+  process.kill(metadata.pid, 'SIGTERM')
+  while (inspectRun(runDirOf(runId)).state === 'running') await setTimeout(20)
+  process.stdout.write(`run ${runId} ${inspectRun(runDirOf(runId)).state}\n`)
+}
+
+const stopSignal = () => {
+  const controller = new AbortController()
+  process.once('SIGTERM', () => controller.abort())
+  return controller.signal
 }
 
 const starts = (runId: string) => {
@@ -86,6 +103,7 @@ const run = async (file: string, repo: string, values: RunFlags) => {
     budget,
     stateDir: stateDir(),
     runId: values['run-id'],
+    signal: stopSignal(),
   })
   printResult(result)
 }
@@ -102,6 +120,7 @@ const resume = async (runId: string, values: { foreground?: boolean; script?: st
     stateDir: stateDir(),
     scriptPath: values.script,
     warn,
+    signal: stopSignal(),
   })
   printResult(result)
 }
@@ -125,6 +144,7 @@ const main = async (argv: string[]) => {
   if (command === 'runs') return listRuns(stateDir())
   if (command === 'resume' && target) return resume(target, values)
   if (command === 'watch' && target) return watch(target)
+  if (command === 'stop' && target) return stop(target)
   if (command === 'run' && target) return run(target, repo, values)
   throw new Error(USAGE)
 }

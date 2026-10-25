@@ -34,6 +34,7 @@ export type RunOptions = {
   runDirectory?: RunDirectory
   resume?: ResumeState
   budget?: number | null
+  signal?: AbortSignal
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -103,24 +104,29 @@ export const runWorkflow = async (
     runDirectory,
     resume = { cache: new Map(), agentIdOffset: 0 },
     budget: total = null,
+    signal = new AbortController().signal,
   }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
   let fatalError: BackendError | undefined
   let usageLimitReached = false
+  const cancellation = new AbortController()
+  signal.addEventListener('abort', () => cancellation.abort(new BackendError('cancelled', 'the run was stopped')))
   const runWithTimeout = async (request: AgentRequest) => {
     if (usageLimitReached)
       throw new BackendError('usage-limit', 'not launched: the subscription usage limit was reached')
+    cancellation.signal.throwIfAborted()
     const controller = new AbortController()
     const timer = setTimeout(
       () => controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
       agentTimeoutMs,
     ).unref()
-    const timedOut = new Promise<never>((_, reject) =>
-      controller.signal.addEventListener('abort', () => reject(controller.signal.reason)),
+    const agentSignal = AbortSignal.any([controller.signal, cancellation.signal])
+    const interrupted = new Promise<never>((_, reject) =>
+      agentSignal.addEventListener('abort', () => reject(agentSignal.reason)),
     )
-    return Promise.race([backend.run({ ...request, signal: controller.signal }), timedOut]).finally(() =>
+    return Promise.race([backend.run({ ...request, signal: agentSignal }), interrupted]).finally(() =>
       clearTimeout(timer),
     )
   }
