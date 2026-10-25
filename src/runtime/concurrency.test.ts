@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { FakeBackend } from '../backends/fake-backend.ts'
+import { RunDirectory, readJournal } from '../journal/run-directory.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
 import { hardCaps, inFlightLimits, parallelResults, pipelineItems } from './__cases__/concurrency.cases.ts'
 import { runWorkflow } from './run-workflow.ts'
@@ -74,6 +78,45 @@ describe('pipeline()', () => {
       JSON.parse(String(result)).some((args: unknown[]) => JSON.stringify(args) === '["y1","y",1]'),
       String(result),
     )
+  })
+})
+
+const loggedBy = async (body: string) => {
+  const runDirectory = new RunDirectory(mkdtempSync(join(tmpdir(), 'perigeo-logs-')))
+  await runWorkflow(parseWorkflow(META + body, '/repo/wf.mjs'), { backend: echo(), cwd: '/repo', runDirectory })
+  return readJournal(join(runDirectory.path, 'journal.jsonl'))
+    .filter((event) => event.type === 'log')
+    .map((event) => event.message)
+}
+
+describe('failure logs', () => {
+  test('parallel() logs the index and message of each thunk that throws', async () => {
+    const messages = await loggedBy(
+      "await parallel([() => agent('a'), () => { throw new Error('b') }, () => agent('c')])",
+    )
+
+    assert.deepEqual(messages, ['parallel[1] failed: b'])
+  })
+
+  test('parallel() logs a thrown string as is, a message property, and <non-string error> otherwise', async () => {
+    const messages = await loggedBy(
+      "await parallel([() => { throw 'raw' }, () => { throw { message: 'm' } }, () => { throw 42 }, () => { throw null }])",
+    )
+
+    assert.deepEqual(messages, [
+      'parallel[0] failed: raw',
+      'parallel[1] failed: m',
+      'parallel[2] failed: <non-string error>',
+      'parallel[3] failed: <non-string error>',
+    ])
+  })
+
+  test('pipeline() logs the item index of each item whose stage throws, in item order', async () => {
+    const messages = await loggedBy(
+      "await pipeline(['x', 'y'], (_, item) => { if (item === 'y') throw new Error('one ' + item); return item }, async (_, item) => { await agent(item); throw new Error('two ' + item) })",
+    )
+
+    assert.deepEqual(messages, ['pipeline[0] failed: two x', 'pipeline[1] failed: one y'])
   })
 })
 
