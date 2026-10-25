@@ -7,6 +7,7 @@
       "!**/*.md",
       "!test/fixtures",
       "!test/smoke",
+      "!test/differential",
       "!**/__cases__",
       "!.beads",
       "!.claude"
