@@ -30,5 +30,6 @@ export class BackendError extends Error {
 
 export interface Backend {
   readonly name: string
+  readonly maxConcurrency: number
   run(request: AgentRequest): Promise<AgentResult>
 }
