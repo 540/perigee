@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, readFileSync, renameSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type JournalEventInput = { type: string } & Record<string, unknown>
@@ -24,9 +24,18 @@ export class RunDirectory {
   readonly path: string
   #seq = 0
 
-  constructor(path: string) {
+  constructor(path: string, seq = 0) {
     this.path = path
+    this.#seq = seq
     mkdirSync(join(path, 'agents'), { recursive: true })
+  }
+
+  static reopen(path: string) {
+    const journal = join(path, 'journal.jsonl')
+    const content = readFileSync(journal)
+    truncateSync(journal, content.lastIndexOf('\n') + 1)
+    const events = readJournal(journal)
+    return { runDirectory: new RunDirectory(path, events.at(-1)?.seq), events }
   }
 
   append(event: JournalEventInput) {

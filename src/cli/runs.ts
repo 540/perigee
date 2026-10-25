@@ -22,7 +22,7 @@ export const inspectRun = (runDir: string) => {
   const metadata = JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8'))
   const alive = pidAlive(metadata.pid)
   const events = readJournal(join(runDir, 'journal.jsonl'))
-  const end = events.find((event) => event.type === 'run-end')
+  const end = events.at(-1)?.type === 'run-end' ? events.at(-1) : undefined
   const state = runState({
     pidAlive: alive,
     journalClosed: end !== undefined,

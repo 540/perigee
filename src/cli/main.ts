@@ -10,12 +10,13 @@ import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
 import { makeRunId } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
-import { executeRun } from '../runtime/execute-run.ts'
+import { executeRun, resumeRun } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
 import { listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
-const USAGE = 'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | watch <runId> | runs | list'
+const USAGE =
+  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--script PATH] | watch <runId> | runs | list'
 
 type RunFlags = { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
 
@@ -24,6 +25,10 @@ const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
 const runDirOf = (runId: string) => join(stateDir(), 'runs', runId)
 
 const formatResult = (result: unknown) => (typeof result === 'string' ? result : JSON.stringify(result))
+
+const printResult = (result: unknown) => {
+  if (result !== undefined) process.stdout.write(`${formatResult(result)}\n`)
+}
 
 const watch = async (runId: string) => {
   const state = await watchRun(runDirOf(runId), {
@@ -74,7 +79,17 @@ const run = async (file: string, repo: string, values: RunFlags) => {
     stateDir: stateDir(),
     runId: values['run-id'],
   })
-  if (result !== undefined) process.stdout.write(`${formatResult(result)}\n`)
+  printResult(result)
+}
+
+const resume = async (runId: string, scriptPath: string | undefined) => {
+  const { result } = await resumeRun(runId, {
+    backend: new ClaudeCliBackend(),
+    stateDir: stateDir(),
+    scriptPath,
+    warn: (message) => process.stderr.write(`perigeo: warning: ${message}\n`),
+  })
+  printResult(result)
 }
 
 const main = async (argv: string[]) => {
@@ -85,6 +100,7 @@ const main = async (argv: string[]) => {
       foreground: { type: 'boolean' },
       args: { type: 'string' },
       cwd: { type: 'string' },
+      script: { type: 'string' },
       budget: { type: 'string' },
       'run-id': { type: 'string' },
     },
@@ -93,6 +109,7 @@ const main = async (argv: string[]) => {
   const repo = resolve(values.cwd ?? process.cwd())
   if (command === 'list') return listWorkflows(repo)
   if (command === 'runs') return listRuns(stateDir())
+  if (command === 'resume' && target) return resume(target, values.script)
   if (command === 'watch' && target) return watch(target)
   if (command === 'run' && target) return run(target, repo, values)
   throw new Error(USAGE)

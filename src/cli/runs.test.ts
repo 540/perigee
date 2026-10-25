@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { appendFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { makeTempDir } from '../testing/fake-claude.ts'
 import { deadPid, MAIN, prepareRun } from '../testing/prepared-runs.ts'
@@ -62,6 +64,23 @@ describe('perigeo runs', () => {
       ['earlier-1', 'earlier', '/repos/a', 'failed', '2026-10-25T10:00:00.000Z'],
       ['later-1', 'later', '/repos/b', 'running', '2026-10-25T11:00:00.000Z'],
     ])
+  })
+
+  test('shows a resumed run as running until its new run-end', () => {
+    const stateDir = makeTempDir()
+    const resumed = [
+      { type: 'run-start', runId: 'wf-1' },
+      { type: 'run-end', status: 'failed' },
+      { type: 'run-resume', runId: 'wf-1' },
+    ]
+    const runDir = prepareRun(stateDir, { runId: 'wf-1', pid: process.pid, events: resumed })
+
+    assert.equal(perigeoRuns(stateDir).rows[0][3], 'running')
+    appendFileSync(
+      join(runDir, 'journal.jsonl'),
+      `${JSON.stringify({ seq: 4, type: 'run-end', status: 'completed' })}\n`,
+    )
+    assert.equal(perigeoRuns(stateDir).rows[0][3], 'completed')
   })
 
   test('prints only the header when there are no runs', () => {

@@ -127,6 +127,21 @@ describe('perigeo run', () => {
     assert.equal(code, 0)
   })
 
+  test('leaves the --budget of a detached run in its run-start', async () => {
+    const repo = makeTempDir()
+    const stateDir = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), SCRIPT)
+
+    const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--budget', '1200'], {
+      cwd: repo,
+      env: fakeClaude({ PERIGEO_HOME: stateDir }).env,
+    })
+    const { stdout } = await exited(child)
+
+    const runId = stdout.split('\n')[0]
+    assert.equal(journalOf(join(stateDir, 'runs', runId))[0].budget, 1200)
+  })
+
   test('rejects a malformed --budget before detaching', () => {
     const stateDir = makeTempDir()
     const repo = makeTempDir()
