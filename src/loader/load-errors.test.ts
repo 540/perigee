@@ -39,6 +39,12 @@ const attempt = async (source: string, backend: FakeBackend) => {
   return { failsAt: 'none', error: null }
 }
 
+const ERRORS = await Promise.all(
+  loadErrors.cases.map(async (c) => (await attempt(SCRIPTS[c.scriptDefect], new FakeBackend(() => 'ok'))).error ?? ''),
+)
+
+const reach = (fragment: string) => ERRORS.filter((error) => error.includes(fragment)).length
+
 describe('script contract errors', () => {
   for (const c of loadErrors.cases) {
     test(`${c.id}: ${c.scriptDefect} fails at ${c.failsAt} after ${c.agentsLaunched} agents`, async () => {
@@ -49,7 +55,17 @@ describe('script contract errors', () => {
       assert.equal(outcome.failsAt, c.failsAt)
       assert.equal(backend.requests.length, c.agentsLaunched)
       if (c.errorContains === null) assert.equal(outcome.error, null)
-      else assert.ok(outcome.error?.includes(c.errorContains), outcome.error ?? 'no error')
+      else {
+        const error = outcome.error ?? ''
+        assert.ok(error.includes(c.errorContains), error)
+        for (const other of loadErrors.cases) {
+          if (other === c || other.errorContains === null || !error.includes(other.errorContains)) continue
+          assert.ok(
+            reach(c.errorContains) < reach(other.errorContains),
+            `'${other.errorContains}' singles out "${error}" as well as '${c.errorContains}'`,
+          )
+        }
+      }
     })
   }
 
