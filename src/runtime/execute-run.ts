@@ -22,6 +22,16 @@ const gitSha = (cwd: string) => {
   return git.status === 0 ? git.stdout.trim() : null
 }
 
+const readMetadata = (runDir: string): RunMetadata => JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8'))
+
+const headMoved = (previous: RunMetadata) => {
+  const sha = gitSha(String(previous.repo))
+  return sha === previous.gitSha ? [] : [`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`]
+}
+
+export const headMovedWarning = (stateDir: string, runId: string) =>
+  headMoved(readMetadata(join(stateDir, 'runs', runId)))
+
 export const executeRun = async (
   workflow: LoadedWorkflow,
   { stateDir, runId: givenRunId, ...options }: ExecuteRunOptions,
@@ -81,11 +91,10 @@ const cachedOutputs = (events: JournalEvent[]) =>
 
 export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...options }: ResumeRunOptions) => {
   const { runDirectory, events } = RunDirectory.reopen(join(stateDir, 'runs', runId))
-  const previous: RunMetadata = JSON.parse(readFileSync(join(runDirectory.path, 'run.json'), 'utf8'))
+  const previous = readMetadata(runDirectory.path)
   const repo = String(previous.repo)
   const workflow = await loadWorkflow(scriptPath ?? join(runDirectory.path, 'script.mjs'))
-  const sha = gitSha(repo)
-  if (sha !== previous.gitSha) warn(`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`)
+  headMoved(previous).forEach(warn)
   const budget = events[0].budget as number | null
   const metadata = {
     ...previous,

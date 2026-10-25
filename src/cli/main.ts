@@ -7,16 +7,16 @@ import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
-import { makeRunId } from '../journal/run-directory.ts'
+import { makeRunId, readJournal } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
-import { executeRun, resumeRun } from '../runtime/execute-run.ts'
+import { executeRun, headMovedWarning, resumeRun } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
 import { listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--script PATH] | watch <runId> | runs | list'
+  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] | resume <runId> [--foreground] [--script PATH] | watch <runId> | runs | list'
 
 type RunFlags = { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
 
@@ -38,8 +38,14 @@ const watch = async (runId: string) => {
   if (state !== 'completed') process.exitCode = 1
 }
 
-const waitForStart = async (runId: string, pid: number) => {
-  while (!existsSync(join(runDirOf(runId), 'journal.jsonl'))) {
+const starts = (runId: string) => {
+  const journal = join(runDirOf(runId), 'journal.jsonl')
+  if (!existsSync(journal)) return 0
+  return readJournal(journal).filter((event) => event.type === 'run-start' || event.type === 'run-resume').length
+}
+
+const waitForStart = async (runId: string, pid: number, before: number) => {
+  while (starts(runId) === before) {
     if (!pidAlive(pid)) throw new Error(`run ${runId} exited before starting`)
     await setTimeout(20)
   }
@@ -48,16 +54,15 @@ const waitForStart = async (runId: string, pid: number) => {
 const forwardedFlags = (values: RunFlags) =>
   (['args', 'budget'] as const).flatMap((flag) => (values[flag] === undefined ? [] : [`--${flag}`, values[flag]]))
 
-const detach = async (path: string, name: string, repo: string, values: RunFlags) => {
-  const runId = makeRunId(name, new Date())
-  const argv = [fileURLToPath(import.meta.url), 'run', path, '--foreground', '--run-id', runId, '--cwd', repo]
-  const child = spawn(process.execPath, [...argv, ...forwardedFlags(values)], {
+const detach = async (runId: string, args: string[]) => {
+  const before = starts(runId)
+  const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...args, '--foreground'], {
     detached: true,
     stdio: 'ignore',
   })
   child.unref()
   process.stdout.write(`${runId}\n`)
-  await waitForStart(runId, Number(child.pid))
+  await waitForStart(runId, Number(child.pid), before)
   await watch(runId)
 }
 
@@ -70,7 +75,10 @@ const parseBudget = (value: string) => {
 const run = async (file: string, repo: string, values: RunFlags) => {
   const budget = values.budget === undefined ? null : parseBudget(values.budget)
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
-  if (!values.foreground) return detach(workflow.filename, String(workflow.meta.name), repo, values)
+  if (!values.foreground) {
+    const runId = makeRunId(String(workflow.meta.name), new Date())
+    return detach(runId, ['run', workflow.filename, '--run-id', runId, '--cwd', repo, ...forwardedFlags(values)])
+  }
   const { result } = await executeRun(workflow, {
     backend: new ClaudeCliBackend(),
     cwd: repo,
@@ -82,12 +90,18 @@ const run = async (file: string, repo: string, values: RunFlags) => {
   printResult(result)
 }
 
-const resume = async (runId: string, scriptPath: string | undefined) => {
+const warn = (message: string) => process.stderr.write(`perigeo: warning: ${message}\n`)
+
+const resume = async (runId: string, values: { foreground?: boolean; script?: string }) => {
+  if (!values.foreground) {
+    headMovedWarning(stateDir(), runId).forEach(warn)
+    return detach(runId, ['resume', runId, ...(values.script === undefined ? [] : ['--script', values.script])])
+  }
   const { result } = await resumeRun(runId, {
     backend: new ClaudeCliBackend(),
     stateDir: stateDir(),
-    scriptPath,
-    warn: (message) => process.stderr.write(`perigeo: warning: ${message}\n`),
+    scriptPath: values.script,
+    warn,
   })
   printResult(result)
 }
@@ -109,7 +123,7 @@ const main = async (argv: string[]) => {
   const repo = resolve(values.cwd ?? process.cwd())
   if (command === 'list') return listWorkflows(repo)
   if (command === 'runs') return listRuns(stateDir())
-  if (command === 'resume' && target) return resume(target, values.script)
+  if (command === 'resume' && target) return resume(target, values)
   if (command === 'watch' && target) return watch(target)
   if (command === 'run' && target) return run(target, repo, values)
   throw new Error(USAGE)
