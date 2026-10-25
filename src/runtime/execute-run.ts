@@ -5,16 +5,19 @@ import { makeRunId, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
 import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
-export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory'> & { stateDir: string }
+export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory'> & { stateDir: string; runId?: string }
 
 const gitSha = (cwd: string) => {
   const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' })
   return git.status === 0 ? git.stdout.trim() : null
 }
 
-export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...options }: ExecuteRunOptions) => {
+export const executeRun = async (
+  workflow: LoadedWorkflow,
+  { stateDir, runId: givenRunId, ...options }: ExecuteRunOptions,
+) => {
   const startedAt = new Date()
-  const runId = makeRunId(String(workflow.meta.name), startedAt)
+  const runId = givenRunId ?? makeRunId(String(workflow.meta.name), startedAt)
   const runDirectory = new RunDirectory(join(stateDir, 'runs', runId))
   const metadata = {
     runId,
@@ -38,8 +41,8 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
     runDirectory.writeJson('result.json', result ?? null)
-    runDirectory.append({ type: 'run-end', status: 'succeeded', result })
-    finish('succeeded')
+    runDirectory.append({ type: 'run-end', status: 'completed', result })
+    finish('completed')
     return { runId, result }
   } catch (error) {
     runDirectory.append({ type: 'run-end', status: 'failed', error: String(error) })

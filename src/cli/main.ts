@@ -1,37 +1,90 @@
 #!/usr/bin/env node
+import { spawn } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { setTimeout } from 'node:timers/promises'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
+import { makeRunId } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
 import { executeRun } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
+import { listRuns, pidAlive } from './runs.ts'
+import { watchRun } from './watch.ts'
+
+const USAGE = 'usage: perigeo run <file> [--foreground] [--args JSON] | watch <runId> | runs | list'
+
+const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
+
+const runDirOf = (runId: string) => join(stateDir(), 'runs', runId)
 
 const formatResult = (result: unknown) => (typeof result === 'string' ? result : JSON.stringify(result))
 
-const run = async (argv: string[]) => {
-  const { positionals, values } = parseArgs({
-    args: argv,
-    allowPositionals: true,
-    options: { foreground: { type: 'boolean' }, args: { type: 'string' }, cwd: { type: 'string' } },
+const watch = async (runId: string) => {
+  const state = await watchRun(runDirOf(runId), {
+    tty: process.stdout.isTTY,
+    write: (text) => process.stdout.write(text),
   })
-  const [command, file] = positionals
-  const repo = resolve(values.cwd ?? process.cwd())
-  if (command === 'list') return listWorkflows(repo)
-  if (command !== 'run' || !file) throw new Error('usage: perigeo run <file> --foreground [--args JSON]')
-  if (!values.foreground) throw new Error('perigeo run without --foreground is not supported yet')
+  if (state !== 'completed') process.exitCode = 1
+}
+
+const waitForStart = async (runId: string, pid: number) => {
+  while (!existsSync(join(runDirOf(runId), 'journal.jsonl'))) {
+    if (!pidAlive(pid)) throw new Error(`run ${runId} exited before starting`)
+    await setTimeout(20)
+  }
+}
+
+const detach = async (path: string, name: string, repo: string, args: string | undefined) => {
+  const runId = makeRunId(name, new Date())
+  const argv = [fileURLToPath(import.meta.url), 'run', path, '--foreground', '--run-id', runId, '--cwd', repo]
+  const child = spawn(process.execPath, [...argv, ...(args === undefined ? [] : ['--args', args])], {
+    detached: true,
+    stdio: 'ignore',
+  })
+  child.unref()
+  process.stdout.write(`${runId}\n`)
+  await waitForStart(runId, Number(child.pid))
+  await watch(runId)
+}
+
+const run = async (file: string, repo: string, values: { foreground?: boolean; args?: string; 'run-id'?: string }) => {
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
+  if (!values.foreground) return detach(workflow.filename, String(workflow.meta.name), repo, values.args)
   const { result } = await executeRun(workflow, {
     backend: new ClaudeCliBackend(),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
-    stateDir: process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo'),
+    stateDir: stateDir(),
+    runId: values['run-id'],
   })
   if (result !== undefined) process.stdout.write(`${formatResult(result)}\n`)
 }
 
-run(process.argv.slice(2)).catch((error: unknown) => {
+const main = async (argv: string[]) => {
+  const { positionals, values } = parseArgs({
+    args: argv,
+    allowPositionals: true,
+    options: {
+      foreground: { type: 'boolean' },
+      args: { type: 'string' },
+      cwd: { type: 'string' },
+      'run-id': { type: 'string' },
+    },
+  })
+  const [command, target] = positionals
+  const repo = resolve(values.cwd ?? process.cwd())
+  if (command === 'list') return listWorkflows(repo)
+  if (command === 'runs') return listRuns(stateDir())
+  if (command === 'watch' && target) return watch(target)
+  if (command === 'run' && target) return run(target, repo, values)
+  throw new Error(USAGE)
+}
+
+main(process.argv.slice(2)).catch((error: unknown) => {
   process.stderr.write(`perigeo: ${String(error)}\n`)
   process.exitCode = 1
 })

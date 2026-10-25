@@ -80,7 +80,7 @@ describe('run directory', () => {
       assert.equal(metadata.scriptPath, join(repo, 'wf.mjs'))
       assert.equal(metadata.repo, repo)
       assert.equal(metadata.gitSha, git(repo, 'rev-parse', 'HEAD').trim())
-      assert.equal(metadata.status, 'succeeded')
+      assert.equal(metadata.status, 'completed')
       assert.equal(typeof metadata.pid, 'number')
       assert.ok(Date.parse(metadata.endedAt) >= Date.parse(metadata.startedAt))
     },
