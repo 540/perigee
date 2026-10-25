@@ -117,19 +117,22 @@ export const runWorkflow = async (
   const agent = async (prompt: string, options: AgentOptions = {}) => {
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
-    if (budget.remaining() === 0) throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
-    agentCalls++
-    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
-    const agentId = `agent-${resume.agentIdOffset + agentCalls}`
     const hash = createHash('sha256')
       .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
       .digest('hex')
     const repetition = (repetitions.get(hash) ?? 0) + 1
     repetitions.set(hash, repetition)
-    const started = { agentId, label: options.label, phase: agentPhase, cacheKey: `${hash}:${repetition}` }
+    const cacheKey = `${hash}:${repetition}`
+    const cached = resume.cache.has(cacheKey)
+    if (!cached && budget.remaining() === 0)
+      throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
+    agentCalls++
+    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
+    const agentId = `agent-${resume.agentIdOffset + agentCalls}`
+    const started = { agentId, label: options.label, phase: agentPhase, cacheKey }
     record({ type: 'agent-start', ...started })
-    if (resume.cache.has(started.cacheKey)) {
-      const output = resume.cache.get(started.cacheKey)
+    if (cached) {
+      const output = resume.cache.get(cacheKey)
       record({ type: 'agent-end', ...started, output, cached: true })
       return output
     }
