@@ -20,6 +20,11 @@ export type AgentOptions = {
   isolation?: string
 }
 
+export type ResumeState = {
+  cache: ReadonlyMap<string, unknown>
+  agentIdOffset: number
+}
+
 export type RunOptions = {
   backend: Backend
   cwd: string
@@ -27,6 +32,7 @@ export type RunOptions = {
   maxConcurrency?: number
   agentTimeoutMs?: number
   runDirectory?: RunDirectory
+  resume?: ResumeState
   budget?: number | null
 }
 
@@ -95,6 +101,7 @@ export const runWorkflow = async (
     maxConcurrency = 16,
     agentTimeoutMs = DEFAULT_AGENT_TIMEOUT_MS,
     runDirectory,
+    resume = { cache: new Map(), agentIdOffset: 0 },
     budget: total = null,
   }: RunOptions,
 ): Promise<unknown> => {
@@ -110,7 +117,7 @@ export const runWorkflow = async (
     const timer = setTimeout(
       () => controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
       agentTimeoutMs,
-    )
+    ).unref()
     const timedOut = new Promise<never>((_, reject) =>
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason)),
     )
@@ -132,17 +139,25 @@ export const runWorkflow = async (
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     if (fatalError) throw fatalError
-    if (budget.remaining() === 0) throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
-    agentCalls++
-    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
-    const agentId = `agent-${agentCalls}`
     const hash = createHash('sha256')
       .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
       .digest('hex')
     const repetition = (repetitions.get(hash) ?? 0) + 1
     repetitions.set(hash, repetition)
-    const started = { agentId, label: options.label, phase: agentPhase, cacheKey: `${hash}:${repetition}` }
+    const cacheKey = `${hash}:${repetition}`
+    const cached = resume.cache.has(cacheKey)
+    if (!cached && budget.remaining() === 0)
+      throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
+    agentCalls++
+    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
+    const agentId = `agent-${resume.agentIdOffset + agentCalls}`
+    const started = { agentId, label: options.label, phase: agentPhase, cacheKey }
     record({ type: 'agent-start', ...started })
+    if (cached) {
+      const output = resume.cache.get(cacheKey)
+      record({ type: 'agent-end', ...started, output, cached: true })
+      return output
+    }
     const startedAt = performance.now()
     const durationMs = () => Math.round(performance.now() - startedAt)
     try {

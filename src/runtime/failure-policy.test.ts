@@ -10,7 +10,7 @@ import { type JournalEvent, readJournal } from '../journal/run-directory.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
 import { claudeFixture, fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
 import { failurePolicy } from './__cases__/failure-policy.cases.ts'
-import { executeRun } from './execute-run.ts'
+import { executeRun, resumeRun } from './execute-run.ts'
 
 const { agentTimeoutMs, slowAgentMs } = failurePolicy.fixtures
 
@@ -58,6 +58,8 @@ const runSituation = async (situation: string) => {
   const journal = readJournal(join(runPath, 'journal.jsonl'))
   const ends = (label: string) => journal.filter((event) => event.type === 'agent-end' && event.label === label)
   return {
+    stateDir,
+    runId,
     outcome,
     backend,
     journal,
@@ -113,6 +115,20 @@ describe('failure policy', () => {
 
     assert.match(String(outcome), /usage limit/)
     assert.deepEqual(logs(journal), ['return', 'finally'])
+  })
+
+  test('perigeo resume finishes a run cut by the usage limit, relaunching the agents that ended in null', async () => {
+    const { stateDir, runId } = await runSituation('usage-limit')
+    const backend = new FakeBackend((request) => request.label)
+
+    const { result } = await resumeRun(runId, { backend, stateDir, warn: () => {} })
+
+    assert.equal(result, 'fin')
+    assert.deepEqual(
+      backend.requests.map((request) => request.label),
+      ['first', 'q1', 'q2'],
+    )
+    assert.equal(JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8')).status, 'completed')
   })
 
   test('a missing claude binary aborts the run even when the agent runs inside parallel()', async () => {
