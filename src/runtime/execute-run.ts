@@ -1,11 +1,21 @@
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { makeRunId, RunDirectory } from '../journal/run-directory.ts'
-import type { LoadedWorkflow } from '../loader/load-workflow.ts'
+import { type JournalEvent, type JournalEventInput, makeRunId, RunDirectory } from '../journal/run-directory.ts'
+import { type LoadedWorkflow, loadWorkflow } from '../loader/load-workflow.ts'
 import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
-export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory'> & { stateDir: string }
+export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & { stateDir: string }
+
+export type ResumeRunOptions = Omit<ExecuteRunOptions, 'cwd' | 'args' | 'budget'> & {
+  scriptPath?: string
+  warn: (message: string) => void
+}
+
+type RunMetadata = Record<string, unknown> & { runId: string }
+
+const scriptHash = (workflow: LoadedWorkflow) => createHash('sha256').update(workflow.source).digest('hex')
 
 const gitSha = (cwd: string) => {
   const git = spawnSync('git', ['rev-parse', 'HEAD'], { cwd, encoding: 'utf8' })
@@ -20,7 +30,7 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
     runId,
     workflow: workflow.meta.name,
     scriptPath: workflow.filename,
-    scriptHash: createHash('sha256').update(workflow.source).digest('hex'),
+    scriptHash: scriptHash(workflow),
     args: options.args ?? null,
     repo: options.cwd,
     gitSha: gitSha(options.cwd),
@@ -30,11 +40,22 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
     startedAt: startedAt.toISOString(),
     endedAt: null as string | null,
   }
+  return drive(runDirectory, metadata, workflow, { type: 'run-start', runId, budget: options.budget ?? null }, options)
+}
+
+const drive = async (
+  runDirectory: RunDirectory,
+  metadata: RunMetadata,
+  workflow: LoadedWorkflow,
+  startEvent: JournalEventInput,
+  options: RunOptions,
+) => {
+  const { runId } = metadata
   const finish = (status: string) =>
     runDirectory.writeJson('run.json', { ...metadata, status, endedAt: new Date().toISOString() })
   runDirectory.writeJson('run.json', metadata)
   runDirectory.writeFile('script.mjs', workflow.source)
-  runDirectory.append({ type: 'run-start', runId, budget: options.budget ?? null })
+  runDirectory.append(startEvent)
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
     runDirectory.writeJson('result.json', result ?? null)
@@ -46,4 +67,45 @@ export const executeRun = async (workflow: LoadedWorkflow, { stateDir, ...option
     finish('failed')
     throw error
   }
+}
+
+const cachedOutputs = (events: JournalEvent[]) =>
+  new Map(
+    events
+      .filter((event) => event.type === 'agent-end' && event.output !== null)
+      .map((event) => [String(event.cacheKey), event.output]),
+  )
+
+export const resumeRun = async (runId: string, { stateDir, scriptPath, warn, ...options }: ResumeRunOptions) => {
+  const { runDirectory, events } = RunDirectory.reopen(join(stateDir, 'runs', runId))
+  const previous: RunMetadata = JSON.parse(readFileSync(join(runDirectory.path, 'run.json'), 'utf8'))
+  const repo = String(previous.repo)
+  const workflow = await loadWorkflow(scriptPath ?? join(runDirectory.path, 'script.mjs'))
+  const sha = gitSha(repo)
+  if (sha !== previous.gitSha) warn(`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`)
+  const budget = events[0].budget as number | null
+  const metadata = {
+    ...previous,
+    ...(scriptPath && { scriptPath: workflow.filename }),
+    scriptHash: scriptHash(workflow),
+    status: 'running',
+    pid: process.pid,
+    endedAt: null,
+  }
+  return drive(
+    runDirectory,
+    metadata,
+    workflow,
+    { type: 'run-resume', runId, scriptPath: workflow.filename, budget },
+    {
+      ...options,
+      cwd: repo,
+      args: previous.args ?? undefined,
+      budget,
+      resume: {
+        cache: cachedOutputs(events),
+        agentIdOffset: events.filter((event) => event.type === 'agent-start').length,
+      },
+    },
+  )
 }
