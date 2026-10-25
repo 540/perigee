@@ -15,12 +15,18 @@ export type AgentOptions = {
   isolation?: string
 }
 
+export type ResumeState = {
+  cache: ReadonlyMap<string, unknown>
+  agentIdOffset: number
+}
+
 export type RunOptions = {
   backend: Backend
   cwd: string
   args?: unknown
   maxConcurrency?: number
   runDirectory?: RunDirectory
+  resume?: ResumeState
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -81,7 +87,14 @@ const pipeline = async (items: unknown[], ...stages: Stage[]) => {
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
-  { backend, cwd, args, maxConcurrency = 16, runDirectory }: RunOptions,
+  {
+    backend,
+    cwd,
+    args,
+    maxConcurrency = 16,
+    runDirectory,
+    resume = { cache: new Map(), agentIdOffset: 0 },
+  }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
   const backendSlots = new Semaphore(backend.maxConcurrency)
@@ -93,7 +106,7 @@ export const runWorkflow = async (
     if (options.isolation !== undefined) throw unsupported(`isolation: '${options.isolation}'`)
     agentCalls++
     if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
-    const agentId = `agent-${agentCalls}`
+    const agentId = `agent-${resume.agentIdOffset + agentCalls}`
     const hash = createHash('sha256')
       .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
       .digest('hex')
@@ -101,6 +114,11 @@ export const runWorkflow = async (
     repetitions.set(hash, repetition)
     const started = { agentId, label: options.label, cacheKey: `${hash}:${repetition}` }
     record({ type: 'agent-start', ...started })
+    if (resume.cache.has(started.cacheKey)) {
+      const output = resume.cache.get(started.cacheKey)
+      record({ type: 'agent-end', ...started, output, cached: true })
+      return output
+    }
     const startedAt = performance.now()
     const durationMs = () => Math.round(performance.now() - startedAt)
     try {

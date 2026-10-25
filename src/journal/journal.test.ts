@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
@@ -9,6 +9,7 @@ import { FakeBackend } from '../backends/fake-backend.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
 import { executeRun } from '../runtime/execute-run.ts'
 import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
+import { git, withoutGit } from '../testing/git.ts'
 import { journalEvents, runDirFiles } from './__cases__/journal.cases.ts'
 import { type JournalEvent, makeRunId, readJournal } from './run-directory.ts'
 
@@ -30,16 +31,6 @@ const runInState = async (script: string, backend: Backend) => {
 }
 
 const stubBackend = (run: () => Promise<AgentResult>): Backend => ({ name: 'stub', maxConcurrency: 6, run })
-
-const withoutGit = (env: NodeJS.ProcessEnv) =>
-  Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('GIT_')))
-
-const git = (cwd: string, ...args: string[]) =>
-  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'core.hooksPath=/dev/null', ...args], {
-    cwd,
-    env: withoutGit(process.env),
-    encoding: 'utf8',
-  })
 
 const perigeoRunInRepo = () => {
   const repo = makeTempDir()
