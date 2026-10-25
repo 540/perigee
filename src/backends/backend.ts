@@ -1,7 +1,11 @@
 export type AgentRequest = {
   prompt: string
-  model?: string
   cwd: string
+  label?: string
+  schema?: object
+  model?: string
+  effort?: string
+  agentType?: string
 }
 
 export type AgentUsage = {
@@ -16,7 +20,7 @@ export type AgentResult = {
   model: string
 }
 
-export type BackendFailureReason = 'error'
+export type BackendFailureReason = 'error' | 'schema-mismatch'
 
 export class BackendError extends Error {
   readonly reason: BackendFailureReason

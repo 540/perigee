@@ -1,21 +1,37 @@
 import { spawn } from 'node:child_process'
+import { Ajv } from 'ajv'
 import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
 
 type ResultEvent = {
   type: 'result'
   is_error: boolean
   result: string
+  structured_output?: unknown
   total_cost_usd: number
   usage: { input_tokens: number; output_tokens: number }
   modelUsage: Record<string, unknown>
 }
+
+const ajv = new Ajv()
 
 const buildArgs = (request: AgentRequest) => [
   '-p',
   '--output-format',
   'stream-json',
   '--verbose',
+  '--permission-mode',
+  'acceptEdits',
+  '--no-session-persistence',
+  '--disallowedTools',
+  'Workflow',
+  'ScheduleWakeup',
+  'CronCreate',
+  'CronDelete',
+  'RemoteTrigger',
+  ...(request.schema ? ['--json-schema', JSON.stringify(request.schema)] : []),
   ...(request.model ? ['--model', request.model] : []),
+  ...(request.effort ? ['--effort', request.effort] : []),
+  ...(request.agentType ? ['--agent', request.agentType] : []),
 ]
 
 const findResult = (stdout: string) =>
@@ -46,8 +62,12 @@ export class ClaudeCliBackend implements Backend {
           reject(new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`))
           return
         }
+        if (request.schema && !ajv.validate(request.schema, result.structured_output)) {
+          reject(new BackendError('schema-mismatch', `claude -p output does not match the schema: ${ajv.errorsText()}`))
+          return
+        }
         resolve({
-          output: result.result,
+          output: request.schema ? result.structured_output : result.result,
           usage: {
             inputTokens: result.usage.input_tokens,
             outputTokens: result.usage.output_tokens,
