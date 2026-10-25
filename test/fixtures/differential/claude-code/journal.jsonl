@@ -1,0 +1,19 @@
+{"type":"launched"}
+{"type":"started","key":"v2:b1c38e469a56cd44000fe796d09210693c251f95dd6633ff10e9ac43aa706957","agentId":"a0ce761448b3bf656","label":"seed","phase":"Seed"}
+{"type":"result","key":"v2:b1c38e469a56cd44000fe796d09210693c251f95dd6633ff10e9ac43aa706957","agentId":"a0ce761448b3bf656","result":{"n":3}}
+{"type":"started","key":"v2:30471ff20d5604ac799f2c05ce7ce07d1e84aa96c4baf8ff7a4fd2097995db18","agentId":"abdf57ab8de217073","label":"fan-a","phase":"Fan"}
+{"type":"started","key":"v2:94c6136d20353082cbb8a90cc3451347b0d1d383eb92c4ccc417e248db6c14d0","agentId":"a718cf0a8e82d8a7b","label":"fan-c","phase":"Fan"}
+{"type":"result","key":"v2:30471ff20d5604ac799f2c05ce7ce07d1e84aa96c4baf8ff7a4fd2097995db18","agentId":"abdf57ab8de217073","result":{"v":"a"}}
+{"type":"result","key":"v2:94c6136d20353082cbb8a90cc3451347b0d1d383eb92c4ccc417e248db6c14d0","agentId":"a718cf0a8e82d8a7b","result":{"v":"c"}}
+{"type":"started","key":"v2:8b107ac9df228a4da41e792420308928bdf1f87c9704e6ac42225bdf73ce0835","agentId":"a35d205bbeba30971","label":"pipe-x-1","phase":"Pipe"}
+{"type":"started","key":"v2:7463608ddbc25587702653774427733b31ad054468304bcf5fbb3eb41d834fdc","agentId":"a621a7fabdf8c34f9","label":"pipe-y-1","phase":"Pipe"}
+{"type":"result","key":"v2:8b107ac9df228a4da41e792420308928bdf1f87c9704e6ac42225bdf73ce0835","agentId":"a35d205bbeba30971","result":{"s":"x-1"}}
+{"type":"started","key":"v2:d45647593b6a9f17ba0c4af6b74476219c908d43fe01c2db206d5390cbb08f9b","agentId":"a23b59d7315acccd4","label":"pipe-x-2","phase":"Pipe"}
+{"type":"result","key":"v2:7463608ddbc25587702653774427733b31ad054468304bcf5fbb3eb41d834fdc","agentId":"a621a7fabdf8c34f9","result":{"s":"y-1"}}
+{"type":"started","key":"v2:e02a8d2f2e0403001a8ba5c95120de30262aad103d0f6692d54aa7fdf076d937","agentId":"afa012346dfb992c8","label":"pipe-y-2","phase":"Pipe"}
+{"type":"result","key":"v2:d45647593b6a9f17ba0c4af6b74476219c908d43fe01c2db206d5390cbb08f9b","agentId":"a23b59d7315acccd4","result":{"s":"x-2"}}
+{"type":"result","key":"v2:e02a8d2f2e0403001a8ba5c95120de30262aad103d0f6692d54aa7fdf076d937","agentId":"afa012346dfb992c8","result":{"s":"y-2"}}
+{"type":"started","key":"v2:82309eec30c42a8acb4ee39491abb52f2f87c11b59012808257b47757d826b20","agentId":"a9296c66915afc49d","label":"summary","phase":"Summary"}
+{"type":"result","key":"v2:82309eec30c42a8acb4ee39491abb52f2f87c11b59012808257b47757d826b20","agentId":"a9296c66915afc49d","result":"Con seed n=3, el bloque \"fan\" devuelve dos valores válidos (\"a\" y \"c\") y uno nulo en la posición intermedia, mientras que \"pipe\" devuelve \"x-2\" e \"y-2\"."}
+{"type":"started","key":"v2:7e9a81376de3ba40f21873f807196a46de2cad242e046f2a4c32ea1d2cf15911","agentId":"a25abe84fc20a11da","label":"summary","phase":"Summary"}
+{"type":"result","key":"v2:7e9a81376de3ba40f21873f807196a46de2cad242e046f2a4c32ea1d2cf15911","agentId":"a25abe84fc20a11da","result":"Fan incompleto; pipe completo."}
