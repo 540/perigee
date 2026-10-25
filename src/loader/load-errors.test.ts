@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { describe, test } from 'node:test'
+import { FakeBackend } from '../backends/fake-backend.ts'
+import { runWorkflow } from '../runtime/run-workflow.ts'
+import { loadErrors } from './__cases__/load-errors.cases.ts'
+import { parseWorkflow } from './load-workflow.ts'
+
+const FILENAME = '/repo/wf.mjs'
+const META = "export const meta = { name: 'wf', description: 'workflow de prueba' }\n"
+const FIRST_AGENT = "await agent('primero')\n"
+
+const SCRIPTS: Record<(typeof loadErrors.cases)[number]['scriptDefect'], string> = {
+  'meta-missing': `${FIRST_AGENT}return 1`,
+  'meta-missing-description': `export const meta = { name: 'wf' }\n${FIRST_AGENT}return 1`,
+  'meta-not-literal': `const name = 'wf'\nexport const meta = { name, description: 'd' }\n${FIRST_AGENT}return 1`,
+  'typescript-annotation': `${META}${FIRST_AGENT}const n: number = 1\nreturn n`,
+  'runtime-perigeo': `export const meta = { name: 'wf', description: 'd', runtime: 'perigeo' }\n${FIRST_AGENT}return 1`,
+  'date-now': `${META}${FIRST_AGENT}return Date.now()`,
+  'math-random': `${META}${FIRST_AGENT}return Math.random()`,
+  'new-date-without-args': `${META}${FIRST_AGENT}return new Date()`,
+  'new-date-with-arg-2026-10-25': `${META}${FIRST_AGENT}return new Date('2026-10-25')`,
+  'isolation-worktree': `${META}${FIRST_AGENT}return await agent('segundo', { isolation: 'worktree' })`,
+  'nested-workflow-call': `${META}${FIRST_AGENT}return await workflow('otro')`,
+  'valid-script': `${META}${FIRST_AGENT}return 1`,
+}
+
+const attempt = async (source: string, backend: FakeBackend) => {
+  let workflow: ReturnType<typeof parseWorkflow>
+  try {
+    workflow = parseWorkflow(source, FILENAME)
+  } catch (error) {
+    return { failsAt: 'load', error: String(error) }
+  }
+  try {
+    await runWorkflow(workflow, { backend, cwd: '/repo' })
+  } catch (error) {
+    return { failsAt: 'run', error: String(error) }
+  }
+  return { failsAt: 'none', error: null }
+}
+
+describe('script contract errors', () => {
+  for (const c of loadErrors.cases) {
+    test(`${c.id}: ${c.scriptDefect} fails at ${c.failsAt} after ${c.agentsLaunched} agents`, async () => {
+      const backend = new FakeBackend(() => 'ok')
+
+      const outcome = await attempt(SCRIPTS[c.scriptDefect], backend)
+
+      assert.equal(outcome.failsAt, c.failsAt)
+      assert.equal(backend.requests.length, c.agentsLaunched)
+      if (c.errorContains === null) assert.equal(outcome.error, null)
+      else assert.ok(outcome.error?.includes(c.errorContains), outcome.error ?? 'no error')
+    })
+  }
+
+  test('a syntax error names the file and the line of the defect', () => {
+    assert.throws(() => parseWorkflow(SCRIPTS['typescript-annotation'], FILENAME), {
+      name: 'SyntaxError',
+      message: /^\/repo\/wf\.mjs:3:\d+: /,
+    })
+  })
+
+  test('a phase() title missing from meta.phases is not a load error', () => {
+    const source =
+      "export const meta = { name: 'wf', description: 'd', phases: [{ title: 'Analyze' }] }\n" +
+      "phase('Otra')\nawait agent('primero')\nreturn 1"
+
+    assert.deepEqual(parseWorkflow(source, FILENAME).meta.phases, [{ title: 'Analyze' }])
+  })
+
+  for (const defect of ['isolation-worktree', 'nested-workflow-call'] as const) {
+    test(`${defect} says it is not supported in this version`, async () => {
+      const outcome = await attempt(SCRIPTS[defect], new FakeBackend(() => 'ok'))
+
+      assert.match(outcome.error ?? '', /not supported in this version/)
+    })
+  }
+})

@@ -1,32 +1,98 @@
 import { createHash } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
-import { createContext, runInContext } from 'node:vm'
-import { type Backend, BackendError } from '../backends/backend.ts'
+import { type Context, createContext, runInContext } from 'node:vm'
+import { type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
 import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
+import { Semaphore } from './semaphore.ts'
+
+const MAX_AGENTS_PER_RUN = 1000
+const MAX_ITEMS_PER_CALL = 4096
 
 export type AgentOptions = {
   model?: string
   label?: string
+  isolation?: string
 }
 
 export type RunOptions = {
   backend: Backend
   cwd: string
   args?: unknown
+  maxConcurrency?: number
   runDirectory?: RunDirectory
+}
+
+const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
+
+const nestedWorkflow = () => {
+  throw unsupported('workflow()')
+}
+
+const nondeterministic = (call: string) => () => {
+  throw new Error(`${call} is not allowed in a workflow: it breaks deterministic resume`)
+}
+
+const sandboxClock = (context: Context) => {
+  const sandbox = runInContext('({ Date, Math })', context)
+  sandbox.Date.now = nondeterministic('Date.now()')
+  sandbox.Math.random = nondeterministic('Math.random()')
+  context.Date = new Proxy(sandbox.Date, {
+    construct: (target, argArray, newTarget) => {
+      if (argArray.length === 0) nondeterministic('new Date() without arguments')()
+      return Reflect.construct(target, argArray, newTarget)
+    },
+  })
+}
+
+type Stage = (prevResult: unknown, originalItem: unknown, index: number) => unknown
+
+const checkItems = (primitive: string, count: number) => {
+  if (count > MAX_ITEMS_PER_CALL)
+    throw new Error(`${primitive}() accepts at most ${MAX_ITEMS_PER_CALL} items, got ${count}`)
+}
+
+const parallel = async (thunks: (() => unknown)[]) => {
+  checkItems('parallel', thunks.length)
+  return Promise.all(
+    thunks.map((thunk) =>
+      Promise.resolve()
+        .then(thunk)
+        .catch(() => null),
+    ),
+  )
+}
+
+const pipeline = async (items: unknown[], ...stages: Stage[]) => {
+  checkItems('pipeline', items.length)
+  return Promise.all(
+    items.map(async (item, index) => {
+      try {
+        let result = item
+        for (const stage of stages) result = await stage(result, item, index)
+        return result
+      } catch {
+        return null
+      }
+    }),
+  )
 }
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
-  { backend, cwd, args, runDirectory }: RunOptions,
+  { backend, cwd, args, maxConcurrency = 16, runDirectory }: RunOptions,
 ): Promise<unknown> => {
+  const globalSlots = new Semaphore(maxConcurrency)
+  const backendSlots = new Semaphore(backend.maxConcurrency)
+  const launch = (request: AgentRequest) => globalSlots.run(() => backendSlots.run(() => backend.run(request)))
   const record = (event: JournalEventInput) => runDirectory?.append(event)
   const repetitions = new Map<string, number>()
-  let agentCount = 0
+  let agentCalls = 0
   const agent = async (prompt: string, options: AgentOptions = {}) => {
-    agentCount += 1
-    const agentId = `agent-${agentCount}`
+    if (options.isolation !== undefined) throw unsupported(`isolation: '${options.isolation}'`)
+    agentCalls++
+    if (agentCalls > MAX_AGENTS_PER_RUN) throw new Error(`a run can launch at most ${MAX_AGENTS_PER_RUN} agents`)
+    const agentId = `agent-${agentCalls}`
     const hash = createHash('sha256')
       .update(JSON.stringify({ backend: backend.name, model: options.model ?? null, prompt, options }))
       .digest('hex')
@@ -37,7 +103,7 @@ export const runWorkflow = async (
     const startedAt = performance.now()
     const durationMs = () => Math.round(performance.now() - startedAt)
     try {
-      const result = await backend.run({
+      const result = await launch({
         prompt,
         model: options.model,
         cwd,
@@ -60,7 +126,8 @@ export const runWorkflow = async (
   }
   const phase = (title: string) => record({ type: 'phase', title })
   const log = (message: string) => record({ type: 'log', message })
-  const context = createContext({ agent, phase, log, args })
+  const context = createContext({ agent, parallel, pipeline, phase, log, args, workflow: nestedWorkflow })
+  sandboxClock(context)
   return runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,
     lineOffset: -1,

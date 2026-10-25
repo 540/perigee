@@ -1,0 +1,93 @@
+export const loadErrors = {
+  fixtures: {},
+  inputs: ['scriptDefect'],
+  equivalents: [],
+  cases: [
+    {
+      id: 101,
+      scriptDefect: 'meta-missing',
+      failsAt: 'load',
+      agentsLaunched: 0,
+      errorContains: 'meta',
+    },
+    {
+      id: 102,
+      scriptDefect: 'meta-missing-description',
+      failsAt: 'load',
+      agentsLaunched: 0,
+      errorContains: 'description',
+    },
+    {
+      id: 103,
+      scriptDefect: 'meta-not-literal',
+      failsAt: 'load',
+      agentsLaunched: 0,
+      errorContains: 'literal',
+    },
+    {
+      id: 104,
+      scriptDefect: 'typescript-annotation',
+      failsAt: 'load',
+      agentsLaunched: 0,
+      errorContains: 'SyntaxError',
+    },
+    {
+      id: 105,
+      scriptDefect: 'runtime-perigeo',
+      failsAt: 'load',
+      agentsLaunched: 0,
+      errorContains: 'runtime',
+    },
+    {
+      id: 106,
+      scriptDefect: 'date-now',
+      failsAt: 'run',
+      agentsLaunched: 1,
+      errorContains: 'Date.now',
+    },
+    {
+      id: 107,
+      scriptDefect: 'math-random',
+      failsAt: 'run',
+      agentsLaunched: 1,
+      errorContains: 'Math.random',
+    },
+    {
+      id: 108,
+      scriptDefect: 'new-date-without-args',
+      failsAt: 'run',
+      agentsLaunched: 1,
+      errorContains: 'new Date',
+    },
+    {
+      id: 109,
+      scriptDefect: 'new-date-with-arg-2026-10-25',
+      failsAt: 'none',
+      agentsLaunched: 1,
+      errorContains: null,
+    },
+    {
+      id: 110,
+      scriptDefect: 'isolation-worktree',
+      failsAt: 'run',
+      agentsLaunched: 1,
+      errorContains: 'isolation',
+    },
+    {
+      id: 111,
+      scriptDefect: 'nested-workflow-call',
+      failsAt: 'run',
+      agentsLaunched: 1,
+      errorContains: 'workflow',
+    },
+    {
+      id: 112,
+      scriptDefect: 'valid-script',
+      failsAt: 'none',
+      agentsLaunched: 1,
+      errorContains: null,
+    },
+  ],
+} as const
+
+export type LoadErrorsCase = (typeof loadErrors.cases)[number]

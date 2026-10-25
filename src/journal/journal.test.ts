@@ -29,7 +29,7 @@ const runInState = async (script: string, backend: Backend) => {
   return readJournal(join(onlyRunDir(stateDir), 'journal.jsonl'))
 }
 
-const stubBackend = (run: () => Promise<AgentResult>): Backend => ({ name: 'stub', run })
+const stubBackend = (run: () => Promise<AgentResult>): Backend => ({ name: 'stub', maxConcurrency: 6, run })
 
 const withoutGit = (env: NodeJS.ProcessEnv) =>
   Object.fromEntries(Object.entries(env).filter(([name]) => !name.startsWith('GIT_')))
