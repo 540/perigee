@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { parseWorkflow } from '../../loader/load-workflow.ts'
@@ -18,7 +19,9 @@ const SCHEMA = {
 
 const fixture = (name: string) => fileURLToPath(new URL(`../../../test/fixtures/claude-cli/${name}`, import.meta.url))
 
-const OUTCOMES = {
+type Scenarios = Record<(typeof agentResult.cases)[number]['processOutcome'], Record<string, string>[]>
+
+const OUTCOMES: Scenarios = {
   success: [{ FAKE_CLAUDE_FIXTURE: fixture('schema-success.jsonl') }],
   'schema-mismatch': [{ FAKE_CLAUDE_FIXTURE: fixture('schema-mismatch.jsonl') }],
   'process-error': [
@@ -27,11 +30,18 @@ const OUTCOMES = {
   ],
 }
 
-const SCHEMALESS_OUTCOMES = {
+const SCHEMALESS_OUTCOMES: Scenarios = {
   success: [{ FAKE_CLAUDE_FIXTURE: fixture('text-listo.jsonl') }],
-  'schema-mismatch': null,
+  'schema-mismatch': OUTCOMES['schema-mismatch'],
   'process-error': OUTCOMES['process-error'],
 }
+
+const finalTextOf = (name: string) =>
+  readFileSync(fixture(name), 'utf8')
+    .trim()
+    .split('\n')
+    .map((line) => JSON.parse(line))
+    .find((event) => event.type === 'result').result
 
 const containsSequence = (argv: string[], flag: string) => {
   const parts = flag.split(' ')
@@ -106,11 +116,20 @@ describe('agent() over claude -p', () => {
 
   for (const c of agentResult.cases) {
     const scenarios = (c.hasSchema ? OUTCOMES : SCHEMALESS_OUTCOMES)[c.processOutcome]
-    const skip = scenarios === null && 'sin esquema no hay validación: cualquier texto final es válido'
-    test(`${c.id}: schema ${c.hasSchema} and ${c.processOutcome} returns ${c.returns}`, { skip }, async () => {
+    if (!c.hasSchema && c.processOutcome === 'schema-mismatch') {
+      test(`${c.id}: without schema the text of a schema-mismatch run passes through, so the row is not applicable`, async () => {
+        useFake(scenarios[0])
+
+        assert.equal(await runAgent(), finalTextOf('schema-mismatch.jsonl'))
+        await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+        assert.deepEqual([c.returns, c.nullReason], ['not-applicable', 'not-applicable'])
+      })
+      continue
+    }
+    test(`${c.id}: schema ${c.hasSchema} and ${c.processOutcome} returns ${c.returns}`, async () => {
       const options = c.hasSchema ? { schema: SCHEMA } : {}
       const expected = c.hasSchema && c.returns !== null ? JSON.parse(c.returns) : c.returns
-      for (const overrides of scenarios ?? []) {
+      for (const overrides of scenarios) {
         useFake(overrides)
 
         assert.deepEqual(await runAgent(options), expected)
