@@ -186,6 +186,28 @@ describe('resumeRun', () => {
     assert.equal(result, 20000)
   })
 
+  test('serves cached calls without spending or checking the budget', async () => {
+    const stateDir = makeTempDir()
+    const { runId } = await executeRun(parseWorkflow(`${META}return agent('cacheado')`, '/repo/wf.mjs'), {
+      backend: new FakeBackend(() => 'previo'),
+      cwd: makeTempDir(),
+      stateDir,
+      budget: 5,
+    })
+    const backend = new FakeBackend(() => 'vivo', { outputTokens: () => 10 })
+
+    const { result } = await resumeRun(runId, {
+      backend,
+      stateDir,
+      scriptPath: writeScript(
+        "await agent('vivo')\nconst spent = budget.spent()\nreturn [await agent('cacheado'), spent, budget.spent()]",
+      ),
+      warn: ignoreWarnings,
+    })
+
+    assert.equal(JSON.stringify(result), JSON.stringify(['previo', 10, 10]))
+  })
+
   test('drops a truncated last journal line before appending', async () => {
     const original = await killedAt("await agent('uno')\nreturn agent('dos')", () => 'ok', 'dos')
     appendFileSync(join(original.stateDir, 'runs', original.runId, 'journal.jsonl'), '{"seq":99,"ty')
