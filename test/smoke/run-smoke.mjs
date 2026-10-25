@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const home = process.env.PERIGEO_HOME ?? mkdtempSync(join(tmpdir(), 'perigeo-smoke-'))
-const cli = spawnSync('node', ['dist/cli/main.js', 'run', 'test/smoke/smoke.mjs', '--foreground'], {
+const cli = spawnSync('node', ['dist/cli/main.js', 'run', 'test/smoke/smoke.mjs', '--foreground', '--budget', '20k'], {
   stdio: 'inherit',
   env: { ...process.env, PERIGEO_HOME: home },
 })

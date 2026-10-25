@@ -3,13 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, test } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { BackendError } from '../backends/backend.ts'
 import { ClaudeCliBackend } from '../backends/claude-cli/claude-cli-backend.ts'
 import { FakeBackend } from '../backends/fake-backend.ts'
 import { type JournalEvent, readJournal } from '../journal/run-directory.ts'
 import { parseWorkflow } from '../loader/load-workflow.ts'
-import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
+import { claudeFixture, fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
 import { failurePolicy } from './__cases__/failure-policy.cases.ts'
 import { executeRun } from './execute-run.ts'
 
@@ -173,7 +172,7 @@ describe('failure policy with claude -p', () => {
   })
 
   test('an output claude -p cannot classify is saved under unclassified/<label>.jsonl and ends in null with reason error', async () => {
-    const interrupted = fileURLToPath(new URL('../../test/fixtures/claude-cli/interrupted.jsonl', import.meta.url))
+    const interrupted = claudeFixture('interrupted.jsonl')
     process.env = fakeClaude({ FAKE_CLAUDE_FIXTURE: interrupted, FAKE_CLAUDE_EXIT_CODE: '1' }).env
 
     const { runPath, journal } = await runWithClaude("return await agent('hola', { label: 'reloj' })")

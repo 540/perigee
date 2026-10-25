@@ -2,12 +2,9 @@ import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, test } from 'node:test'
-import { fileURLToPath } from 'node:url'
-import { fakeClaude, makeTempDir } from '../../testing/fake-claude.ts'
+import { claudeFixture, fakeClaude, makeTempDir, recordedEvents } from '../../testing/fake-claude.ts'
 import { BackendError } from '../backend.ts'
 import { ClaudeCliBackend } from './claude-cli-backend.ts'
-
-const fixture = (name: string) => fileURLToPath(new URL(`../../../test/fixtures/claude-cli/${name}`, import.meta.url))
 
 const rejectsWith = (outcome: Promise<unknown>, reason: string, message?: RegExp) =>
   assert.rejects(outcome, (error) => {
@@ -67,12 +64,20 @@ describe('ClaudeCliBackend', () => {
   })
 
   test('normalizes the result event of the recorded run', async () => {
+    const events = recordedEvents('text-success.jsonl')
+    const init = events.find((event) => event.type === 'system' && event.subtype === 'init')
+    const recorded = events.find((event) => event.type === 'result')
+
     const result = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
 
     assert.deepEqual(result, {
       output: 'pong',
-      usage: { inputTokens: 2, outputTokens: 4, costUsd: 0.00686328 },
-      model: 'claude-haiku-5-5',
+      usage: {
+        inputTokens: recorded.usage.input_tokens,
+        outputTokens: recorded.usage.output_tokens,
+        costUsd: recorded.total_cost_usd,
+      },
+      model: init.model,
     })
   })
 
@@ -87,13 +92,13 @@ describe('ClaudeCliBackend', () => {
   })
 
   test('recognizes the subscription usage limit', async () => {
-    useFake({ FAKE_CLAUDE_FIXTURE: fixture('usage-limit.synthetic.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('usage-limit.synthetic.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
 
     await rejectsWith(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() }), 'usage-limit')
   })
 
   test('treats an API error claude -p gave up on as a classified error', async () => {
-    useFake({ FAKE_CLAUDE_FIXTURE: fixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 
     await rejectsWith(
@@ -105,11 +110,11 @@ describe('ClaudeCliBackend', () => {
   })
 
   test('saves the whole output it cannot classify and fails with reason error', async () => {
-    useFake({ FAKE_CLAUDE_FIXTURE: fixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 
     await rejectsWith(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), unclassifiedPath }), 'error')
-    assert.equal(readFileSync(unclassifiedPath, 'utf8'), readFileSync(fixture('interrupted.jsonl'), 'utf8'))
+    assert.equal(readFileSync(unclassifiedPath, 'utf8'), readFileSync(claudeFixture('interrupted.jsonl'), 'utf8'))
   })
 
   test('fails with spawn-failed when the claude binary is not in the PATH', async () => {
