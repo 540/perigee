@@ -64,31 +64,41 @@ const checkItems = (primitive: string, count: number) => {
     throw new Error(`${primitive}() accepts at most ${MAX_ITEMS_PER_CALL} items, got ${count}`)
 }
 
-const parallel = async (thunks: (() => unknown)[]) => {
-  checkItems('parallel', thunks.length)
-  return Promise.all(
-    thunks.map((thunk) =>
-      Promise.resolve()
-        .then(thunk)
-        .catch(() => null),
-    ),
-  )
+const failureMessage = (error: unknown) => {
+  if (typeof error === 'string') return error
+  const message = (error as { message?: unknown } | null | undefined)?.message
+  return typeof message === 'string' ? message : '<non-string error>'
 }
 
-const pipeline = async (items: unknown[], ...stages: Stage[]) => {
-  checkItems('pipeline', items.length)
-  return Promise.all(
-    items.map(async (item, index) => {
-      try {
+const settle = async (primitive: string, tasks: Promise<unknown>[], log: (message: string) => void) =>
+  (await Promise.allSettled(tasks)).map((outcome, index) => {
+    if (outcome.status === 'fulfilled') return outcome.value
+    log(`${primitive}[${index}] failed: ${failureMessage(outcome.reason)}`)
+    return null
+  })
+
+const concurrency = (log: (message: string) => void) => ({
+  parallel: async (thunks: (() => unknown)[]) => {
+    checkItems('parallel', thunks.length)
+    return settle(
+      'parallel',
+      thunks.map((thunk) => Promise.resolve().then(thunk)),
+      log,
+    )
+  },
+  pipeline: async (items: unknown[], ...stages: Stage[]) => {
+    checkItems('pipeline', items.length)
+    return settle(
+      'pipeline',
+      items.map(async (item, index) => {
         let result = item
         for (const stage of stages) result = await stage(result, item, index)
         return result
-      } catch {
-        return null
-      }
-    }),
-  )
-}
+      }),
+      log,
+    )
+  },
+})
 
 export const runWorkflow = async (
   workflow: LoadedWorkflow,
@@ -163,7 +173,7 @@ export const runWorkflow = async (
   }
   const phase = (title: string) => record({ type: 'phase', title })
   const log = (message: string) => record({ type: 'log', message })
-  const context = createContext({ agent, parallel, pipeline, phase, log, args, budget, workflow: nestedWorkflow })
+  const context = createContext({ agent, ...concurrency(log), phase, log, args, budget, workflow: nestedWorkflow })
   sandboxClock(context)
   return runInContext(`(async () => {\n${workflow.body}\n})()`, context, {
     filename: workflow.filename,
