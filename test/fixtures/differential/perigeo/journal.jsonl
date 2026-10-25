@@ -1,44 +1,46 @@
-{"seq":1,"at":"2026-10-25T17:07:35.245Z","type":"run-start","runId":"differential-20261025-1807-b099","budget":null}
-{"seq":2,"at":"2026-10-25T17:07:35.246Z","type":"phase","title":"Seed"}
-{"seq":3,"at":"2026-10-25T17:07:35.246Z","type":"agent-start","agentId":"agent-1","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1"}
-{"seq":4,"at":"2026-10-25T17:07:41.937Z","type":"agent-end","agentId":"agent-1","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1","output":{"n":3},"inputTokens":2,"outputTokens":158,"durationMs":6691}
-{"seq":5,"at":"2026-10-25T17:07:41.938Z","type":"phase","title":"Fan"}
-{"seq":6,"at":"2026-10-25T17:07:41.938Z","type":"agent-start","agentId":"agent-2","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1"}
-{"seq":7,"at":"2026-10-25T17:07:41.939Z","type":"agent-start","agentId":"agent-3","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1"}
-{"seq":8,"at":"2026-10-25T17:07:48.257Z","type":"agent-end","agentId":"agent-3","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1","output":{"v":"c"},"inputTokens":2,"outputTokens":156,"durationMs":6317}
-{"seq":9,"at":"2026-10-25T17:07:49.073Z","type":"agent-end","agentId":"agent-2","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1","output":{"v":"a"},"inputTokens":2,"outputTokens":214,"durationMs":7135}
-{"seq":10,"at":"2026-10-25T17:07:49.073Z","type":"phase","title":"Pipe"}
-{"seq":11,"at":"2026-10-25T17:07:49.073Z","type":"agent-start","agentId":"agent-4","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1"}
-{"seq":12,"at":"2026-10-25T17:07:49.075Z","type":"agent-start","agentId":"agent-5","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1"}
-{"seq":13,"at":"2026-10-25T17:07:55.787Z","type":"agent-end","agentId":"agent-5","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1","output":{"s":"y-1"},"inputTokens":2,"outputTokens":132,"durationMs":6712}
-{"seq":14,"at":"2026-10-25T17:07:55.787Z","type":"agent-start","agentId":"agent-6","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1"}
-{"seq":15,"at":"2026-10-25T17:07:56.015Z","type":"agent-end","agentId":"agent-4","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1","output":{"s":"x-1"},"inputTokens":2,"outputTokens":142,"durationMs":6942}
-{"seq":16,"at":"2026-10-25T17:07:56.015Z","type":"agent-start","agentId":"agent-7","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1"}
-{"seq":17,"at":"2026-10-25T17:08:02.128Z","type":"agent-end","agentId":"agent-6","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1","output":{"s":"y-2"},"inputTokens":2,"outputTokens":132,"durationMs":6341}
-{"seq":18,"at":"2026-10-25T17:08:03.138Z","type":"agent-end","agentId":"agent-7","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1","output":{"s":"x-2"},"inputTokens":2,"outputTokens":135,"durationMs":7122}
-{"seq":19,"at":"2026-10-25T17:08:03.138Z","type":"phase","title":"Summary"}
-{"seq":20,"at":"2026-10-25T17:08:03.138Z","type":"agent-start","agentId":"agent-8","label":"summary","cacheKey":"b83b0156b95b9f380065be776a7ac2cde3b646366b789b848fd74016019add48:1"}
-{"seq":21,"at":"2026-10-25T17:08:11.454Z","type":"agent-end","agentId":"agent-8","label":"summary","cacheKey":"b83b0156b95b9f380065be776a7ac2cde3b646366b789b848fd74016019add48:1","output":"Con semilla `n = 3`, el resultado de `fan` fue `a`, `null`, `c` (el elemento del medio no produjo valor) y `pipe` generó `x-2` e `y-2`.","inputTokens":2,"outputTokens":190,"durationMs":8316}
-{"seq":22,"at":"2026-10-25T17:08:11.454Z","type":"run-end","status":"completed","result":{"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}],"summary":"Con semilla `n = 3`, el resultado de `fan` fue `a`, `null`, `c` (el elemento del medio no produjo valor) y `pipe` generó `x-2` e `y-2`."}}
-{"seq":23,"at":"2026-10-25T17:08:11.558Z","type":"run-resume","runId":"differential-20261025-1807-b099","scriptPath":"/tmp/perigeo-differential-wXMFaU/resumed.mjs","budget":null}
-{"seq":24,"at":"2026-10-25T17:08:11.560Z","type":"phase","title":"Seed"}
-{"seq":25,"at":"2026-10-25T17:08:11.560Z","type":"agent-start","agentId":"agent-9","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1"}
-{"seq":26,"at":"2026-10-25T17:08:11.560Z","type":"agent-end","agentId":"agent-9","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1","output":{"n":3},"cached":true}
-{"seq":27,"at":"2026-10-25T17:08:11.560Z","type":"phase","title":"Fan"}
-{"seq":28,"at":"2026-10-25T17:08:11.560Z","type":"agent-start","agentId":"agent-10","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1"}
-{"seq":29,"at":"2026-10-25T17:08:11.560Z","type":"agent-end","agentId":"agent-10","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1","output":{"v":"a"},"cached":true}
-{"seq":30,"at":"2026-10-25T17:08:11.560Z","type":"agent-start","agentId":"agent-11","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1"}
-{"seq":31,"at":"2026-10-25T17:08:11.560Z","type":"agent-end","agentId":"agent-11","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1","output":{"v":"c"},"cached":true}
-{"seq":32,"at":"2026-10-25T17:08:11.560Z","type":"phase","title":"Pipe"}
-{"seq":33,"at":"2026-10-25T17:08:11.561Z","type":"agent-start","agentId":"agent-12","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1"}
-{"seq":34,"at":"2026-10-25T17:08:11.561Z","type":"agent-end","agentId":"agent-12","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1","output":{"s":"x-1"},"cached":true}
-{"seq":35,"at":"2026-10-25T17:08:11.561Z","type":"agent-start","agentId":"agent-13","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1"}
-{"seq":36,"at":"2026-10-25T17:08:11.561Z","type":"agent-end","agentId":"agent-13","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1","output":{"s":"y-1"},"cached":true}
-{"seq":37,"at":"2026-10-25T17:08:11.561Z","type":"agent-start","agentId":"agent-14","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1"}
-{"seq":38,"at":"2026-10-25T17:08:11.561Z","type":"agent-end","agentId":"agent-14","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1","output":{"s":"x-2"},"cached":true}
-{"seq":39,"at":"2026-10-25T17:08:11.561Z","type":"agent-start","agentId":"agent-15","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1"}
-{"seq":40,"at":"2026-10-25T17:08:11.561Z","type":"agent-end","agentId":"agent-15","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1","output":{"s":"y-2"},"cached":true}
-{"seq":41,"at":"2026-10-25T17:08:11.561Z","type":"phase","title":"Summary"}
-{"seq":42,"at":"2026-10-25T17:08:11.561Z","type":"agent-start","agentId":"agent-16","label":"summary","cacheKey":"e98125a0b6d82d8164f2de8d6d8d7917f94da7fb3d83336562eb20df5e950599:1"}
-{"seq":43,"at":"2026-10-25T17:08:18.316Z","type":"agent-end","agentId":"agent-16","label":"summary","cacheKey":"e98125a0b6d82d8164f2de8d6d8d7917f94da7fb3d83336562eb20df5e950599:1","output":"**Fan parcial**","inputTokens":2,"outputTokens":269,"durationMs":6754}
-{"seq":44,"at":"2026-10-25T17:08:18.316Z","type":"run-end","status":"completed","result":{"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}],"summary":"**Fan parcial**"}}
+{"seq":1,"at":"2026-10-25T17:15:40.320Z","type":"run-start","runId":"differential-20261025-1815-17b9","budget":null}
+{"seq":2,"at":"2026-10-25T17:15:40.321Z","type":"phase","title":"Seed"}
+{"seq":3,"at":"2026-10-25T17:15:40.321Z","type":"agent-start","agentId":"agent-1","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1"}
+{"seq":4,"at":"2026-10-25T17:15:47.648Z","type":"agent-end","agentId":"agent-1","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1","output":{"n":3},"inputTokens":2,"outputTokens":203,"durationMs":7326}
+{"seq":5,"at":"2026-10-25T17:15:47.648Z","type":"phase","title":"Fan"}
+{"seq":6,"at":"2026-10-25T17:15:47.648Z","type":"agent-start","agentId":"agent-2","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1"}
+{"seq":7,"at":"2026-10-25T17:15:47.649Z","type":"agent-start","agentId":"agent-3","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1"}
+{"seq":8,"at":"2026-10-25T17:15:54.395Z","type":"agent-end","agentId":"agent-3","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1","output":{"v":"c"},"inputTokens":2,"outputTokens":141,"durationMs":6745}
+{"seq":9,"at":"2026-10-25T17:15:56.135Z","type":"agent-end","agentId":"agent-2","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1","output":{"v":"a"},"inputTokens":2,"outputTokens":143,"durationMs":8487}
+{"seq":10,"at":"2026-10-25T17:15:56.136Z","type":"log","message":"parallel[1] failed: b"}
+{"seq":11,"at":"2026-10-25T17:15:56.136Z","type":"phase","title":"Pipe"}
+{"seq":12,"at":"2026-10-25T17:15:56.136Z","type":"agent-start","agentId":"agent-4","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1"}
+{"seq":13,"at":"2026-10-25T17:15:56.138Z","type":"agent-start","agentId":"agent-5","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1"}
+{"seq":14,"at":"2026-10-25T17:16:03.329Z","type":"agent-end","agentId":"agent-4","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1","output":{"s":"x-1"},"inputTokens":2,"outputTokens":149,"durationMs":7193}
+{"seq":15,"at":"2026-10-25T17:16:03.329Z","type":"agent-start","agentId":"agent-6","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1"}
+{"seq":16,"at":"2026-10-25T17:16:03.345Z","type":"agent-end","agentId":"agent-5","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1","output":{"s":"y-1"},"inputTokens":2,"outputTokens":145,"durationMs":7207}
+{"seq":17,"at":"2026-10-25T17:16:03.345Z","type":"agent-start","agentId":"agent-7","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1"}
+{"seq":18,"at":"2026-10-25T17:16:10.809Z","type":"agent-end","agentId":"agent-7","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1","output":{"s":"y-2"},"inputTokens":2,"outputTokens":131,"durationMs":7464}
+{"seq":19,"at":"2026-10-25T17:16:11.054Z","type":"agent-end","agentId":"agent-6","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1","output":{"s":"x-2"},"inputTokens":2,"outputTokens":187,"durationMs":7725}
+{"seq":20,"at":"2026-10-25T17:16:11.054Z","type":"phase","title":"Summary"}
+{"seq":21,"at":"2026-10-25T17:16:11.054Z","type":"agent-start","agentId":"agent-8","label":"summary","cacheKey":"b83b0156b95b9f380065be776a7ac2cde3b646366b789b848fd74016019add48:1"}
+{"seq":22,"at":"2026-10-25T17:16:17.901Z","type":"agent-end","agentId":"agent-8","label":"summary","cacheKey":"b83b0156b95b9f380065be776a7ac2cde3b646366b789b848fd74016019add48:1","output":"Los resultados tienen `seed` con `n` igual a 3, `fan` con tres elementos (`a`, `null` y `c`) y `pipe` con dos (`x-2` e `y-2`).","inputTokens":2,"outputTokens":280,"durationMs":6846}
+{"seq":23,"at":"2026-10-25T17:16:17.901Z","type":"run-end","status":"completed","result":{"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}],"summary":"Los resultados tienen `seed` con `n` igual a 3, `fan` con tres elementos (`a`, `null` y `c`) y `pipe` con dos (`x-2` e `y-2`)."}}
+{"seq":24,"at":"2026-10-25T17:16:18.066Z","type":"run-resume","runId":"differential-20261025-1815-17b9","scriptPath":"/tmp/perigeo-differential-5wmepm/resumed.mjs","budget":null}
+{"seq":25,"at":"2026-10-25T17:16:18.067Z","type":"phase","title":"Seed"}
+{"seq":26,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-9","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1"}
+{"seq":27,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-9","label":"seed","cacheKey":"66d683b02c99c2fc512ae5acece353a3f63e55d47ad0f8cf8a4146ebefb93d0d:1","output":{"n":3},"cached":true}
+{"seq":28,"at":"2026-10-25T17:16:18.068Z","type":"phase","title":"Fan"}
+{"seq":29,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-10","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1"}
+{"seq":30,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-10","label":"fan-a","cacheKey":"21acebb66a8aeaceb842fa9c9656ee08446135bd985a27cecf2e97cf38b288ac:1","output":{"v":"a"},"cached":true}
+{"seq":31,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-11","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1"}
+{"seq":32,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-11","label":"fan-c","cacheKey":"1860284f4e4544652a9c167f6a7be1d7b36714a8e1ac7cc4637ba34ae2ccaae6:1","output":{"v":"c"},"cached":true}
+{"seq":33,"at":"2026-10-25T17:16:18.068Z","type":"log","message":"parallel[1] failed: b"}
+{"seq":34,"at":"2026-10-25T17:16:18.068Z","type":"phase","title":"Pipe"}
+{"seq":35,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-12","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1"}
+{"seq":36,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-12","label":"pipe-x-1","cacheKey":"65de4b4f89b07353f1dd9c0e25aeb0401c0a9a5f243d356253533e5ae539d390:1","output":{"s":"x-1"},"cached":true}
+{"seq":37,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-13","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1"}
+{"seq":38,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-13","label":"pipe-y-1","cacheKey":"cd0527b90312ec8c9cc9c037e3177d5e33c81fea8e44f86ad10935950ba559a3:1","output":{"s":"y-1"},"cached":true}
+{"seq":39,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-14","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1"}
+{"seq":40,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-14","label":"pipe-x-2","cacheKey":"f01c149aa80b3f24df1212f4bf6d66fb4e4cfb90393c750d41b1fd17138cf4f3:1","output":{"s":"x-2"},"cached":true}
+{"seq":41,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-15","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1"}
+{"seq":42,"at":"2026-10-25T17:16:18.068Z","type":"agent-end","agentId":"agent-15","label":"pipe-y-2","cacheKey":"53fb3898e08a04f7d28a6b2620dd36b40863d8d5a302cc339df315c1afa2bfbb:1","output":{"s":"y-2"},"cached":true}
+{"seq":43,"at":"2026-10-25T17:16:18.068Z","type":"phase","title":"Summary"}
+{"seq":44,"at":"2026-10-25T17:16:18.068Z","type":"agent-start","agentId":"agent-16","label":"summary","cacheKey":"e98125a0b6d82d8164f2de8d6d8d7917f94da7fb3d83336562eb20df5e950599:1"}
+{"seq":45,"at":"2026-10-25T17:16:25.294Z","type":"agent-end","agentId":"agent-16","label":"summary","cacheKey":"e98125a0b6d82d8164f2de8d6d8d7917f94da7fb3d83336562eb20df5e950599:1","output":"**Éxito parcial**","inputTokens":2,"outputTokens":253,"durationMs":7225}
+{"seq":46,"at":"2026-10-25T17:16:25.294Z","type":"run-end","status":"completed","result":{"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}],"summary":"**Éxito parcial**"}}
