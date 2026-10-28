@@ -3,6 +3,7 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Ajv } from 'ajv'
 import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
+import { agentsWithStructuredOutput } from './agent-definition.ts'
 
 type ResultEvent = {
   type: 'result'
@@ -42,6 +43,11 @@ const authEnv = (settings: ClaudeCliSettings) =>
 
 const buildEnv = (settings: ClaudeCliSettings) => ({ ...authEnv(settings), PERIGEO_RUN_PID: String(process.pid) })
 
+const agentDefinitionArgs = ({ agentType, schema, cwd }: AgentRequest) => {
+  const agents = agentType && schema ? agentsWithStructuredOutput(agentType, cwd) : undefined
+  return agents ? ['--agents', agents] : []
+}
+
 const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '-p',
   '--output-format',
@@ -56,6 +62,7 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   ...(request.model ? ['--model', request.model] : []),
   ...(request.effort ? ['--effort', request.effort] : []),
   ...(request.agentType ? ['--agent', request.agentType] : []),
+  ...agentDefinitionArgs(request),
 ]
 
 type StreamEvent = { type: string; rate_limit_info?: { status: string } }
