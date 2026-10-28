@@ -35,10 +35,12 @@ export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
 
 const API_KEY_VARIABLES = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']
 
-const buildEnv = (settings: ClaudeCliSettings) =>
+const authEnv = (settings: ClaudeCliSettings) =>
   settings.auth === 'subscription'
     ? Object.fromEntries(Object.entries(process.env).filter(([name]) => !API_KEY_VARIABLES.includes(name)))
     : process.env
+
+const buildEnv = (settings: ClaudeCliSettings) => ({ ...authEnv(settings), PERIGEO_RUN_PID: String(process.pid) })
 
 const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '-p',

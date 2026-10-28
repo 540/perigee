@@ -49,6 +49,16 @@ describe('ClaudeCliBackend', () => {
     assert.ok(!call.argv.includes('Responde exactamente: pong'))
   })
 
+  test('gives every claude process the pid of the process running the agents as PERIGEO_RUN_PID', async () => {
+    await new ClaudeCliBackend().run({ prompt: 'uno', cwd: makeTempDir() })
+    await new ClaudeCliBackend().run({ prompt: 'dos', cwd: makeTempDir() })
+
+    assert.deepEqual(
+      fake.calls().map((call) => call.runPid),
+      [String(process.pid), String(process.pid)],
+    )
+  })
+
   test('asks for stream-json output in print mode', async () => {
     await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
 

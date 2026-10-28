@@ -12,6 +12,7 @@ if (process.env.FAKE_CLAUDE_RECORD) {
     pid: process.pid,
     apiKey: process.env.ANTHROPIC_API_KEY ?? null,
     authToken: process.env.ANTHROPIC_AUTH_TOKEN ?? null,
+    runPid: process.env.PERIGEO_RUN_PID ?? null,
   }
   appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify(call)}\n`)
 }
