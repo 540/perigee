@@ -6,7 +6,7 @@ export type WorkflowSource = { name: string; origin: string; path: string }
 
 type InstalledPlugin = { scope: string; projectPath?: string; installPath: string }
 
-const claudeConfigDir = () => process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')
+export const claudeConfigDir = () => process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')
 
 const workflowsIn = (dir: string, origin: string, prefix: string): WorkflowSource[] =>
   existsSync(dir)
@@ -15,7 +15,7 @@ const workflowsIn = (dir: string, origin: string, prefix: string): WorkflowSourc
         .map((file) => ({ name: `${prefix}${basename(file, '.mjs')}`, origin, path: join(dir, file) }))
     : []
 
-const installedPlugins = (repo: string) => {
+export const installedPlugins = (repo: string) => {
   const registry = join(claudeConfigDir(), 'plugins', 'installed_plugins.json')
   if (!existsSync(registry)) return []
   const { plugins } = JSON.parse(readFileSync(registry, 'utf8')) as { plugins: Record<string, InstalledPlugin[]> }
