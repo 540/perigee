@@ -32,7 +32,12 @@ const claudeCodeSide = async (work: string) => {
   const launched = run(
     'claude',
     ['-p', '--model', 'haiku', '--output-format', 'stream-json', '--verbose', orchestratorPrompt(work)],
-    { cwd: work, maxBuffer: 64 * 1024 * 1024, timeout: TIMEOUT_MS },
+    {
+      cwd: work,
+      env: { ...process.env, CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS: '0' },
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: TIMEOUT_MS,
+    },
   )
   launched.child.stdin?.end()
   const stream = parseLines((await launched).stdout)

@@ -73,6 +73,10 @@ export const fixedFlags = {
       id: 206,
       flag: '--disallowedTools Workflow ScheduleWakeup CronCreate CronDelete RemoteTrigger',
     },
+    {
+      id: 207,
+      flag: '--settings {"outputStyle":"default"}',
+    },
   ],
 } as const
 

@@ -56,6 +56,8 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '--permission-mode',
   settings.permissionMode,
   '--no-session-persistence',
+  '--settings',
+  JSON.stringify({ outputStyle: 'default' }),
   '--disallowedTools',
   ...settings.disallowedTools,
   ...(request.schema ? ['--json-schema', JSON.stringify(request.schema)] : []),
