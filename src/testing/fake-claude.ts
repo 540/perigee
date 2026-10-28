@@ -3,7 +3,14 @@ import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-export type FakeClaudeCall = { argv: string[]; stdin: string; cwd: string; pid: number }
+export type FakeClaudeCall = {
+  argv: string[]
+  stdin: string
+  cwd: string
+  pid: number
+  apiKey: string | null
+  authToken: string | null
+}
 
 const fakeClaudeDir = fileURLToPath(new URL('../../test/fake-claude', import.meta.url))
 
@@ -20,9 +27,10 @@ export const makeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'perige
 
 export const fakeClaude = (overrides: Record<string, string> = {}) => {
   const recordPath = join(makeTempDir(), 'calls.jsonl')
+  const { ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, ...inherited } = process.env
   return {
     env: {
-      ...process.env,
+      ...inherited,
       PATH: `${fakeClaudeDir}${delimiter}${process.env.PATH}`,
       FAKE_CLAUDE_RECORD: recordPath,
       ...overrides,

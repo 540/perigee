@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 export PERIGEO_HOME="$(mktemp -d)"
+export ANTHROPIC_API_KEY=sk-ant-perigeo-smoke-invalid
 echo '{"backends":{"claude-cli":{"model":"haiku","concurrency":2}},"agentTimeoutMinutes":10}' > "$PERIGEO_HOME/config.json"
 node test/smoke/run-smoke.mjs
 node test/smoke/run-stop.mjs

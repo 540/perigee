@@ -5,7 +5,14 @@ const fixture = process.env.FAKE_CLAUDE_FIXTURE ?? new URL('../fixtures/claude-c
 const stdin = readFileSync(0, 'utf8')
 
 if (process.env.FAKE_CLAUDE_RECORD) {
-  const call = { argv: process.argv.slice(2), stdin, cwd: process.cwd(), pid: process.pid }
+  const call = {
+    argv: process.argv.slice(2),
+    stdin,
+    cwd: process.cwd(),
+    pid: process.pid,
+    apiKey: process.env.ANTHROPIC_API_KEY ?? null,
+    authToken: process.env.ANTHROPIC_AUTH_TOKEN ?? null,
+  }
   appendFileSync(process.env.FAKE_CLAUDE_RECORD, `${JSON.stringify(call)}\n`)
 }
 

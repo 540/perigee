@@ -151,7 +151,7 @@ describe('configuration', () => {
         maxAgents: 5,
         agentTimeoutMinutes: 10,
       }),
-      env: { PATH: String(process.env.PATH) },
+      env: { PATH: String(process.env.PATH), ANTHROPIC_API_KEY: 'sk-equipo' },
     })
 
     assert.equal(child.status, 0, child.stderr)
@@ -174,6 +174,58 @@ describe('configuration', () => {
     const { argv } = child.calls()[0]
     assert.deepEqual(argv.slice(argv.indexOf('--disallowedTools') + 1, argv.indexOf('--model')), [...FORBIDDEN, 'Bash'])
     assert.equal(argAfter(argv, '--model'), 'sonnet')
+  })
+
+  test('with subscription auth claude -p receives neither ANTHROPIC_API_KEY nor ANTHROPIC_AUTH_TOKEN', () => {
+    const child = perigeo({
+      config: claudeConfig({ auth: 'subscription' }),
+      env: { ANTHROPIC_API_KEY: 'sk-equipo', ANTHROPIC_AUTH_TOKEN: 'token-equipo' },
+    })
+
+    assert.equal(child.status, 0, child.stderr)
+    assert.equal(child.calls()[0].apiKey, null)
+    assert.equal(child.calls()[0].authToken, null)
+  })
+
+  test('the default auth is subscription and drops ANTHROPIC_API_KEY from claude -p', () => {
+    const child = perigeo({ env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
+
+    assert.equal(child.status, 0, child.stderr)
+    assert.equal(child.calls()[0].apiKey, null)
+  })
+
+  test('with api-key auth claude -p receives ANTHROPIC_API_KEY', () => {
+    const child = perigeo({ config: claudeConfig({ auth: 'api-key' }), env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
+
+    assert.equal(child.status, 0, child.stderr)
+    assert.equal(child.calls()[0].apiKey, 'sk-equipo')
+  })
+
+  for (const [name, env] of [
+    ['undefined', {}],
+    ['empty', { ANTHROPIC_API_KEY: '' }],
+  ] as const) {
+    test(`api-key auth with ANTHROPIC_API_KEY ${name} exits 1 before launching any agent`, () => {
+      const child = perigeo({ config: claudeConfig({ auth: 'api-key' }), env })
+
+      assert.equal(child.status, 1)
+      assert.match(child.stderr, /invalid config .*auth api-key requires ANTHROPIC_API_KEY in the environment/)
+      assert.equal(child.launched(), false)
+      assert.equal(child.created(), false)
+    })
+  }
+
+  test('resume with api-key auth and no ANTHROPIC_API_KEY fails before launching any agent', () => {
+    const first = perigeo({ body: "return await agent('hola')" })
+    const resumed = perigeo({
+      home: first.home,
+      config: claudeConfig({ auth: 'api-key' }),
+      command: ['resume', first.runId()],
+    })
+
+    assert.equal(resumed.status, 1)
+    assert.match(resumed.stderr, /auth api-key requires ANTHROPIC_API_KEY/)
+    assert.equal(resumed.launched(), false)
   })
 
   test('the --model flag overrides the default model of the file but not the model of the call', () => {
