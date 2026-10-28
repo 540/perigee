@@ -10,6 +10,7 @@ export type FakeClaudeCall = {
   pid: number
   apiKey: string | null
   authToken: string | null
+  runPid: string | null
 }
 
 const fakeClaudeDir = fileURLToPath(new URL('../../test/fake-claude', import.meta.url))
