@@ -32,6 +32,8 @@ const FINISHED_EVENTS = [
   },
   { type: 'agent-start', agentId: 'agent-2' },
   { type: 'agent-end', agentId: 'agent-2', output: null, reason: 'error', durationMs: 300 },
+  { type: 'agent-start', agentId: 'agent-3', label: 'tres' },
+  { type: 'agent-end', agentId: 'agent-3', label: 'tres', output: 'pong', cached: true },
   { type: 'run-end', status: 'completed', result: 'pong' },
 ]
 
@@ -191,6 +193,8 @@ describe('perigeo watch', () => {
         'agent-end uno  ok  1.5s  11/22 tokens',
         'agent-start agent-2',
         'agent-end agent-2  null (error)  0.3s',
+        'agent-start tres',
+        'agent-end tres  ok  cached',
         'run-end completed  pong',
         '',
       ].join('\n'),
@@ -252,6 +256,7 @@ describe('perigeo watch', () => {
         '  · hola',
         '  ✓ uno  ok  1.5s  11/22 tokens',
         '  ✗ agent-2  null (error)  0.3s',
+        '  ✓ tres  ok  cached',
         'run completed  pong',
         '',
       ].join('\n'),
