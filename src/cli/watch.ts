@@ -12,10 +12,12 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
 const agentName = (event: JournalEvent) => String(event.label ?? event.agentId)
 
-const agentOutcome = (event: JournalEvent) =>
-  event.output === null
+const agentOutcome = (event: JournalEvent) => {
+  if (event.cached === true) return 'ok  cached'
+  return event.output === null
     ? `null (${event.reason})  ${seconds(Number(event.durationMs))}`
     : `ok  ${seconds(Number(event.durationMs))}  ${event.inputTokens}/${event.outputTokens} tokens`
+}
 
 const formatValue = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
 
