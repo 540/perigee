@@ -4,16 +4,21 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Ajv } from 'ajv'
 import { agentInstructions } from '../agent-definition.ts'
-import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
+import { type AgentRequest, type AgentResult, type AgentUsage, type Backend, BackendError } from '../backend.ts'
 import { strictSchema, withoutAddedNulls } from './strict-schema.ts'
 
 type CodexEvent = {
   type: string
+  thread_id?: string
   message?: string
   error?: { message?: string }
   item?: { type?: string; text?: string }
   usage?: { input_tokens: number; output_tokens: number }
 }
+
+type Exit = { stdout: string; stderr: string; code: number | null; timedOut: boolean }
+
+type Turn = { events: CodexEvent[]; errors: string; message: string | undefined; usage: AgentUsage }
 
 const ajv = new Ajv({ strict: false, validateFormats: false })
 
@@ -23,6 +28,7 @@ export type CodexCliSettings = {
   sandbox: 'read-only' | 'workspace-write' | 'danger-full-access'
   models: Record<string, string>
   efforts: Record<string, string>
+  formatTimeoutSeconds: number
 }
 
 export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
@@ -31,18 +37,29 @@ export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
   sandbox: 'workspace-write',
   models: { haiku: 'gpt-6.1-sol', sonnet: 'gpt-6.1-sol', opus: 'gpt-6.1-sol' },
   efforts: { max: 'xhigh' },
+  formatTimeoutSeconds: 300,
 }
 
+export const FORMAT_ATTEMPTS = 3
+
 const USAGE_LIMIT = [/\b429\b/, /rate[ _-]?limit/i, /quota/i, /usage limit/i]
-const SCHEMA_EXHAUSTED = /reason: max_output_tokens/
+
+export const SKILL_NOTE =
+  'You run under Codex, which has no tool named Skill. When an instruction names the Skill tool, for example Skill(skill: "plugin:name"), use the Codex skill with that name instead: it is the same skill, so never stop because the Skill tool is missing.'
+
+export const FORMAT_PROMPT =
+  'Return the result of the work above as one JSON object that matches the output schema. Do not run any more commands.'
+
+export const repairPrompt = (problem: string) =>
+  `Your last answer was not usable: ${problem}. Return the result of the work above as one JSON object that matches the output schema.`
 
 const tomlString = (text: string) => JSON.stringify(text)
 
-const instructionArgs = ({ agentType, cwd }: AgentRequest) => {
-  if (!agentType) return []
+const developerInstructions = ({ agentType, cwd }: AgentRequest) => {
+  if (!agentType) return SKILL_NOTE
   const instructions = agentInstructions(agentType, cwd)
   if (instructions === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)
-  return ['-c', `developer_instructions=${tomlString(instructions)}`]
+  return `${SKILL_NOTE}\n\n${instructions}`
 }
 
 const writeSchema = (schema: object) => {
@@ -51,26 +68,39 @@ const writeSchema = (schema: object) => {
   return file
 }
 
-const buildArgs = (request: AgentRequest, settings: CodexCliSettings, schemaFile: string | undefined) => [
-  'exec',
+const sessionArgs = (request: AgentRequest, settings: CodexCliSettings) => [
   '--json',
-  '--color',
-  'never',
-  '--ephemeral',
   '--skip-git-repo-check',
   '--dangerously-bypass-hook-trust',
-  '--sandbox',
-  settings.sandbox,
+  '-c',
+  `sandbox_mode=${tomlString(settings.sandbox)}`,
   '-c',
   'approval_policy="never"',
-  '-C',
-  request.cwd,
   ...(request.model ? ['-m', settings.models[request.model] ?? request.model] : []),
   ...(request.effort
     ? ['-c', `model_reasoning_effort=${tomlString(settings.efforts[request.effort] ?? request.effort)}`]
     : []),
-  ...instructionArgs(request),
-  ...(schemaFile ? ['--output-schema', schemaFile] : []),
+  '-c',
+  `developer_instructions=${tomlString(developerInstructions(request))}`,
+]
+
+const workArgs = (request: AgentRequest, settings: CodexCliSettings) => [
+  'exec',
+  '--color',
+  'never',
+  '-C',
+  request.cwd,
+  ...sessionArgs(request, settings),
+  '-',
+]
+
+const formatArgs = (request: AgentRequest, settings: CodexCliSettings, threadId: string, schemaFile: string) => [
+  'exec',
+  'resume',
+  ...sessionArgs(request, settings),
+  '--output-schema',
+  schemaFile,
+  threadId,
   '-',
 ]
 
@@ -102,16 +132,21 @@ const finalMessage = (events: CodexEvent[]) => {
   return final
 }
 
+const threadIdOf = (events: CodexEvent[]) => events.find((event) => event.type === 'thread.started')?.thread_id
+
 const usageOf = (events: CodexEvent[]) =>
   events
     .filter((event) => event.type === 'turn.completed' && event.usage)
     .reduce(
-      (total, { usage }) => ({
-        inputTokens: total.inputTokens + (usage?.input_tokens ?? 0),
-        outputTokens: total.outputTokens + (usage?.output_tokens ?? 0),
-      }),
+      (total, { usage }) =>
+        addUsage(total, { inputTokens: usage?.input_tokens ?? 0, outputTokens: usage?.output_tokens ?? 0 }),
       { inputTokens: 0, outputTokens: 0 },
     )
+
+const addUsage = (total: AgentUsage, more: AgentUsage) => ({
+  inputTokens: total.inputTokens + more.inputTokens,
+  outputTokens: total.outputTokens + more.outputTokens,
+})
 
 const parseOutput = (text: string) => {
   try {
@@ -119,6 +154,17 @@ const parseOutput = (text: string) => {
   } catch {
     return { ok: false as const }
   }
+}
+
+const formatted = (exit: Exit, turn: Turn, schema: object) => {
+  if (exit.code !== 0 || turn.errors || turn.message === undefined) {
+    return { ok: false as const, problem: turn.errors || `codex exec ended with exit code ${exit.code} and no answer` }
+  }
+  const parsed = parseOutput(turn.message)
+  if (!parsed.ok) return { ok: false as const, problem: 'the answer is not JSON' }
+  const output = withoutAddedNulls(schema, parsed.value)
+  if (!ajv.validate(schema, output)) return { ok: false as const, problem: ajv.errorsText() }
+  return { ok: true as const, output }
 }
 
 export class CodexCliBackend implements Backend {
@@ -131,14 +177,74 @@ export class CodexCliBackend implements Backend {
     this.maxConcurrency = settings.concurrency
   }
 
-  run(request: AgentRequest): Promise<AgentResult> {
-    const schemaFile = request.schema ? writeSchema(request.schema) : undefined
-    const removeSchema = () => schemaFile && rmSync(dirname(schemaFile), { recursive: true, force: true })
-    return this.#spawn(request, schemaFile).finally(removeSchema)
+  async run(request: AgentRequest): Promise<AgentResult> {
+    const model = request.model ? (this.#settings.models[request.model] ?? request.model) : 'codex-default'
+    const exit = await this.#exec(workArgs(request, this.#settings), request.prompt, request)
+    const work = this.#read(exit, request)
+    if (exit.code !== 0 || work.errors || work.message === undefined) {
+      throw this.#unclassified(
+        exit,
+        request,
+        `codex exec failed with exit code ${exit.code}: ${work.errors || exit.stderr.trim()}`,
+      )
+    }
+    if (!request.schema) return { output: work.message, usage: work.usage, model }
+    const threadId = threadIdOf(work.events)
+    if (!threadId) throw this.#unclassified(exit, request, 'codex exec reported no thread id to resume')
+    const schemaFile = writeSchema(request.schema)
+    try {
+      return await this.#format(request, threadId, schemaFile, work.usage, model)
+    } finally {
+      rmSync(dirname(schemaFile), { recursive: true, force: true })
+    }
   }
 
-  #spawn(request: AgentRequest, schemaFile: string | undefined): Promise<AgentResult> {
-    const args = buildArgs(request, this.#settings, schemaFile)
+  async #format(request: AgentRequest, threadId: string, schemaFile: string, workUsage: AgentUsage, model: string) {
+    const schema = request.schema as object
+    const args = formatArgs(request, this.#settings, threadId, schemaFile)
+    let usage = workUsage
+    let prompt = FORMAT_PROMPT
+    let problem = ''
+    for (let attempt = 0; attempt < FORMAT_ATTEMPTS; attempt++) {
+      const exit = await this.#exec(args, prompt, request, this.#settings.formatTimeoutSeconds * 1000)
+      if (exit.timedOut) {
+        problem = `the answer took longer than ${this.#settings.formatTimeoutSeconds} s`
+        prompt = repairPrompt(problem)
+        continue
+      }
+      const turn = this.#read(exit, request)
+      usage = addUsage(usage, turn.usage)
+      const result = formatted(exit, turn, schema)
+      if (result.ok) return { output: result.output, usage, model }
+      problem = result.problem
+      prompt = repairPrompt(problem)
+    }
+    throw new BackendError(
+      'schema-mismatch',
+      `codex exec found no output that matches the schema after ${FORMAT_ATTEMPTS} attempts: ${problem}`,
+    )
+  }
+
+  #read(exit: Exit, request: AgentRequest): Turn {
+    const events = parseEvents(exit.stdout)
+    if (!events)
+      throw this.#unclassified(exit, request, `codex exec failed with exit code ${exit.code}: ${exit.stderr.trim()}`)
+    const errors = errorMessages(events).join(' | ')
+    if (errors && USAGE_LIMIT.some((pattern) => pattern.test(errors))) {
+      throw new BackendError('usage-limit', `codex exec reached the usage limit: ${errors}`)
+    }
+    return { events, errors, message: finalMessage(events), usage: usageOf(events) }
+  }
+
+  #unclassified(exit: Exit, request: AgentRequest, message: string) {
+    if (request.unclassifiedPath) {
+      mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
+      writeFileSync(request.unclassifiedPath, exit.stdout)
+    }
+    return new BackendError('error', message)
+  }
+
+  #exec(args: string[], prompt: string, request: AgentRequest, timeoutMs?: number): Promise<Exit> {
     return new Promise((resolve, reject) => {
       const child = spawn(this.#settings.binary, args, {
         cwd: request.cwd,
@@ -147,6 +253,7 @@ export class CodexCliBackend implements Backend {
       })
       let stdout = ''
       let stderr = ''
+      let timedOut = false
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
         stdout += chunk
         if (request.transcriptPath) appendFileSync(request.transcriptPath, chunk)
@@ -158,15 +265,15 @@ export class CodexCliBackend implements Backend {
       child.on('error', (error) => {
         startError = error
       })
+      const timer = timeoutMs
+        ? setTimeout(() => {
+            timedOut = true
+            child.kill()
+          }, timeoutMs)
+        : undefined
       request.signal?.addEventListener('abort', () => child.kill())
-      const unclassified = (message: string) => {
-        if (request.unclassifiedPath) {
-          mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
-          writeFileSync(request.unclassifiedPath, stdout)
-        }
-        return new BackendError('error', message)
-      }
       child.on('close', (code) => {
+        clearTimeout(timer)
         if (startError) {
           reject(
             new BackendError(
@@ -180,45 +287,9 @@ export class CodexCliBackend implements Backend {
           reject(request.signal.reason)
           return
         }
-        const events = parseEvents(stdout)
-        if (!events) {
-          reject(unclassified(`codex exec failed with exit code ${code}: ${stderr.trim()}`))
-          return
-        }
-        const errors = errorMessages(events).join(' | ')
-        if (errors && USAGE_LIMIT.some((pattern) => pattern.test(errors))) {
-          reject(new BackendError('usage-limit', `codex exec reached the usage limit: ${errors}`))
-          return
-        }
-        if (request.schema && SCHEMA_EXHAUSTED.test(errors)) {
-          reject(new BackendError('schema-mismatch', `codex exec found no output that matches the schema: ${errors}`))
-          return
-        }
-        const message = finalMessage(events)
-        if (code !== 0 || errors || message === undefined) {
-          reject(unclassified(`codex exec failed with exit code ${code}: ${errors || stderr.trim()}`))
-          return
-        }
-        const usage = usageOf(events)
-        const model = request.model ? (this.#settings.models[request.model] ?? request.model) : 'codex-default'
-        if (!request.schema) {
-          resolve({ output: message, usage, model })
-          return
-        }
-        const parsed = parseOutput(message)
-        const output = parsed.ok ? withoutAddedNulls(request.schema, parsed.value) : undefined
-        if (!parsed.ok || !ajv.validate(request.schema, output)) {
-          reject(
-            new BackendError(
-              'schema-mismatch',
-              `codex exec output does not match the schema: ${parsed.ok ? ajv.errorsText() : 'the final message is not JSON'}`,
-            ),
-          )
-          return
-        }
-        resolve({ output, usage, model })
+        resolve({ stdout, stderr, code, timedOut })
       })
-      child.stdin.end(request.prompt)
+      child.stdin.end(prompt)
     })
   }
 }

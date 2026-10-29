@@ -18,6 +18,7 @@ const CODEX_DEFAULTS = {
   sandbox: 'workspace-write',
   models: { haiku: 'gpt-6.1-sol', sonnet: 'gpt-6.1-sol', opus: 'gpt-6.1-sol' },
   efforts: { max: 'xhigh' },
+  formatTimeoutSeconds: 300,
   model: null,
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
