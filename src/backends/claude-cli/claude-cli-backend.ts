@@ -2,8 +2,8 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Ajv } from 'ajv'
+import { agentsWithStructuredOutput } from '../agent-definition.ts'
 import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
-import { agentsWithStructuredOutput } from './agent-definition.ts'
 
 type ResultEvent = {
   type: 'result'

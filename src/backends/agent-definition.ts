@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { claudeConfigDir, installedPlugins } from '../../loader/resolve-workflow.ts'
+import { claudeConfigDir, installedPlugins } from '../loader/resolve-workflow.ts'
 
 type Frontmatter = Record<string, string | string[]>
 
