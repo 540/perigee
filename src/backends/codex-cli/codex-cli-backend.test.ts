@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, describe, test } from 'node:test'
+import { makeTempDir } from '../../testing/fake-claude.ts'
+import { codexTurn, FAKE_CODEX, type FakeCodexTurn, fakeCodex } from '../../testing/fake-codex.ts'
+import { BackendError } from '../backend.ts'
+import {
+  CODEX_CLI_DEFAULTS,
+  CodexCliBackend,
+  FORMAT_ATTEMPTS,
+  FORMAT_PROMPT,
+  repairPrompt,
+  SKILL_NOTE,
+} from './codex-cli-backend.ts'
+
+const SCHEMA = {
+  type: 'object',
+  properties: { verdict: { type: 'string' }, score: { type: 'number' } },
+  required: ['verdict'],
+}
+const THREAD = '01a18816-21be-7bc3-8edc-bfc3ea1476d0'
+const WORK = codexTurn(THREAD, 'Revisé el cambio: está bien, puntuación 9.')
+
+const rejectsWith = (outcome: Promise<unknown>, reason: string, message?: RegExp) =>
+  assert.rejects(outcome, (error) => {
+    assert.ok(error instanceof BackendError)
+    assert.equal(error.reason, reason)
+    if (message) assert.match(error.message, message)
+    return true
+  })
+
+const instructionsOf = (argv: string[]) => {
+  const setting = argv.find((arg) => arg.startsWith('developer_instructions='))
+  return JSON.parse(setting?.slice('developer_instructions='.length) ?? 'null')
+}
+
+describe('CodexCliBackend', () => {
+  const originalEnv = process.env
+  let fake: ReturnType<typeof fakeCodex>
+
+  const backend = (turns: FakeCodexTurn[], settings = {}) => {
+    fake = fakeCodex(turns)
+    process.env = fake.env
+    return new CodexCliBackend({ ...CODEX_CLI_DEFAULTS, binary: FAKE_CODEX, ...settings })
+  }
+
+  afterEach(() => {
+    process.env = originalEnv
+  })
+
+  test('runs one persistent exec turn with the prompt on stdin when the agent has no schema', async () => {
+    const cwd = makeTempDir()
+
+    const result = await backend([WORK]).run({ prompt: 'Revisa el cambio', cwd })
+
+    const [call, ...rest] = fake.calls()
+    assert.equal(rest.length, 0)
+    assert.equal(call.argv[0], 'exec')
+    assert.ok(!call.argv.includes('--ephemeral'))
+    assert.ok(!call.argv.includes('--output-schema'))
+    assert.equal(call.stdin, 'Revisa el cambio')
+    assert.equal(call.cwd, cwd)
+    assert.equal(call.runPid, String(process.pid))
+    assert.equal(result.output, 'Revisé el cambio: está bien, puntuación 9.')
+  })
+
+  test('tells every agent to use the Codex skill when its instructions name the Skill tool', async () => {
+    await backend([WORK]).run({ prompt: 'uno', cwd: makeTempDir() })
+
+    assert.equal(instructionsOf(fake.calls()[0].argv), SKILL_NOTE)
+  })
+
+  test('adds the agent definition after the skill note', async () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nRevisa con cuidado.\n')
+
+    await backend([WORK]).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
+
+    assert.equal(instructionsOf(fake.calls()[0].argv), `${SKILL_NOTE}\n\nRevisa con cuidado.`)
+  })
+
+  test('does the work without a schema and asks for the JSON in a resumed turn of the same thread', async () => {
+    const result = await backend([WORK, codexTurn(THREAD, '{"verdict":"ok","score":9}')]).run({
+      prompt: 'Revisa el cambio',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+    })
+
+    const [work, format] = fake.calls()
+    assert.ok(!work.argv.includes('--output-schema'))
+    assert.deepEqual(format.argv.slice(0, 2), ['exec', 'resume'])
+    assert.ok(format.argv.includes('--output-schema'))
+    assert.deepEqual(format.argv.slice(-2), [THREAD, '-'])
+    assert.equal(format.stdin, FORMAT_PROMPT)
+    assert.deepEqual(result.output, { verdict: 'ok', score: 9 })
+    assert.deepEqual(result.usage, { inputTokens: 20, outputTokens: 4 })
+  })
+
+  test('drops the nulls the strict schema adds for optional fields', async () => {
+    const result = await backend([WORK, codexTurn(THREAD, '{"verdict":"ok","score":null}')]).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+    })
+
+    assert.deepEqual(result.output, { verdict: 'ok' })
+  })
+
+  test('sends the validation errors back when the JSON does not match the schema', async () => {
+    const result = await backend([
+      WORK,
+      codexTurn(THREAD, '{"score":9}'),
+      codexTurn(THREAD, '{"verdict":"ok","score":9}'),
+    ]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA })
+
+    const repair = fake.calls()[2]
+    assert.equal(repair.stdin, repairPrompt("data must have required property 'verdict'"))
+    assert.deepEqual(repair.argv.slice(-2), [THREAD, '-'])
+    assert.deepEqual(result.output, { verdict: 'ok', score: 9 })
+  })
+
+  test('asks again when the answer is not JSON', async () => {
+    const result = await backend([WORK, codexTurn(THREAD, 'Todo bien'), codexTurn(THREAD, '{"verdict":"ok"}')]).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+    })
+
+    assert.equal(fake.calls()[2].stdin, repairPrompt('the answer is not JSON'))
+    assert.deepEqual(result.output, { verdict: 'ok' })
+  })
+
+  test('asks again when the formatting turn runs out of output tokens', async () => {
+    const exhausted = {
+      events: [
+        { type: 'thread.started', thread_id: THREAD },
+        { type: 'turn.failed', error: { message: 'Incomplete response returned, reason: max_output_tokens' } },
+      ],
+      exitCode: 1,
+    }
+
+    const result = await backend([WORK, exhausted, codexTurn(THREAD, '{"verdict":"ok"}')]).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+    })
+
+    assert.match(fake.calls()[2].stdin, /max_output_tokens/)
+    assert.deepEqual(result.output, { verdict: 'ok' })
+  })
+
+  test('stops a formatting turn that runs longer than formatTimeoutSeconds and asks again', async () => {
+    const slow = { ...codexTurn(THREAD, '{"verdict":"tarde"}'), delayMs: 5000 }
+
+    const result = await backend([WORK, slow, codexTurn(THREAD, '{"verdict":"ok"}')], {
+      formatTimeoutSeconds: 0.2,
+    }).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA })
+
+    assert.equal(fake.calls()[2].stdin, repairPrompt('the answer took longer than 0.2 s'))
+    assert.deepEqual(result.output, { verdict: 'ok' })
+  })
+
+  test(`fails with schema-mismatch after ${FORMAT_ATTEMPTS} formatting turns without a valid answer`, async () => {
+    await rejectsWith(
+      backend([WORK, codexTurn(THREAD, '{"score":9}')]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA }),
+      'schema-mismatch',
+      /after 3 attempts: data must have required property 'verdict'/,
+    )
+    assert.equal(fake.calls().length, 1 + FORMAT_ATTEMPTS)
+  })
+
+  test('fails with usage-limit when a formatting turn reaches the usage limit', async () => {
+    const limited = { events: [{ type: 'error', message: 'You have hit your usage limit' }], exitCode: 1 }
+
+    await rejectsWith(
+      backend([WORK, limited]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA }),
+      'usage-limit',
+    )
+  })
+
+  test('fails without a formatting turn when the work turn fails', async () => {
+    const failed = { events: [{ type: 'turn.failed', error: { message: 'stream disconnected' } }], exitCode: 1 }
+
+    await rejectsWith(
+      backend([failed]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA }),
+      'error',
+      /stream disconnected/,
+    )
+    assert.equal(fake.calls().length, 1)
+  })
+})

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { claudeConfigDir, installedPlugins } from '../../loader/resolve-workflow.ts'
+import { claudeConfigDir, installedPlugins } from '../loader/resolve-workflow.ts'
 
 type Frontmatter = Record<string, string | string[]>
 
@@ -53,10 +53,15 @@ const parseAgent = (text: string) => {
   }
 }
 
-export const agentsWithStructuredOutput = (agentType: string, cwd: string) => {
+const readAgent = (agentType: string, cwd: string) => {
   const file = agentFiles(agentType, cwd).find((path) => existsSync(path))
-  if (!file) return undefined
-  const agent = parseAgent(readFileSync(file, 'utf8'))
+  return file ? parseAgent(readFileSync(file, 'utf8')) : undefined
+}
+
+export const agentInstructions = (agentType: string, cwd: string) => readAgent(agentType, cwd)?.prompt
+
+export const agentsWithStructuredOutput = (agentType: string, cwd: string) => {
+  const agent = readAgent(agentType, cwd)
   const tools = agent?.fields.tools
   if (!agent || !Array.isArray(tools) || tools.includes(STRUCTURED_OUTPUT)) return undefined
   const { name: _name, ...fields } = agent.fields

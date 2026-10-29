@@ -6,12 +6,14 @@ import {
   ClaudeCliBackend,
   type ClaudeCliSettings,
 } from '../backends/claude-cli/claude-cli-backend.ts'
+import { CODEX_CLI_DEFAULTS, CodexCliBackend, type CodexCliSettings } from '../backends/codex-cli/codex-cli-backend.ts'
 
 export type ClaudeCliConfig = ClaudeCliSettings & { model: string | null }
+export type CodexCliConfig = CodexCliSettings & { model: string | null }
 
 export type Config = {
-  defaultBackend: 'claude-cli'
-  backends: { 'claude-cli': ClaudeCliConfig }
+  defaultBackend: 'claude-cli' | 'codex-cli'
+  backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig }
   maxConcurrency: number
   maxAgents: number
   agentTimeoutMinutes: number
@@ -26,7 +28,10 @@ export type ConfigFlags = {
 
 const DEFAULTS: Config = {
   defaultBackend: 'claude-cli',
-  backends: { 'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null } },
+  backends: {
+    'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null },
+    'codex-cli': { ...CODEX_CLI_DEFAULTS, model: null },
+  },
   maxConcurrency: 16,
   maxAgents: 1000,
   agentTimeoutMinutes: 60,
@@ -38,7 +43,7 @@ const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    defaultBackend: { enum: ['claude-cli'] },
+    defaultBackend: { enum: ['claude-cli', 'codex-cli'] },
     backends: {
       type: 'object',
       additionalProperties: false,
@@ -52,6 +57,18 @@ const SCHEMA = {
             concurrency: count,
             permissionMode: { enum: ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan'] },
             disallowedTools: { type: 'array', items: { type: 'string' } },
+            model: { type: 'string', minLength: 1 },
+          },
+        },
+        'codex-cli': {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            binary: { type: 'string', minLength: 1 },
+            concurrency: count,
+            sandbox: { enum: ['read-only', 'workspace-write', 'danger-full-access'] },
+            models: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
+            formatTimeoutSeconds: { type: 'number', exclusiveMinimum: 0 },
             model: { type: 'string', minLength: 1 },
           },
         },
@@ -77,6 +94,7 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
   const file: unknown = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {}
   if (!validate(file)) throw new Error(`invalid config ${path}: ${validate.errors?.map(describeError).join('; ')}`)
   const claude = { ...DEFAULTS.backends['claude-cli'], ...file.backends?.['claude-cli'] }
+  const codex = { ...DEFAULTS.backends['codex-cli'], ...file.backends?.['codex-cli'] }
   if (claude.auth === 'api-key' && !process.env.ANTHROPIC_API_KEY)
     throw new Error(
       `invalid config ${path}: /backends/claude-cli/auth api-key requires ANTHROPIC_API_KEY in the environment`,
@@ -92,19 +110,29 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
         disallowedTools: [...new Set([...CLAUDE_CLI_DEFAULTS.disallowedTools, ...claude.disallowedTools])],
         model: flags.model ?? claude.model,
       },
+      'codex-cli': {
+        ...codex,
+        concurrency: flags.concurrency ?? codex.concurrency,
+        sandbox: flags.skipPermissions ? 'danger-full-access' : codex.sandbox,
+        model: flags.model ?? codex.model,
+      },
     },
     agentTimeoutMinutes: flags.agentTimeoutMinutes ?? file.agentTimeoutMinutes ?? DEFAULTS.agentTimeoutMinutes,
   }
 }
 
+const backendFor = (config: Config) =>
+  config.defaultBackend === 'codex-cli'
+    ? new CodexCliBackend(config.backends['codex-cli'])
+    : new ClaudeCliBackend(config.backends['claude-cli'])
+
 export const configuredRunOptions = (config: Config) => {
-  const claude = config.backends['claude-cli']
   return {
-    backend: new ClaudeCliBackend(claude),
+    backend: backendFor(config),
     maxConcurrency: config.maxConcurrency,
     maxAgents: config.maxAgents,
     agentTimeoutMs: config.agentTimeoutMinutes * 60_000,
-    defaultModel: claude.model ?? undefined,
+    defaultModel: config.backends[config.defaultBackend].model ?? undefined,
     effectiveConfig: config,
   }
 }

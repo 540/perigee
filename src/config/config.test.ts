@@ -12,6 +12,14 @@ import { agentTimeout, backendConcurrency, configErrors, permissionMode } from '
 const META = "export const meta = { name: 'wf', description: 'workflow de prueba' }\n"
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fake-claude/claude', import.meta.url))
 const FORBIDDEN = ['Workflow', 'ScheduleWakeup', 'CronCreate', 'CronDelete', 'RemoteTrigger']
+const CODEX_DEFAULTS = {
+  binary: 'codex',
+  concurrency: 6,
+  sandbox: 'workspace-write',
+  models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
+  formatTimeoutSeconds: 300,
+  model: null,
+}
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
 
 type Perigeo = {
@@ -126,6 +134,7 @@ describe('configuration', () => {
           disallowedTools: FORBIDDEN,
           model: null,
         },
+        'codex-cli': CODEX_DEFAULTS,
       },
       maxConcurrency: 16,
       maxAgents: 1000,
@@ -166,6 +175,7 @@ describe('configuration', () => {
           disallowedTools: [...FORBIDDEN, 'Bash'],
           model: 'sonnet',
         },
+        'codex-cli': CODEX_DEFAULTS,
       },
       maxConcurrency: 3,
       maxAgents: 5,
