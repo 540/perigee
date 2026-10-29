@@ -1,0 +1,41 @@
+# perigeo
+
+Ejecuta workflows de Claude Code (los scripts `.mjs` de la herramienta `Workflow`) fuera de una sesión de Claude Code. Cada `agent()` del script se lanza como un `claude -p` independiente, y el estado de cada ejecución queda en disco para seguirla, pararla y reanudarla.
+
+## Requisitos
+
+- Node 24 o superior.
+- Claude Code instalado (`claude` en el `PATH`) y con sesión iniciada con tu suscripción (`claude` y después `/login`). Por defecto perigeo quita `ANTHROPIC_API_KEY` y `ANTHROPIC_AUTH_TOKEN` del entorno de los agentes para que usen la suscripción.
+- Los plugins y agentes que use el workflow, instalados en tu Claude Code igual que si lo lanzaras con la herramienta `Workflow`.
+
+## Instalación
+
+```bash
+git clone git@github.com:540/perigee.git
+cd perigee
+npm install   # instala dependencias y compila a dist/
+npm link      # deja el comando perigeo en el PATH
+```
+
+## Uso
+
+Desde el repositorio sobre el que va a trabajar el workflow:
+
+```bash
+perigeo list                                    # workflows de .claude/workflows/ y de los plugins instalados
+perigeo run implement --args '{"ticket":"X"}'   # por nombre o por ruta a un .mjs; imprime el runId y sigue la ejecución
+perigeo watch <runId>                           # seguir una ejecución
+perigeo runs                                    # ejecuciones guardadas
+perigeo stop <runId>                            # parar
+perigeo resume <runId>                          # reanudar reutilizando los agentes que ya terminaron
+```
+
+`run` deja la ejecución en segundo plano: cerrar la vista con Ctrl+C no la para. Con `--foreground` se queda en primer plano.
+
+Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS` y `--dangerously-skip-permissions`.
+
+Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración por defecto (backend `claude-cli`, concurrencia, modo de permisos, modelo…).
+
+## Desarrollo
+
+Ver [CLAUDE.md](CLAUDE.md) para los comandos de comprobación (`npm run check`, `smoke`, `mutate`, `differential`) y [docs/workflows.md](docs/workflows.md) para las funciones de los workflows.
