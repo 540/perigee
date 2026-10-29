@@ -68,7 +68,6 @@ const SCHEMA = {
             concurrency: count,
             sandbox: { enum: ['read-only', 'workspace-write', 'danger-full-access'] },
             models: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
-            efforts: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
             formatTimeoutSeconds: { type: 'number', exclusiveMinimum: 0 },
             model: { type: 'string', minLength: 1 },
           },

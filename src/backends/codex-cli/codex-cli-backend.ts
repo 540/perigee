@@ -27,7 +27,6 @@ export type CodexCliSettings = {
   concurrency: number
   sandbox: 'read-only' | 'workspace-write' | 'danger-full-access'
   models: Record<string, string>
-  efforts: Record<string, string>
   formatTimeoutSeconds: number
 }
 
@@ -35,8 +34,7 @@ export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
   binary: 'codex',
   concurrency: 6,
   sandbox: 'workspace-write',
-  models: { haiku: 'gpt-6.1-sol', sonnet: 'gpt-6.1-sol', opus: 'gpt-6.1-sol' },
-  efforts: { max: 'xhigh' },
+  models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
   formatTimeoutSeconds: 300,
 }
 
@@ -77,9 +75,7 @@ const sessionArgs = (request: AgentRequest, settings: CodexCliSettings) => [
   '-c',
   'approval_policy="never"',
   ...(request.model ? ['-m', settings.models[request.model] ?? request.model] : []),
-  ...(request.effort
-    ? ['-c', `model_reasoning_effort=${tomlString(settings.efforts[request.effort] ?? request.effort)}`]
-    : []),
+  ...(request.effort ? ['-c', `model_reasoning_effort=${tomlString(request.effort)}`] : []),
   '-c',
   `developer_instructions=${tomlString(developerInstructions(request))}`,
 ]

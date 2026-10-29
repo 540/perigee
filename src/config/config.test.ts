@@ -16,8 +16,7 @@ const CODEX_DEFAULTS = {
   binary: 'codex',
   concurrency: 6,
   sandbox: 'workspace-write',
-  models: { haiku: 'gpt-6.1-sol', sonnet: 'gpt-6.1-sol', opus: 'gpt-6.1-sol' },
-  efforts: { max: 'xhigh' },
+  models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
   formatTimeoutSeconds: 300,
   model: null,
 }
