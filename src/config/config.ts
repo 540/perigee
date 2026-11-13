@@ -7,13 +7,19 @@ import {
   type ClaudeCliSettings,
 } from '../backends/claude-cli/claude-cli-backend.ts'
 import { CODEX_CLI_DEFAULTS, CodexCliBackend, type CodexCliSettings } from '../backends/codex-cli/codex-cli-backend.ts'
+import {
+  OPENCODE_CLI_DEFAULTS,
+  OpencodeCliBackend,
+  type OpencodeCliSettings,
+} from '../backends/opencode-cli/opencode-cli-backend.ts'
 
 export type ClaudeCliConfig = ClaudeCliSettings & { model: string | null }
 export type CodexCliConfig = CodexCliSettings & { model: string | null }
+export type OpencodeCliConfig = OpencodeCliSettings & { model: string | null }
 
 export type Config = {
-  defaultBackend: 'claude-cli' | 'codex-cli'
-  backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig }
+  defaultBackend: 'claude-cli' | 'codex-cli' | 'opencode-cli'
+  backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig; 'opencode-cli': OpencodeCliConfig }
   maxConcurrency: number
   maxAgents: number
   agentTimeoutMinutes: number
@@ -31,6 +37,7 @@ const DEFAULTS: Config = {
   backends: {
     'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null },
     'codex-cli': { ...CODEX_CLI_DEFAULTS, model: null },
+    'opencode-cli': { ...OPENCODE_CLI_DEFAULTS, model: null },
   },
   maxConcurrency: 16,
   maxAgents: 1000,
@@ -43,7 +50,7 @@ const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    defaultBackend: { enum: ['claude-cli', 'codex-cli'] },
+    defaultBackend: { enum: ['claude-cli', 'codex-cli', 'opencode-cli'] },
     backends: {
       type: 'object',
       additionalProperties: false,
@@ -72,6 +79,18 @@ const SCHEMA = {
             model: { type: 'string', minLength: 1 },
           },
         },
+        'opencode-cli': {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            binary: { type: 'string', minLength: 1 },
+            concurrency: count,
+            autoApprove: { type: 'boolean' },
+            models: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
+            variants: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
+            model: { type: 'string', minLength: 1 },
+          },
+        },
       },
     },
     maxConcurrency: count,
@@ -95,6 +114,7 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
   if (!validate(file)) throw new Error(`invalid config ${path}: ${validate.errors?.map(describeError).join('; ')}`)
   const claude = { ...DEFAULTS.backends['claude-cli'], ...file.backends?.['claude-cli'] }
   const codex = { ...DEFAULTS.backends['codex-cli'], ...file.backends?.['codex-cli'] }
+  const opencode = { ...DEFAULTS.backends['opencode-cli'], ...file.backends?.['opencode-cli'] }
   if (claude.auth === 'api-key' && !process.env.ANTHROPIC_API_KEY)
     throw new Error(
       `invalid config ${path}: /backends/claude-cli/auth api-key requires ANTHROPIC_API_KEY in the environment`,
@@ -116,15 +136,22 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
         sandbox: flags.skipPermissions ? 'danger-full-access' : codex.sandbox,
         model: flags.model ?? codex.model,
       },
+      'opencode-cli': {
+        ...opencode,
+        concurrency: flags.concurrency ?? opencode.concurrency,
+        autoApprove: flags.skipPermissions ? true : opencode.autoApprove,
+        model: flags.model ?? opencode.model,
+      },
     },
     agentTimeoutMinutes: flags.agentTimeoutMinutes ?? file.agentTimeoutMinutes ?? DEFAULTS.agentTimeoutMinutes,
   }
 }
 
-const backendFor = (config: Config) =>
-  config.defaultBackend === 'codex-cli'
-    ? new CodexCliBackend(config.backends['codex-cli'])
-    : new ClaudeCliBackend(config.backends['claude-cli'])
+const backendFor = (config: Config) => {
+  if (config.defaultBackend === 'codex-cli') return new CodexCliBackend(config.backends['codex-cli'])
+  if (config.defaultBackend === 'opencode-cli') return new OpencodeCliBackend(config.backends['opencode-cli'])
+  return new ClaudeCliBackend(config.backends['claude-cli'])
+}
 
 export const configuredRunOptions = (config: Config) => {
   return {

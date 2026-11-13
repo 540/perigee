@@ -1,0 +1,344 @@
+import { spawn } from 'node:child_process'
+import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { Ajv } from 'ajv'
+import { agentInstructions } from '../agent-definition.ts'
+import { type AgentRequest, type AgentResult, type AgentUsage, type Backend, BackendError } from '../backend.ts'
+
+type OpencodeEvent = {
+  type: string
+  sessionID?: string
+  part?: {
+    type?: string
+    text?: string
+    cost?: number
+    tokens?: { input?: number; output?: number; reasoning?: number; cache?: { read?: number; write?: number } }
+  }
+  error?: {
+    type?: string
+    message?: string
+    status?: number
+    response?: { body?: string; headers?: Record<string, string> }
+  }
+}
+
+type Exit = { stdout: string; stderr: string; code: number | null }
+
+type Turn = { sessionId: string | undefined; message: string | undefined; usage: AgentUsage }
+
+const ajv = new Ajv({ strict: false, validateFormats: false })
+
+export type OpencodeCliSettings = {
+  binary: string
+  concurrency: number
+  autoApprove: boolean
+  models: Record<string, string>
+  variants: Record<string, string>
+}
+
+export const OPENCODE_CLI_DEFAULTS: OpencodeCliSettings = {
+  binary: 'opencode',
+  concurrency: 6,
+  autoApprove: false,
+  models: {
+    haiku: 'helmcode/deepseek-v4-flash',
+    sonnet: 'helmcode/qwen3.6',
+    opus: 'helmcode/glm5.3-flash',
+  },
+  variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
+}
+
+export const FORMAT_ATTEMPTS = 3
+
+const USAGE_LIMIT = [/quota/i, /usage limit/i, /credit/i]
+
+export const RATE_LIMIT_ATTEMPTS = 6
+
+const MAX_RETRY_DELAY_MS = 30_000
+
+export const CONTINUE_PROMPT =
+  'The provider interrupted your last step with a transient error. Continue the task exactly where you stopped; do not redo work that is already done.'
+
+// A 429 for concurrency or request rate clears in seconds; one for quota or credit does not.
+class RateLimited extends Error {
+  readonly retryAfterMs: number | undefined
+  readonly resumable: string | undefined
+
+  constructor(message: string, retryAfterMs: number | undefined, resumable: string | undefined) {
+    super(message)
+    this.retryAfterMs = retryAfterMs
+    this.resumable = resumable
+  }
+}
+
+const retryAfterMs = (headers: Record<string, string> | undefined) => {
+  const value = Number(headers?.['retry-after'])
+  return Number.isFinite(value) && value >= 0 ? value * 1000 : undefined
+}
+
+const sleep = (ms: number, signal: AbortSignal | undefined) =>
+  new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener('abort', () => {
+      clearTimeout(timer)
+      resolve()
+    })
+  })
+
+export const SKILL_NOTE =
+  'You run under opencode, whose skill tool is named skill. When an instruction names the Skill tool, for example Skill(skill: "plugin:name"), call the skill tool with the part of the name after the colon instead: it is the same skill, so never stop because the Skill tool is missing.'
+
+export const schemaInstruction = (schema: object) =>
+  `When the work is done, your final answer must be one JSON object, with no Markdown fence and no text around it, that matches this JSON Schema:\n${JSON.stringify(schema)}`
+
+export const repairPrompt = (problem: string, schema: object) =>
+  `Your last answer was not usable: ${problem}. Do not run any more tools. Return the result of the work above as one JSON object, with no Markdown fence and no text around it, that matches this JSON Schema:\n${JSON.stringify(schema)}`
+
+const agentName = (agentType: string) => `perigeo-${agentType.replace(/[^A-Za-z0-9_-]/g, '-')}`
+
+// opencode 2 only discovers AGENTS.md; claude -p also reads these, so the agent gets the same rules.
+const CLAUDE_INSTRUCTIONS = ['CLAUDE.md', join('.claude', 'CLAUDE.md')]
+
+// V1 asked before leaving the repo, which a headless run auto-rejects; V2 allows it unless a rule asks.
+export const STAY_IN_REPO = { action: 'external_directory', resource: '*', effect: 'ask' }
+
+// Read only with --standalone: the shared background service owns its config and ignores this variable.
+export const configContent = ({ agentType, cwd }: AgentRequest) => {
+  const instructions = CLAUDE_INSTRUCTIONS.filter((file) => existsSync(join(cwd, file)))
+  const config: Record<string, unknown> = {
+    permissions: [STAY_IN_REPO],
+    ...(instructions.length ? { instructions } : {}),
+  }
+  if (!agentType) return JSON.stringify(config)
+  const system = agentInstructions(agentType, cwd)
+  if (system === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)
+  return JSON.stringify({
+    ...config,
+    agents: { [agentName(agentType)]: { mode: 'primary', system: `${SKILL_NOTE}\n\n${system}` } },
+  })
+}
+
+const modelRef = (request: AgentRequest, settings: OpencodeCliSettings) => {
+  if (!request.model) return undefined
+  const model = settings.models[request.model] ?? request.model
+  return request.effort ? `${model}#${settings.variants[request.effort] ?? request.effort}` : model
+}
+
+const runArgs = (request: AgentRequest, settings: OpencodeCliSettings, sessionId?: string) => {
+  const model = modelRef(request, settings)
+  return [
+    'run',
+    '--standalone',
+    '--archived',
+    '--format',
+    'json',
+    ...(model ? ['--model', model] : []),
+    ...(request.agentType ? ['--agent', agentName(request.agentType)] : []),
+    ...(settings.autoApprove ? ['--auto'] : []),
+    ...(sessionId ? ['--session', sessionId] : []),
+  ]
+}
+
+const workPrompt = (request: AgentRequest) => {
+  const prompt = request.agentType ? request.prompt : `${SKILL_NOTE}\n\n${request.prompt}`
+  return request.schema ? `${prompt}\n\n${schemaInstruction(request.schema)}` : prompt
+}
+
+const parseEvents = (stdout: string): OpencodeEvent[] | undefined => {
+  try {
+    return stdout
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line))
+  } catch {
+    return undefined
+  }
+}
+
+const usageOf = (events: OpencodeEvent[]): AgentUsage => {
+  let inputTokens = 0
+  let outputTokens = 0
+  let costUsd = 0
+  for (const { type, part } of events) {
+    if (type !== 'step_finish' || !part?.tokens) continue
+    const { input = 0, output = 0, reasoning = 0, cache } = part.tokens
+    inputTokens += input + (cache?.read ?? 0) + (cache?.write ?? 0)
+    outputTokens += output + reasoning
+    costUsd += part.cost ?? 0
+  }
+  return costUsd > 0 ? { inputTokens, outputTokens, costUsd } : { inputTokens, outputTokens }
+}
+
+const addUsage = (total: AgentUsage, more: AgentUsage): AgentUsage => {
+  const sum = {
+    inputTokens: total.inputTokens + more.inputTokens,
+    outputTokens: total.outputTokens + more.outputTokens,
+  }
+  const cost = (total.costUsd ?? 0) + (more.costUsd ?? 0)
+  return cost > 0 ? { ...sum, costUsd: cost } : sum
+}
+
+const lastText = (events: OpencodeEvent[]) =>
+  events.filter((event) => event.type === 'text' && typeof event.part?.text === 'string').at(-1)?.part?.text
+
+// Open models wrap the JSON in a fence or a sentence despite the instruction; take the outermost object.
+export const extractJson = (text: string) => {
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
+  const body = (fenced ? fenced[1] : text).trim()
+  const start = body.indexOf('{')
+  const end = body.lastIndexOf('}')
+  try {
+    return { ok: true as const, value: JSON.parse(start === -1 ? body : body.slice(start, end + 1)) as unknown }
+  } catch {
+    return { ok: false as const }
+  }
+}
+
+const formatted = (turn: Turn, schema: object) => {
+  if (turn.message === undefined) return { ok: false as const, problem: 'there was no final answer' }
+  const parsed = extractJson(turn.message)
+  if (!parsed.ok) return { ok: false as const, problem: 'the answer is not JSON' }
+  if (!ajv.validate(schema, parsed.value)) return { ok: false as const, problem: ajv.errorsText() }
+  return { ok: true as const, output: parsed.value }
+}
+
+export class OpencodeCliBackend implements Backend {
+  readonly name = 'opencode-cli'
+  readonly maxConcurrency: number
+  readonly #settings: OpencodeCliSettings
+
+  constructor(settings: OpencodeCliSettings = OPENCODE_CLI_DEFAULTS) {
+    this.#settings = settings
+    this.maxConcurrency = settings.concurrency
+  }
+
+  async run(request: AgentRequest): Promise<AgentResult> {
+    const model = modelRef(request, this.#settings) ?? 'opencode-default'
+    const config = configContent(request)
+    const work = await this.#turn(request, config, workPrompt(request))
+    if (!request.schema) {
+      if (work.message === undefined) throw new BackendError('error', 'opencode run ended with no answer')
+      return { output: work.message, usage: work.usage, model }
+    }
+    let usage = work.usage
+    let turn = work
+    for (let attempt = 1; ; attempt++) {
+      const result = formatted(turn, request.schema)
+      if (result.ok) return { output: result.output, usage, model }
+      if (attempt === FORMAT_ATTEMPTS || !work.sessionId) {
+        throw new BackendError(
+          'schema-mismatch',
+          `opencode run found no output that matches the schema after ${attempt} attempts: ${result.problem}`,
+        )
+      }
+      turn = await this.#turn(request, config, repairPrompt(result.problem, request.schema), work.sessionId)
+      usage = addUsage(usage, turn.usage)
+    }
+  }
+
+  async #turn(request: AgentRequest, config: string, prompt: string, sessionId?: string): Promise<Turn> {
+    let session = sessionId
+    let text = prompt
+    for (let attempt = 1; ; attempt++) {
+      const exit = await this.#exec(runArgs(request, this.#settings, session), text, request, config)
+      try {
+        return this.#read(exit, request)
+      } catch (error) {
+        if (!(error instanceof RateLimited)) throw error
+        if (attempt === RATE_LIMIT_ATTEMPTS) {
+          throw new BackendError('error', `${error.message} (still limited after ${attempt} attempts)`)
+        }
+        await sleep(error.retryAfterMs ?? Math.min(1000 * 2 ** attempt, MAX_RETRY_DELAY_MS), request.signal)
+        if (request.signal?.aborted) throw request.signal.reason
+        if (error.resumable) {
+          session = error.resumable
+          text = CONTINUE_PROMPT
+        }
+      }
+    }
+  }
+
+  #read(exit: Exit, request: AgentRequest): Turn {
+    const events = parseEvents(exit.stdout)
+    if (!events) throw this.#unclassified(exit, request, `opencode run printed output that is not JSON lines`)
+    const error = events.find((event) => event.type === 'error')?.error
+    if (error) {
+      const status = error.status
+      const message = `opencode run failed${status ? ` with HTTP ${status}` : ''}: ${error.message || error.type}`
+      const detail = `${message} ${error.response?.body ?? ''}`
+      if (status === 429) {
+        if (USAGE_LIMIT.some((pattern) => pattern.test(detail))) throw new BackendError('usage-limit', message)
+        const progressed = events.some((event) => event.type === 'step_finish')
+        const session = events.find((event) => event.sessionID)?.sessionID
+        throw new RateLimited(message, retryAfterMs(error.response?.headers), progressed ? session : undefined)
+      }
+      // An invalid key fails every agent of the run, as a missing binary does.
+      if (status === 401 || error.type === 'provider.auth') throw new BackendError('spawn-failed', message)
+      throw this.#unclassified(exit, request, message)
+    }
+    if (exit.code !== 0) {
+      throw this.#unclassified(exit, request, `opencode run failed with exit code ${exit.code}: ${exit.stderr.trim()}`)
+    }
+    return {
+      sessionId: events.find((event) => event.sessionID)?.sessionID,
+      message: lastText(events),
+      usage: usageOf(events),
+    }
+  }
+
+  #unclassified(exit: Exit, request: AgentRequest, message: string) {
+    if (request.unclassifiedPath) {
+      mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
+      writeFileSync(request.unclassifiedPath, exit.stdout)
+    }
+    return new BackendError('error', message)
+  }
+
+  #exec(args: string[], prompt: string, request: AgentRequest, config: string): Promise<Exit> {
+    return new Promise((resolve, reject) => {
+      const child = spawn(this.#settings.binary, args, {
+        cwd: request.cwd,
+        env: {
+          ...process.env,
+          PERIGEO_RUN_PID: String(process.pid),
+          // opencode 2 takes its working directory from PWD, not from the process cwd.
+          PWD: request.cwd,
+          OPENCODE_CONFIG_CONTENT: config,
+        },
+        stdio: ['pipe', 'pipe', 'pipe'],
+      })
+      let stdout = ''
+      let stderr = ''
+      child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
+        stdout += chunk
+        if (request.transcriptPath) appendFileSync(request.transcriptPath, chunk)
+      })
+      child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
+        stderr += chunk
+      })
+      let startError: Error | undefined
+      child.on('error', (error) => {
+        startError = error
+      })
+      request.signal?.addEventListener('abort', () => child.kill())
+      child.on('close', (code) => {
+        if (startError) {
+          reject(
+            new BackendError(
+              'spawn-failed',
+              `the opencode binary was not found or could not start: ${startError.message}`,
+            ),
+          )
+          return
+        }
+        if (request.signal?.aborted) {
+          reject(request.signal.reason)
+          return
+        }
+        resolve({ stdout, stderr, code })
+      })
+      // opencode run waits for stdin to end before it starts, so stdin must always be closed.
+      child.stdin.end(prompt)
+    })
+  }
+}

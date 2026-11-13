@@ -6,6 +6,7 @@ import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { readJournal } from '../journal/run-directory.ts'
 import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
+import { FAKE_OPENCODE, fakeOpencode, opencodeTurn } from '../testing/fake-opencode.ts'
 import { MAIN } from '../testing/prepared-runs.ts'
 import { agentTimeout, backendConcurrency, configErrors, permissionMode } from './__cases__/config.cases.ts'
 
@@ -18,6 +19,14 @@ const CODEX_DEFAULTS = {
   sandbox: 'workspace-write',
   models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
   formatTimeoutSeconds: 300,
+  model: null,
+}
+const OPENCODE_DEFAULTS = {
+  binary: 'opencode',
+  concurrency: 6,
+  autoApprove: false,
+  models: { haiku: 'helmcode/deepseek-v4-flash', sonnet: 'helmcode/qwen3.6', opus: 'helmcode/glm5.3-flash' },
+  variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
   model: null,
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
@@ -135,6 +144,7 @@ describe('configuration', () => {
           model: null,
         },
         'codex-cli': CODEX_DEFAULTS,
+        'opencode-cli': OPENCODE_DEFAULTS,
       },
       maxConcurrency: 16,
       maxAgents: 1000,
@@ -176,6 +186,7 @@ describe('configuration', () => {
           model: 'sonnet',
         },
         'codex-cli': CODEX_DEFAULTS,
+        'opencode-cli': OPENCODE_DEFAULTS,
       },
       maxConcurrency: 3,
       maxAgents: 5,
@@ -312,5 +323,34 @@ describe('configuration', () => {
 
     assert.match(resumed.stderr, /invalid config .*foo/)
     assert.equal(resumed.launched(), false)
+  })
+
+  test('runs every agent through opencode run when the default backend is opencode-cli', () => {
+    const home = makeTempDir()
+    writeFileSync(
+      join(home, 'config.json'),
+      JSON.stringify({
+        defaultBackend: 'opencode-cli',
+        backends: { 'opencode-cli': { binary: FAKE_OPENCODE, model: 'haiku' } },
+      }),
+    )
+    const cwd = makeTempDir()
+    writeFileSync(join(cwd, 'wf.mjs'), `${META}return await agent('hola')`)
+    const fake = fakeOpencode([opencodeTurn('ses_1', 'adiós')])
+
+    const child = spawnSync(
+      process.execPath,
+      [MAIN, 'run', './wf.mjs', '--foreground', '--dangerously-skip-permissions'],
+      {
+        cwd,
+        env: { ...fake.env, PERIGEO_HOME: home },
+        encoding: 'utf8',
+      },
+    )
+
+    assert.equal(child.status, 0, child.stderr)
+    const { argv } = fake.calls()[0]
+    assert.equal(argAfter(argv, '--model'), 'helmcode/deepseek-v4-flash')
+    assert.ok(argv.includes('--auto'))
   })
 })
