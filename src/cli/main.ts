@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
@@ -16,7 +16,7 @@ import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--dangerously-skip-permissions]'
+  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--dangerously-skip-permissions]'
 
 type ConfigFlagValues = {
   concurrency?: string
@@ -28,6 +28,13 @@ type ConfigFlagValues = {
 type RunFlags = ConfigFlagValues & { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
 
 type ResumeFlags = ConfigFlagValues & { foreground?: boolean; script?: string }
+
+const version = () =>
+  (
+    JSON.parse(readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8')) as {
+      version: string
+    }
+  ).version
 
 const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
 
@@ -164,6 +171,7 @@ const main = async (argv: string[]) => {
     args: argv,
     allowPositionals: true,
     options: {
+      version: { type: 'boolean' },
       foreground: { type: 'boolean' },
       args: { type: 'string' },
       cwd: { type: 'string' },
@@ -176,6 +184,10 @@ const main = async (argv: string[]) => {
       'dangerously-skip-permissions': { type: 'boolean' },
     },
   })
+  if (values.version) {
+    process.stdout.write(`perigeo ${version()}\n`)
+    return
+  }
   const [command, target] = positionals
   const repo = resolve(values.cwd ?? process.cwd())
   if (command === 'list') return listWorkflows(repo)

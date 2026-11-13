@@ -22,6 +22,7 @@ npm link      # deja el comando perigeo en el PATH
 Desde el repositorio sobre el que va a trabajar el workflow:
 
 ```bash
+perigeo --version                               # versión instalada
 perigeo list                                    # workflows de .claude/workflows/ y de los plugins instalados
 perigeo run implement --args '{"ticket":"X"}'   # por nombre o por ruta a un .mjs; imprime el runId y sigue la ejecución
 perigeo watch <runId>                           # seguir una ejecución
