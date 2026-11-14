@@ -33,7 +33,9 @@ perigeo resume <runId>                          # reanudar reutilizando los agen
 
 `run` deja la ejecución en segundo plano: cerrar la vista con Ctrl+C no la para. Con `--foreground` se queda en primer plano.
 
-Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS` y `--dangerously-skip-permissions`.
+Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE` y `--dangerously-skip-permissions`.
+
+`--permission-mode` cambia el modo de permisos de `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` o `plan`) y gana al de `config.json`. `--disallowed-tools` se repite, una regla por flag, y cada regla se suma a las herramientas prohibidas por defecto y a las de `config.json`. Los dos solo afectan al backend `claude-cli`.
 
 Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración por defecto (backend `claude-cli`, concurrencia, modo de permisos, modelo…).
 

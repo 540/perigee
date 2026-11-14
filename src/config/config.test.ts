@@ -117,6 +117,46 @@ describe('configuration', () => {
     })
   }
 
+  test('the --permission-mode flag overrides the permission mode of the file', () => {
+    const child = perigeo({ config: claudeConfig({ permissionMode: 'plan' }), flags: ['--permission-mode', 'auto'] })
+
+    assert.equal(child.status, 0, child.stderr)
+    assert.equal(child.effective().backends['claude-cli'].permissionMode, 'auto')
+    assert.equal(argAfter(child.calls()[0].argv, '--permission-mode'), 'auto')
+  })
+
+  test('the skip flag wins over the --permission-mode flag', () => {
+    const child = perigeo({ flags: ['--permission-mode', 'auto', '--dangerously-skip-permissions'] })
+
+    assert.equal(child.status, 0, child.stderr)
+    assert.equal(argAfter(child.calls()[0].argv, '--permission-mode'), 'bypassPermissions')
+  })
+
+  test('rejects an unknown --permission-mode before launching any agent', () => {
+    const child = perigeo({ flags: ['--permission-mode', 'bypassPermissions'] })
+
+    assert.match(
+      child.stderr,
+      /--permission-mode expects one of acceptEdits, auto, manual, dontAsk, plan: bypassPermissions/,
+    )
+    assert.equal(child.status, 1)
+    assert.equal(child.launched(), false)
+    assert.equal(child.created(), false)
+  })
+
+  test('each --disallowed-tools flag adds a rule to the forbidden tools and to those of the file', () => {
+    const child = perigeo({
+      config: claudeConfig({ disallowedTools: ['Bash(gh pr merge*)'] }),
+      flags: ['--disallowed-tools', 'Bash(git push* -f*)', '--disallowed-tools', 'Workflow', '--model', 'haiku'],
+    })
+
+    const rules = [...FORBIDDEN, 'Bash(gh pr merge*)', 'Bash(git push* -f*)']
+    assert.equal(child.status, 0, child.stderr)
+    assert.deepEqual(child.effective().backends['claude-cli'].disallowedTools, rules)
+    const { argv } = child.calls()[0]
+    assert.deepEqual(argv.slice(argv.indexOf('--disallowedTools') + 1, argv.indexOf('--model')), rules)
+  })
+
   for (const c of configErrors.cases) {
     test(`${c.id}: config file ${c.fileContent} exits ${c.exitCode} before launching any agent`, () => {
       const child = perigeo({ config: c.fileContent === 'missing-file' ? undefined : c.fileContent })

@@ -144,6 +144,36 @@ describe('perigeo run', () => {
     assert.equal(journalOf(join(stateDir, 'runs', runId))[0].budget, 1200)
   })
 
+  test('hands --permission-mode and --disallowed-tools to the detached run', async () => {
+    const repo = makeTempDir()
+    const stateDir = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), SCRIPT)
+
+    const child = spawn(
+      process.execPath,
+      [
+        MAIN,
+        'run',
+        './wf.mjs',
+        '--permission-mode',
+        'auto',
+        '--disallowed-tools',
+        'Bash(gh pr merge*)',
+        '--disallowed-tools',
+        'Bash(git push* -f*)',
+      ],
+      { cwd: repo, env: fakeClaude({ PERIGEO_HOME: stateDir }).env },
+    )
+    const { stdout } = await exited(child)
+
+    const runId = stdout.split('\n')[0]
+    const claude = JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8')).effectiveConfig.backends[
+      'claude-cli'
+    ]
+    assert.equal(claude.permissionMode, 'auto')
+    assert.deepEqual(claude.disallowedTools.slice(-2), ['Bash(gh pr merge*)', 'Bash(git push* -f*)'])
+  })
+
   test('rejects a malformed --budget before detaching', () => {
     const stateDir = makeTempDir()
     const repo = makeTempDir()

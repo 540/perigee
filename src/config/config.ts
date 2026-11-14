@@ -30,7 +30,11 @@ export type ConfigFlags = {
   agentTimeoutMinutes?: number
   model?: string
   skipPermissions?: boolean
+  permissionMode?: string
+  disallowedTools?: string[]
 }
+
+export const PERMISSION_MODES = ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan']
 
 const DEFAULTS: Config = {
   defaultBackend: 'claude-cli',
@@ -62,7 +66,7 @@ const SCHEMA = {
             binary: { type: 'string', minLength: 1 },
             auth: { enum: ['subscription', 'api-key'] },
             concurrency: count,
-            permissionMode: { enum: ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan'] },
+            permissionMode: { enum: PERMISSION_MODES },
             disallowedTools: { type: 'array', items: { type: 'string' } },
             model: { type: 'string', minLength: 1 },
           },
@@ -126,8 +130,14 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
       'claude-cli': {
         ...claude,
         concurrency: flags.concurrency ?? claude.concurrency,
-        permissionMode: flags.skipPermissions ? 'bypassPermissions' : claude.permissionMode,
-        disallowedTools: [...new Set([...CLAUDE_CLI_DEFAULTS.disallowedTools, ...claude.disallowedTools])],
+        permissionMode: flags.skipPermissions ? 'bypassPermissions' : (flags.permissionMode ?? claude.permissionMode),
+        disallowedTools: [
+          ...new Set([
+            ...CLAUDE_CLI_DEFAULTS.disallowedTools,
+            ...claude.disallowedTools,
+            ...(flags.disallowedTools ?? []),
+          ]),
+        ],
         model: flags.model ?? claude.model,
       },
       'codex-cli': {
