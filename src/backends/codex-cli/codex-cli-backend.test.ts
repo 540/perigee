@@ -95,7 +95,48 @@ describe('CodexCliBackend', () => {
     assert.deepEqual(format.argv.slice(-2), [THREAD, '-'])
     assert.equal(format.stdin, FORMAT_PROMPT)
     assert.deepEqual(result.output, { verdict: 'ok', score: 9 })
-    assert.deepEqual(result.usage, { inputTokens: 20, outputTokens: 4 })
+  })
+
+  test('reports the thread total of the last turn, since a resumed turn already counts the earlier ones', async () => {
+    const work = codexTurn(
+      THREAD,
+      'Hecho.',
+      { input_tokens: 30000, cached_input_tokens: 20000, cache_write_input_tokens: 0, output_tokens: 300 },
+      ['command_execution', 'reasoning', 'command_execution', 'file_change'],
+    )
+    const format = codexTurn(
+      THREAD,
+      '{"verdict":"ok"}',
+      { input_tokens: 70000, cached_input_tokens: 20000, cache_write_input_tokens: 500, output_tokens: 320 },
+      ['command_execution'],
+    )
+
+    const result = await backend([work, format]).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+      model: 'opus',
+    })
+
+    const tokens = {
+      inputTokens: 49500,
+      outputTokens: 320,
+      cacheReadTokens: 20000,
+      cacheWriteTokens: 500,
+      costUsd: null,
+    }
+    assert.deepEqual(result.usage, {
+      ...tokens,
+      turns: null,
+      toolCalls: { command_execution: 3, file_change: 1 },
+      models: { [CODEX_CLI_DEFAULTS.models.opus]: tokens },
+    })
+  })
+
+  test('reports no model when the agent runs on the default model of codex', async () => {
+    const result = await backend([WORK]).run({ prompt: 'uno', cwd: makeTempDir() })
+
+    assert.deepEqual(result.usage.models, {})
   })
 
   test('drops the nulls the strict schema adds for optional fields', async () => {

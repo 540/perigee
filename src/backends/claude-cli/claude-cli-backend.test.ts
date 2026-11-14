@@ -74,21 +74,58 @@ describe('ClaudeCliBackend', () => {
   })
 
   test('normalizes the result event of the recorded run', async () => {
-    const events = recordedEvents('text-success.jsonl')
-    const init = events.find((event) => event.type === 'system' && event.subtype === 'init')
-    const recorded = events.find((event) => event.type === 'result')
+    const recorded = recordedEvents('text-success.jsonl').find((event) => event.type === 'result')
+    const haiku = recorded.modelUsage['claude-haiku-5-5']
+    const tokens = {
+      inputTokens: haiku.inputTokens,
+      outputTokens: haiku.outputTokens,
+      cacheReadTokens: haiku.cacheReadInputTokens,
+      cacheWriteTokens: haiku.cacheCreationInputTokens,
+      costUsd: haiku.costUSD,
+    }
 
     const result = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
 
     assert.deepEqual(result, {
       output: 'pong',
-      usage: {
-        inputTokens: recorded.usage.input_tokens,
-        outputTokens: recorded.usage.output_tokens,
-        costUsd: recorded.total_cost_usd,
-      },
-      model: init.model,
+      usage: { ...tokens, turns: recorded.num_turns, toolCalls: {}, models: { 'claude-haiku-5-5': tokens } },
     })
+  })
+
+  test('adds up the usage of every model, including the ones the usage field leaves out', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('models-and-tools.synthetic.jsonl') })
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.models, {
+      'claude-haiku-5-5': {
+        inputTokens: 2837,
+        outputTokens: 28,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        costUsd: 0.0002977,
+      },
+      'claude-opus-5-5': {
+        inputTokens: 28,
+        outputTokens: 5475,
+        cacheReadTokens: 712379,
+        cacheWriteTokens: 67348,
+        costUsd: 0.7908718,
+      },
+    })
+    assert.deepEqual(
+      { ...usage, costUsd: Number(usage.costUsd?.toFixed(7)), models: undefined },
+      {
+        inputTokens: 2865,
+        outputTokens: 5503,
+        cacheReadTokens: 712379,
+        cacheWriteTokens: 67348,
+        costUsd: 0.7911695,
+        turns: 4,
+        toolCalls: { Bash: 2, Agent: 1 },
+        models: undefined,
+      },
+    )
   })
 
   test('throws a typed failure when claude exits with an error', async () => {

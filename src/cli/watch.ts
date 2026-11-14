@@ -12,11 +12,20 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
 const agentName = (event: JournalEvent) => String(event.label ?? event.agentId)
 
+const usage = (event: JournalEvent) =>
+  [
+    `${event.inputTokens}/${event.outputTokens} tokens`,
+    `cache ${event.cacheReadTokens}/${event.cacheWriteTokens}`,
+    event.costUsd === null ? undefined : `$${Number(event.costUsd).toFixed(4)}`,
+  ]
+    .filter((part) => part !== undefined)
+    .join('  ')
+
 const agentOutcome = (event: JournalEvent) => {
   if (event.cached === true) return 'ok  cached'
   return event.output === null
     ? `null (${event.reason})  ${seconds(Number(event.durationMs))}`
-    : `ok  ${seconds(Number(event.durationMs))}  ${event.inputTokens}/${event.outputTokens} tokens`
+    : `ok  ${seconds(Number(event.durationMs))}  ${usage(event)}`
 }
 
 const formatValue = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))

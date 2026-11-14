@@ -3,7 +3,25 @@ import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { Ajv } from 'ajv'
 import { agentsWithStructuredOutput } from '../agent-definition.ts'
-import { type AgentRequest, type AgentResult, type Backend, BackendError } from '../backend.ts'
+import {
+  type AgentRequest,
+  type AgentResult,
+  type AgentUsage,
+  addTokens,
+  type Backend,
+  BackendError,
+  countToolCalls,
+  NO_TOKENS,
+  type TokenUsage,
+} from '../backend.ts'
+
+type ModelUsage = {
+  inputTokens: number
+  outputTokens: number
+  cacheReadInputTokens: number
+  cacheCreationInputTokens: number
+  costUSD: number
+}
 
 type ResultEvent = {
   type: 'result'
@@ -11,9 +29,8 @@ type ResultEvent = {
   terminal_reason: string
   result: string
   structured_output?: unknown
-  total_cost_usd: number
-  usage: { input_tokens: number; output_tokens: number }
-  modelUsage: Record<string, unknown>
+  num_turns: number
+  modelUsage: Record<string, ModelUsage>
 }
 
 const ajv = new Ajv({ strict: false, validateFormats: false })
@@ -67,7 +84,13 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   ...agentDefinitionArgs(request),
 ]
 
-type StreamEvent = { type: string; rate_limit_info?: { status: string } }
+type ContentBlock = { type: 'tool_use'; id: string; name: string } | { type: 'text' | 'thinking' }
+
+type StreamEvent = {
+  type: string
+  rate_limit_info?: { status: string }
+  message?: { content: ContentBlock[] }
+}
 
 const parseEvents = (stdout: string): StreamEvent[] | undefined => {
   try {
@@ -84,6 +107,32 @@ const isResult = (event: StreamEvent): event is StreamEvent & ResultEvent => eve
 
 const isUsageLimit = (event: StreamEvent) =>
   event.type === 'rate_limit_event' && event.rate_limit_info?.status === 'rejected'
+
+const tokensOf = (usage: ModelUsage): TokenUsage => ({
+  inputTokens: usage.inputTokens,
+  outputTokens: usage.outputTokens,
+  cacheReadTokens: usage.cacheReadInputTokens,
+  cacheWriteTokens: usage.cacheCreationInputTokens,
+  costUsd: usage.costUSD,
+})
+
+const toolCallsOf = (events: StreamEvent[]) => {
+  const names = new Map<string, string>()
+  for (const event of events.filter((event) => event.type === 'assistant')) {
+    for (const block of event.message?.content ?? []) if (block.type === 'tool_use') names.set(block.id, block.name)
+  }
+  return countToolCalls([...names.values()])
+}
+
+const usageOf = (result: ResultEvent, events: StreamEvent[]): AgentUsage => {
+  const models = Object.fromEntries(Object.entries(result.modelUsage).map(([model, usage]) => [model, tokensOf(usage)]))
+  return {
+    ...Object.values(models).reduce(addTokens, NO_TOKENS),
+    turns: result.num_turns,
+    toolCalls: toolCallsOf(events),
+    models,
+  }
+}
 
 export class ClaudeCliBackend implements Backend {
   readonly name = 'claude-cli'
@@ -161,12 +210,7 @@ export class ClaudeCliBackend implements Backend {
         }
         resolve({
           output: request.schema ? result.structured_output : result.result,
-          usage: {
-            inputTokens: result.usage.input_tokens,
-            outputTokens: result.usage.output_tokens,
-            costUsd: result.total_cost_usd,
-          },
-          model: Object.keys(result.modelUsage)[0],
+          usage: usageOf(result, events),
         })
       })
       child.stdin.end(request.prompt)

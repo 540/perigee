@@ -3,16 +3,29 @@ import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { Ajv } from 'ajv'
 import { agentInstructions } from '../agent-definition.ts'
-import { type AgentRequest, type AgentResult, type AgentUsage, type Backend, BackendError } from '../backend.ts'
+import {
+  type AgentRequest,
+  type AgentResult,
+  type AgentUsage,
+  addTokens,
+  type Backend,
+  BackendError,
+  countToolCalls,
+  NO_TOKENS,
+} from '../backend.ts'
+
+type StepTokens = { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
 
 type OpencodeEvent = {
   type: string
   sessionID?: string
   part?: {
     type?: string
+    id?: string
     text?: string
+    tool?: string
     cost?: number
-    tokens?: { input?: number; output?: number; reasoning?: number; cache?: { read?: number; write?: number } }
+    tokens?: StepTokens
   }
   error?: {
     type?: string
@@ -24,7 +37,7 @@ type OpencodeEvent = {
 
 type Exit = { stdout: string; stderr: string; code: number | null }
 
-type Turn = { sessionId: string | undefined; message: string | undefined; usage: AgentUsage }
+type Turn = { sessionId: string | undefined; message: string | undefined; events: OpencodeEvent[] }
 
 const ajv = new Ajv({ strict: false, validateFormats: false })
 
@@ -118,9 +131,12 @@ export const configContent = ({ agentType, cwd }: AgentRequest) => {
   })
 }
 
+const modelId = (request: AgentRequest, settings: OpencodeCliSettings) =>
+  request.model ? (settings.models[request.model] ?? request.model) : undefined
+
 const modelRef = (request: AgentRequest, settings: OpencodeCliSettings) => {
-  if (!request.model) return undefined
-  const model = settings.models[request.model] ?? request.model
+  const model = modelId(request, settings)
+  if (!model) return undefined
   return request.effort ? `${model}#${settings.variants[request.effort] ?? request.effort}` : model
 }
 
@@ -155,27 +171,33 @@ const parseEvents = (stdout: string): OpencodeEvent[] | undefined => {
   }
 }
 
-const usageOf = (events: OpencodeEvent[]): AgentUsage => {
-  let inputTokens = 0
-  let outputTokens = 0
-  let costUsd = 0
-  for (const { type, part } of events) {
-    if (type !== 'step_finish' || !part?.tokens) continue
-    const { input = 0, output = 0, reasoning = 0, cache } = part.tokens
-    inputTokens += input + (cache?.read ?? 0) + (cache?.write ?? 0)
-    outputTokens += output + reasoning
-    costUsd += part.cost ?? 0
+const stepsOf = (turns: Turn[]) =>
+  turns
+    .flatMap(({ events }) => events)
+    .flatMap(({ type, part }) =>
+      type === 'step_finish' && part?.tokens ? [{ tokens: part.tokens, cost: part.cost }] : [],
+    )
+
+const toolCallsOf = (turns: Turn[]) => {
+  const names = new Map<string, string>()
+  for (const { events } of turns) {
+    for (const { type, part } of events) if (type === 'tool_use' && part?.id && part.tool) names.set(part.id, part.tool)
   }
-  return costUsd > 0 ? { inputTokens, outputTokens, costUsd } : { inputTokens, outputTokens }
+  return countToolCalls([...names.values()])
 }
 
-const addUsage = (total: AgentUsage, more: AgentUsage): AgentUsage => {
-  const sum = {
-    inputTokens: total.inputTokens + more.inputTokens,
-    outputTokens: total.outputTokens + more.outputTokens,
-  }
-  const cost = (total.costUsd ?? 0) + (more.costUsd ?? 0)
-  return cost > 0 ? { ...sum, costUsd: cost } : sum
+const usageOf = (turns: Turn[], model: string | undefined): AgentUsage => {
+  const steps = stepsOf(turns)
+  const tokens = steps
+    .map(({ tokens: { input, output, reasoning, cache }, cost }) => ({
+      inputTokens: input,
+      outputTokens: output + reasoning,
+      cacheReadTokens: cache.read,
+      cacheWriteTokens: cache.write,
+      costUsd: cost ?? null,
+    }))
+    .reduce(addTokens, NO_TOKENS)
+  return { ...tokens, turns: steps.length, toolCalls: toolCallsOf(turns), models: model ? { [model]: tokens } : {} }
 }
 
 const lastText = (events: OpencodeEvent[]) =>
@@ -213,18 +235,18 @@ export class OpencodeCliBackend implements Backend {
   }
 
   async run(request: AgentRequest): Promise<AgentResult> {
-    const model = modelRef(request, this.#settings) ?? 'opencode-default'
+    const model = modelId(request, this.#settings)
     const config = configContent(request)
     const work = await this.#turn(request, config, workPrompt(request))
     if (!request.schema) {
       if (work.message === undefined) throw new BackendError('error', 'opencode run ended with no answer')
-      return { output: work.message, usage: work.usage, model }
+      return { output: work.message, usage: usageOf([work], model) }
     }
-    let usage = work.usage
+    const turns = [work]
     let turn = work
     for (let attempt = 1; ; attempt++) {
       const result = formatted(turn, request.schema)
-      if (result.ok) return { output: result.output, usage, model }
+      if (result.ok) return { output: result.output, usage: usageOf(turns, model) }
       if (attempt === FORMAT_ATTEMPTS || !work.sessionId) {
         throw new BackendError(
           'schema-mismatch',
@@ -232,7 +254,7 @@ export class OpencodeCliBackend implements Backend {
         )
       }
       turn = await this.#turn(request, config, repairPrompt(result.problem, request.schema), work.sessionId)
-      usage = addUsage(usage, turn.usage)
+      turns.push(turn)
     }
   }
 
@@ -282,7 +304,7 @@ export class OpencodeCliBackend implements Backend {
     return {
       sessionId: events.find((event) => event.sessionID)?.sessionID,
       message: lastText(events),
-      usage: usageOf(events),
+      events,
     }
   }
 

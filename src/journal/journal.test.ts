@@ -122,13 +122,20 @@ describe('journal events', async () => {
   })
 })
 
+const USAGE = {
+  inputTokens: 11,
+  outputTokens: 22,
+  cacheReadTokens: 33,
+  cacheWriteTokens: 44,
+  costUsd: 0.5,
+  turns: 3,
+  toolCalls: { Bash: 2 },
+  models: { m: { inputTokens: 11, outputTokens: 22, cacheReadTokens: 33, cacheWriteTokens: 44, costUsd: 0.5 } },
+}
+
 describe('agent-end', () => {
-  test('carries label, cache key, output, tokens and duration', async () => {
-    const backend = stubBackend(async () => ({
-      output: 'listo',
-      usage: { inputTokens: 11, outputTokens: 22 },
-      model: 'm',
-    }))
+  test('carries label, cache key, output, the whole usage and duration', async () => {
+    const backend = stubBackend(async () => ({ output: 'listo', usage: USAGE }))
 
     const events = await runInState(SCRIPT, backend)
 
@@ -136,8 +143,12 @@ describe('agent-end', () => {
     assert.equal(end?.label, 'uno')
     assert.match(String(end?.cacheKey), /^[0-9a-f]{64}:1$/)
     assert.equal(end?.output, 'listo')
-    assert.equal(end?.inputTokens, 11)
-    assert.equal(end?.outputTokens, 22)
+    const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd, turns, toolCalls, models } =
+      end ?? {}
+    assert.deepEqual(
+      { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd, turns, toolCalls, models },
+      USAGE,
+    )
     assert.equal(typeof end?.durationMs, 'number')
   })
 

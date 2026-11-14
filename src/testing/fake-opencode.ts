@@ -27,11 +27,12 @@ export const opencodeTurn = (
   sessionId: string,
   text: string,
   tokens = { input: 10, output: 2, reasoning: 0, cache: { read: 0, write: 0 } },
+  cost = 0,
 ): FakeOpencodeTurn => ({
   events: [
     { type: 'step_start', sessionID: sessionId, part: { type: 'step-start' } },
     { type: 'text', sessionID: sessionId, part: { type: 'text', text } },
-    { type: 'step_finish', sessionID: sessionId, part: { type: 'step-finish', reason: 'stop', cost: 0, tokens } },
+    { type: 'step_finish', sessionID: sessionId, part: { type: 'step-finish', reason: 'stop', cost, tokens } },
   ],
 })
 

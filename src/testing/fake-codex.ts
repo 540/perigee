@@ -9,10 +9,13 @@ export type FakeCodexCall = { argv: string[]; stdin: string; cwd: string; runPid
 
 export const FAKE_CODEX = fileURLToPath(new URL('../../test/fake-codex/codex', import.meta.url))
 
-export const codexTurn = (threadId: string, message: string, usage = { input_tokens: 10, output_tokens: 2 }) => ({
+export const CODEX_USAGE = { input_tokens: 10, cached_input_tokens: 0, cache_write_input_tokens: 0, output_tokens: 2 }
+
+export const codexTurn = (threadId: string, message: string, usage = CODEX_USAGE, tools: string[] = []) => ({
   events: [
     { type: 'thread.started', thread_id: threadId },
     { type: 'turn.started' },
+    ...tools.map((type, index) => ({ type: 'item.completed', item: { id: `item_${index + 1}`, type } })),
     { type: 'item.completed', item: { id: 'item_0', type: 'agent_message', text: message } },
     { type: 'turn.completed', usage },
   ],

@@ -1,4 +1,4 @@
-import type { AgentRequest, AgentResult, Backend } from './backend.ts'
+import { type AgentRequest, type AgentResult, type Backend, NO_TOKENS } from './backend.ts'
 
 export type FakeResponder = (request: AgentRequest) => unknown
 
@@ -30,8 +30,14 @@ export class FakeBackend implements Backend {
     try {
       return {
         output: await this.#respond(request),
-        usage: { inputTokens: 0, outputTokens: this.#outputTokens(request) },
-        model: request.model ?? 'fake',
+        usage: {
+          ...NO_TOKENS,
+          outputTokens: this.#outputTokens(request),
+          costUsd: null,
+          turns: null,
+          toolCalls: {},
+          models: {},
+        },
       }
     } finally {
       this.#inFlight--

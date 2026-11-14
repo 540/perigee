@@ -4,7 +4,15 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { Ajv } from 'ajv'
 import { agentInstructions } from '../agent-definition.ts'
-import { type AgentRequest, type AgentResult, type AgentUsage, type Backend, BackendError } from '../backend.ts'
+import {
+  type AgentRequest,
+  type AgentResult,
+  type AgentUsage,
+  type Backend,
+  BackendError,
+  countToolCalls,
+  type TokenUsage,
+} from '../backend.ts'
 import { strictSchema, withoutAddedNulls } from './strict-schema.ts'
 
 type CodexEvent = {
@@ -13,12 +21,19 @@ type CodexEvent = {
   message?: string
   error?: { message?: string }
   item?: { type?: string; text?: string }
-  usage?: { input_tokens: number; output_tokens: number }
+  usage?: CodexUsage
+}
+
+type CodexUsage = {
+  input_tokens: number
+  cached_input_tokens: number
+  cache_write_input_tokens: number
+  output_tokens: number
 }
 
 type Exit = { stdout: string; stderr: string; code: number | null; timedOut: boolean }
 
-type Turn = { events: CodexEvent[]; errors: string; message: string | undefined; usage: AgentUsage }
+type Turn = { events: CodexEvent[]; errors: string; message: string | undefined }
 
 const ajv = new Ajv({ strict: false, validateFormats: false })
 
@@ -130,19 +145,33 @@ const finalMessage = (events: CodexEvent[]) => {
 
 const threadIdOf = (events: CodexEvent[]) => events.find((event) => event.type === 'thread.started')?.thread_id
 
-const usageOf = (events: CodexEvent[]) =>
-  events
-    .filter((event) => event.type === 'turn.completed' && event.usage)
-    .reduce(
-      (total, { usage }) =>
-        addUsage(total, { inputTokens: usage?.input_tokens ?? 0, outputTokens: usage?.output_tokens ?? 0 }),
-      { inputTokens: 0, outputTokens: 0 },
-    )
-
-const addUsage = (total: AgentUsage, more: AgentUsage) => ({
-  inputTokens: total.inputTokens + more.inputTokens,
-  outputTokens: total.outputTokens + more.outputTokens,
+const tokensOf = (usage: CodexUsage): TokenUsage => ({
+  inputTokens: usage.input_tokens - usage.cached_input_tokens - usage.cache_write_input_tokens,
+  outputTokens: usage.output_tokens,
+  cacheReadTokens: usage.cached_input_tokens,
+  cacheWriteTokens: usage.cache_write_input_tokens,
+  costUsd: null,
 })
+
+const NOT_TOOL_ITEMS = ['agent_message', 'reasoning', 'error']
+
+const toolItemsOf = (events: CodexEvent[]) =>
+  events.flatMap(({ type, item }) =>
+    type === 'item.completed' && item?.type && !NOT_TOOL_ITEMS.includes(item.type) ? [item.type] : [],
+  )
+
+const threadUsageOf = (turns: Turn[]) =>
+  turns.flatMap(({ events }) => events).findLast((event) => event.type === 'turn.completed' && event.usage)?.usage
+
+const usageOf = (turns: Turn[], model: string | undefined): AgentUsage => {
+  const tokens = tokensOf(threadUsageOf(turns) as CodexUsage)
+  return {
+    ...tokens,
+    turns: null,
+    toolCalls: countToolCalls(turns.flatMap(({ events }) => toolItemsOf(events))),
+    models: model ? { [model]: tokens } : {},
+  }
+}
 
 const parseOutput = (text: string) => {
   try {
@@ -174,7 +203,7 @@ export class CodexCliBackend implements Backend {
   }
 
   async run(request: AgentRequest): Promise<AgentResult> {
-    const model = request.model ? (this.#settings.models[request.model] ?? request.model) : 'codex-default'
+    const model = request.model ? (this.#settings.models[request.model] ?? request.model) : undefined
     const exit = await this.#exec(workArgs(request, this.#settings), request.prompt, request)
     const work = this.#read(exit, request)
     if (exit.code !== 0 || work.errors || work.message === undefined) {
@@ -184,21 +213,21 @@ export class CodexCliBackend implements Backend {
         `codex exec failed with exit code ${exit.code}: ${work.errors || exit.stderr.trim()}`,
       )
     }
-    if (!request.schema) return { output: work.message, usage: work.usage, model }
+    if (!request.schema) return { output: work.message, usage: usageOf([work], model) }
     const threadId = threadIdOf(work.events)
     if (!threadId) throw this.#unclassified(exit, request, 'codex exec reported no thread id to resume')
     const schemaFile = writeSchema(request.schema)
     try {
-      return await this.#format(request, threadId, schemaFile, work.usage, model)
+      return await this.#format(request, threadId, schemaFile, work, model)
     } finally {
       rmSync(dirname(schemaFile), { recursive: true, force: true })
     }
   }
 
-  async #format(request: AgentRequest, threadId: string, schemaFile: string, workUsage: AgentUsage, model: string) {
+  async #format(request: AgentRequest, threadId: string, schemaFile: string, work: Turn, model: string | undefined) {
     const schema = request.schema as object
     const args = formatArgs(request, this.#settings, threadId, schemaFile)
-    let usage = workUsage
+    const turns = [work]
     let prompt = FORMAT_PROMPT
     let problem = ''
     for (let attempt = 0; attempt < FORMAT_ATTEMPTS; attempt++) {
@@ -209,9 +238,9 @@ export class CodexCliBackend implements Backend {
         continue
       }
       const turn = this.#read(exit, request)
-      usage = addUsage(usage, turn.usage)
+      turns.push(turn)
       const result = formatted(exit, turn, schema)
-      if (result.ok) return { output: result.output, usage, model }
+      if (result.ok) return { output: result.output, usage: usageOf(turns, model) }
       problem = result.problem
       prompt = repairPrompt(problem)
     }
@@ -229,7 +258,7 @@ export class CodexCliBackend implements Backend {
     if (errors && USAGE_LIMIT.some((pattern) => pattern.test(errors))) {
       throw new BackendError('usage-limit', `codex exec reached the usage limit: ${errors}`)
     }
-    return { events, errors, message: finalMessage(events), usage: usageOf(events) }
+    return { events, errors, message: finalMessage(events) }
   }
 
   #unclassified(exit: Exit, request: AgentRequest, message: string) {

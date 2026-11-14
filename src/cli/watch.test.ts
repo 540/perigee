@@ -28,6 +28,12 @@ const FINISHED_EVENTS = [
     output: 'pong',
     inputTokens: 11,
     outputTokens: 22,
+    cacheReadTokens: 33,
+    cacheWriteTokens: 44,
+    costUsd: 0.0125,
+    turns: 2,
+    toolCalls: {},
+    models: {},
     durationMs: 1500,
   },
   { type: 'agent-start', agentId: 'agent-2' },
@@ -220,7 +226,7 @@ describe('perigeo watch', () => {
         'phase A',
         'log hola',
         'agent-start uno',
-        'agent-end uno  ok  1.5s  11/22 tokens',
+        'agent-end uno  ok  1.5s  11/22 tokens  cache 33/44  $0.0125',
         'agent-start agent-2',
         'agent-end agent-2  null (error)  0.3s',
         'agent-start tres',
@@ -284,7 +290,7 @@ describe('perigeo watch', () => {
         'wf-1  completed',
         'A',
         '  · hola',
-        '  ✓ uno  ok  1.5s  11/22 tokens',
+        '  ✓ uno  ok  1.5s  11/22 tokens  cache 33/44  $0.0125',
         '  ✗ agent-2  null (error)  0.3s',
         '  ✓ tres  ok  cached',
         'run completed  pong',
@@ -315,6 +321,12 @@ describe('perigeo watch', () => {
         output: 'ok',
         inputTokens: 1,
         outputTokens: 2,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 5,
+        costUsd: null,
+        turns: null,
+        toolCalls: {},
+        models: {},
         durationMs: 100,
       },
       { seq: 4, at: startedAt, type: 'run-end', status: 'completed' },
@@ -329,6 +341,6 @@ describe('perigeo watch', () => {
 
     assert.equal(writes.length, 2)
     assert.match(writes[0], /^wf-1 {2}running\n {2}… uno {2}running \d+\.\ds\n$/)
-    assert.equal(writes[1], '\x1b[2F\x1b[Jwf-1  completed\n  ✓ uno  ok  0.1s  1/2 tokens\nrun completed\n')
+    assert.equal(writes[1], '\x1b[2F\x1b[Jwf-1  completed\n  ✓ uno  ok  0.1s  1/2 tokens  cache 0/5\nrun completed\n')
   })
 })

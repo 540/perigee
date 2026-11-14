@@ -70,15 +70,49 @@ describe('OpencodeCliBackend', () => {
     assert.equal(call.runPid, String(process.pid))
     assert.deepEqual(JSON.parse(String(call.config)), { permissions: [STAY_IN_REPO] })
     assert.equal(result.output, 'listo')
-    assert.deepEqual(result.usage, { inputTokens: 9130, outputTokens: 3 })
-    assert.equal(result.model, 'opencode-default')
+    assert.deepEqual(result.usage, {
+      inputTokens: 8874,
+      outputTokens: 3,
+      cacheReadTokens: 256,
+      cacheWriteTokens: 0,
+      costUsd: 0,
+      turns: 1,
+      toolCalls: {},
+      models: {},
+    })
   })
 
   test('returns the last text of a recorded run with tool calls and adds the tokens of every step', async () => {
     const result = await backend([recordedTurn('tools')]).run({ prompt: 'uno', cwd: makeTempDir() })
 
     assert.equal(result.output, 'hecho')
-    assert.deepEqual(result.usage, { inputTokens: 27699, outputTokens: 119 })
+    assert.deepEqual(result.usage, {
+      inputTokens: 5299,
+      outputTokens: 119,
+      cacheReadTokens: 22400,
+      cacheWriteTokens: 0,
+      costUsd: 0,
+      turns: 3,
+      toolCalls: { read: 1, write: 1 },
+      models: {},
+    })
+  })
+
+  test('counts the reasoning as output and keeps the cache and the cost of each step apart', async () => {
+    const tokens = { input: 100, output: 20, reasoning: 5, cache: { read: 4000, write: 300 } }
+    const result = await backend([opencodeTurn(SESSION, 'hecho', tokens, 0.25)]).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      model: 'opus',
+    })
+
+    const total = { inputTokens: 100, outputTokens: 25, cacheReadTokens: 4000, cacheWriteTokens: 300, costUsd: 0.25 }
+    assert.deepEqual(result.usage, {
+      ...total,
+      turns: 1,
+      toolCalls: {},
+      models: { 'helmcode/glm5.3-flash': total },
+    })
   })
 
   test('maps the model tier to the configured provider model and joins the effort as its variant', async () => {
@@ -92,7 +126,7 @@ describe('OpencodeCliBackend', () => {
     const { argv } = fake.calls()[0]
     assert.equal(argAfter(argv, '--model'), 'helmcode/glm5.3-flash#medium')
     assert.ok(!argv.includes('--auto'))
-    assert.equal(result.model, 'helmcode/glm5.3-flash#medium')
+    assert.deepEqual(Object.keys(result.usage.models), ['helmcode/glm5.3-flash'])
   })
 
   for (const [effort, variant] of [
@@ -182,7 +216,16 @@ describe('OpencodeCliBackend', () => {
     assert.equal(argAfter(repair.argv, '--session'), SESSION)
     assert.equal(repair.stdin, repairPrompt("data must have required property 'files'", SCHEMA))
     assert.deepEqual(result.output, { ok: true, files: [] })
-    assert.deepEqual(result.usage, { inputTokens: 20, outputTokens: 4 })
+    assert.deepEqual(result.usage, {
+      inputTokens: 20,
+      outputTokens: 4,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      costUsd: 0,
+      turns: 2,
+      toolCalls: {},
+      models: {},
+    })
   })
 
   test(`gives up as schema-mismatch after ${FORMAT_ATTEMPTS} answers that are not JSON`, async () => {

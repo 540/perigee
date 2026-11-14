@@ -196,8 +196,7 @@ export const runWorkflow = async (
         type: 'agent-end',
         ...started,
         output: result.output,
-        inputTokens: result.usage.inputTokens,
-        outputTokens: result.usage.outputTokens,
+        ...result.usage,
         durationMs: durationMs(),
       })
       return result.output
