@@ -9,9 +9,9 @@ predictable: spec
 <!-- predictable:module-summary=Load-workflow parses and validates a workflow script file and its metadata, producing a loaded workflow representation used by the runner, resume, and listing commands. -->
 **Areas:** Workflow Loader
 
-`load-workflow.ts` — Load-workflow. REFUTED: “`lambda` throws `Error` when `element` is null or the `type` of `element` is equal to "SpreadElement".” “`lambda` throws `Error` when it is not the case that (`element` is null or the `type` of `element` is equal to "SpreadElement") and the `type` of `element` is not equal to "Literal".” 2 requirements: 2 violated. 15 stated failures.
+Load-workflow parses and validates a workflow script file and its metadata, producing a loaded workflow representation used by the runner, resume, and listing commands.
 
-3 findings reachable from current code produced no requirement — on `parseWorkflow`: a value is used as present without a check.
+parseWorkflow(source, filename) parses the source as a JavaScript module. A syntax error is thrown as a SyntaxError whose message starts with the filename and the line and column of the defect. The script must contain an exported variable declaration (export const, export let or export var) with a declarator named meta that has an initializer. Anything else fails with '<filename>: missing export const meta': no such export, export function meta, export class meta, export { meta } of a local variable, or a meta declarator without an initializer. When the exported declaration declares several variables, meta is read from its own declarator, not from the first one. The initializer of meta must be a pure literal — no variables, calls, spreads or template substitutions — otherwise it fails with '<filename>: meta must be a pure literal'. The literal must be an object: null, a number, a string or an array fails with '<filename>: meta must be an object literal'. meta.name and meta.description are required strings; a missing or non-string one fails with '<filename>: meta.<field> is required and must be a string'. A meta.runtime of 'perigeo' is refused at load with an error naming the file and saying that this contract level is not available yet in this version. loadWorkflow(path) reads the file and delegates to parseWorkflow with the resolved path as filename.
 
 ### Declarations
 
@@ -128,7 +128,7 @@ When `parseWorkflow` is called, if `the init equals null` then the call is rejec
 
 <!-- predictable:subject=«load-workflow».parseWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:67-83](../../src/loader/load-workflow.ts#L67-L83)
+- **Code locations:** [src/loader/load-workflow.ts:71-88](../../src/loader/load-workflow.ts#L71-L88)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0005.md -->
 
@@ -139,7 +139,7 @@ Calling `parseWorkflow` can be rejected with the error "SyntaxError" — it dele
 
 <!-- predictable:subject=«load-workflow».parseWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:67-83](../../src/loader/load-workflow.ts#L67-L83)
+- **Code locations:** [src/loader/load-workflow.ts:71-88](../../src/loader/load-workflow.ts#L71-L88)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0013.md -->
 
@@ -150,7 +150,7 @@ Calling `parseWorkflow` can be rejected with the error "Error" — it delegates 
 
 <!-- predictable:subject=«load-workflow».parseWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:67-83](../../src/loader/load-workflow.ts#L67-L83)
+- **Code locations:** [src/loader/load-workflow.ts:71-88](../../src/loader/load-workflow.ts#L71-L88)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0014.md -->
 
@@ -161,7 +161,7 @@ Calling `parseWorkflow` can be rejected with the error "Error" — it delegates 
 
 <!-- predictable:subject=«load-workflow».parseWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:67-83](../../src/loader/load-workflow.ts#L67-L83)
+- **Code locations:** [src/loader/load-workflow.ts:71-88](../../src/loader/load-workflow.ts#L71-L88)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0015.md -->
 
@@ -174,7 +174,7 @@ Calling `validateMeta` can fail with the error `Error`.
 
 <!-- predictable:subject=«load-workflow».validateMeta -->
 
-- **Code locations:** [src/loader/load-workflow.ts:55-65](../../src/loader/load-workflow.ts#L55-L65)
+- **Code locations:** [src/loader/load-workflow.ts:55-69](../../src/loader/load-workflow.ts#L55-L69)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0006.md -->
 
@@ -187,7 +187,7 @@ Calling `loadWorkflow` can be rejected with the error "Error" — it delegates t
 
 <!-- predictable:subject=«load-workflow».loadWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:85-88](../../src/loader/load-workflow.ts#L85-L88)
+- **Code locations:** [src/loader/load-workflow.ts:90-93](../../src/loader/load-workflow.ts#L90-L93)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0009.md -->
 
@@ -198,7 +198,7 @@ Calling `loadWorkflow` can be rejected with the error "SyntaxError" — it deleg
 
 <!-- predictable:subject=«load-workflow».loadWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:85-88](../../src/loader/load-workflow.ts#L85-L88)
+- **Code locations:** [src/loader/load-workflow.ts:90-93](../../src/loader/load-workflow.ts#L90-L93)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0010.md -->
 
@@ -209,7 +209,7 @@ Calling `loadWorkflow` can be rejected with the error "Error" — it delegates t
 
 <!-- predictable:subject=«load-workflow».loadWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:85-88](../../src/loader/load-workflow.ts#L85-L88)
+- **Code locations:** [src/loader/load-workflow.ts:90-93](../../src/loader/load-workflow.ts#L90-L93)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0011.md -->
 
@@ -220,7 +220,7 @@ Calling `loadWorkflow` can be rejected with the error "Error" — it delegates t
 
 <!-- predictable:subject=«load-workflow».loadWorkflow -->
 
-- **Code locations:** [src/loader/load-workflow.ts:85-88](../../src/loader/load-workflow.ts#L85-L88)
+- **Code locations:** [src/loader/load-workflow.ts:90-93](../../src/loader/load-workflow.ts#L90-L93)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/REQ-0012.md -->
 
@@ -241,8 +241,6 @@ Calling `loadWorkflow` can be rejected with the error "Error" — it delegates t
 
 <!-- predictable:canonical=`literalValue.lambda_22_31` only works when it is not the case that (`element` is null or the `type` of `element` is equal to "SpreadElement"). -->
 
-- **Code locations:** [src/loader/load-workflow.ts:22-25](../../src/loader/load-workflow.ts#L22-L25)
-
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/ANL-0060.md -->
 
 ##### ANL-0061 [implemented, violated]
@@ -257,8 +255,6 @@ Calling `loadWorkflow` can be rejected with the error "Error" — it delegates t
 <!-- predictable:throws=Error -->
 
 <!-- predictable:canonical=`literalValue.lambda_22_31` only works when it is not the case that (it is not the case that (`element` is null or the `type` of `element` is equal to "SpreadElement") and the `type` of `element` is not equal to "Literal"). -->
-
-- **Code locations:** [src/loader/load-workflow.ts:22-25](../../src/loader/load-workflow.ts#L22-L25)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-060/ANL-0061.md -->
 

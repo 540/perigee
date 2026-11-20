@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
+import { writeFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { describe, test } from 'node:test'
 import { FakeBackend } from '../backends/fake-backend.ts'
 import { runWorkflow } from '../runtime/run-workflow.ts'
+import { makeTempDir } from '../testing/fake-claude.ts'
 import { loadErrors } from './__cases__/load-errors.cases.ts'
-import { parseWorkflow } from './load-workflow.ts'
+import { loadWorkflow, parseWorkflow } from './load-workflow.ts'
 
 const FILENAME = '/repo/wf.mjs'
 const META = "export const meta = { name: 'wf', description: 'workflow de prueba' }\n"
@@ -83,6 +86,51 @@ describe('script contract errors', () => {
     })
   }
 
+  test('a script without export const meta is refused naming the file', () => {
+    assert.throws(() => parseWorkflow(SCRIPTS['meta-missing'], FILENAME), {
+      message: `${FILENAME}: missing export const meta`,
+    })
+  })
+
+  for (const source of [
+    'export function meta() {}',
+    'export class meta {}',
+    "const meta = { name: 'wf', description: 'd' }\nexport { meta }",
+    'export let meta',
+  ]) {
+    test(`${JSON.stringify(source)} is refused as missing export const meta`, () => {
+      assert.throws(() => parseWorkflow(`${source}\n${FIRST_AGENT}return 1`, FILENAME), {
+        message: `${FILENAME}: missing export const meta`,
+      })
+    })
+  }
+
+  for (const keyword of ['let', 'var']) {
+    test(`export ${keyword} meta with an initializer is accepted`, () => {
+      const source = `export ${keyword} meta = { name: 'wf', description: 'd' }\n${FIRST_AGENT}return 1`
+
+      assert.deepEqual(parseWorkflow(source, FILENAME).meta, { name: 'wf', description: 'd' })
+    })
+  }
+
+  test('a meta that is not a pure literal is refused naming the file', () => {
+    assert.throws(() => parseWorkflow(SCRIPTS['meta-not-literal'], FILENAME), {
+      message: `${FILENAME}: meta must be a pure literal`,
+    })
+  })
+
+  for (const [field, meta] of [
+    ['name', "{ description: 'd' }"],
+    ['name', "{ name: 1, description: 'd' }"],
+    ['description', "{ name: 'wf' }"],
+  ] as const) {
+    test(`meta ${meta} is refused because meta.${field} is not a string`, () => {
+      assert.throws(() => parseWorkflow(`export const meta = ${meta}\n${FIRST_AGENT}return 1`, FILENAME), {
+        message: `${FILENAME}: meta.${field} is required and must be a string`,
+      })
+    })
+  }
+
   test('a syntax error names the file and the line of the defect', () => {
     assert.throws(() => parseWorkflow(SCRIPTS['typescript-annotation'], FILENAME), {
       name: 'SyntaxError',
@@ -126,4 +174,16 @@ describe('script contract errors', () => {
       assert.match(outcome.error ?? '', /not supported in this version/)
     })
   }
+})
+
+describe('loadWorkflow', () => {
+  test('loadWorkflow reads the file and names it by its resolved path', async () => {
+    const dir = makeTempDir()
+    writeFileSync(join(dir, 'wf.mjs'), SCRIPTS['valid-script'])
+    const loaded = await loadWorkflow(relative(process.cwd(), join(dir, 'wf.mjs')))
+
+    assert.equal(loaded.filename, resolve(dir, 'wf.mjs'))
+    assert.deepEqual(loaded.meta, { name: 'wf', description: 'workflow de prueba' })
+    assert.equal(loaded.source, SCRIPTS['valid-script'])
+  })
 })
