@@ -6,6 +6,9 @@ export type WorkflowSource = { name: string; origin: string; path: string }
 
 type InstalledPlugin = { scope: string; projectPath?: string; installPath: string }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
 export const claudeConfigDir = () => process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), '.claude')
 
 const workflowsIn = (dir: string, origin: string, prefix: string): WorkflowSource[] =>
@@ -18,9 +21,14 @@ const workflowsIn = (dir: string, origin: string, prefix: string): WorkflowSourc
 export const installedPlugins = (repo: string) => {
   const registry = join(claudeConfigDir(), 'plugins', 'installed_plugins.json')
   if (!existsSync(registry)) return []
-  const { plugins } = JSON.parse(readFileSync(registry, 'utf8')) as { plugins: Record<string, InstalledPlugin[]> }
+  const content: unknown = JSON.parse(readFileSync(registry, 'utf8'))
+  const plugins = isRecord(content) ? content.plugins : undefined
+  if (!isRecord(plugins)) return []
   return Object.entries(plugins).flatMap(([id, installs]) => {
-    const install = installs.find(({ scope, projectPath }) => scope === 'user' || projectPath === repo)
+    if (!Array.isArray(installs)) return []
+    const install = installs
+      .filter((entry): entry is InstalledPlugin => isRecord(entry) && typeof entry.installPath === 'string')
+      .find(({ scope, projectPath }) => scope === 'user' || projectPath === repo)
     return install ? [{ name: id.split('@')[0], installPath: install.installPath }] : []
   })
 }
