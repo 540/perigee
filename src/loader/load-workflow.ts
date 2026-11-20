@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { type ExportNamedDeclaration, type Expression, type Position, parse } from 'acorn'
+import { type ExportNamedDeclaration, type Expression, type Position, parse, type VariableDeclarator } from 'acorn'
 
 export type WorkflowMeta = Record<string, unknown>
 
@@ -37,11 +37,11 @@ const literalValue = (node: Expression, filename: string): unknown => {
   throw new Error(`${filename}: meta must be a pure literal`)
 }
 
+const isMetaDeclarator = (declarator: VariableDeclarator) =>
+  declarator.id.type === 'Identifier' && declarator.id.name === 'meta'
+
 const isMetaExport = (node: ExportNamedDeclaration) =>
-  node.declaration?.type === 'VariableDeclaration' &&
-  node.declaration.declarations.some(
-    (declarator) => declarator.id.type === 'Identifier' && declarator.id.name === 'meta',
-  )
+  node.declaration?.type === 'VariableDeclaration' && node.declaration.declarations.some(isMetaDeclarator)
 
 const parseProgram = (source: string, filename: string) => {
   try {
@@ -52,7 +52,11 @@ const parseProgram = (source: string, filename: string) => {
   }
 }
 
-const validateMeta = (meta: WorkflowMeta, filename: string) => {
+const validateMeta = (value: unknown, filename: string): WorkflowMeta => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error(`${filename}: meta must be an object literal`)
+  }
+  const meta = value as WorkflowMeta
   for (const field of ['name', 'description']) {
     if (typeof meta[field] !== 'string') throw new Error(`${filename}: meta.${field} is required and must be a string`)
   }
@@ -69,15 +73,16 @@ export const parseWorkflow = (source: string, filename: string): LoadedWorkflow 
   const metaExport = program.body.find(
     (node): node is ExportNamedDeclaration => node.type === 'ExportNamedDeclaration' && isMetaExport(node),
   )
-  if (metaExport?.declaration?.type !== 'VariableDeclaration') {
+  const declaration = metaExport ? metaExport.declaration : null
+  if (!metaExport || !declaration || declaration.type !== 'VariableDeclaration') {
     throw new Error(`${filename}: missing export const meta`)
   }
-  const init = metaExport.declaration.declarations[0].init
+  const init = declaration.declarations.find(isMetaDeclarator)?.init
   if (!init) throw new Error(`${filename}: missing export const meta`)
   return {
     filename,
-    meta: validateMeta(literalValue(init, filename) as WorkflowMeta, filename),
-    body: source.slice(0, metaExport.start) + source.slice(metaExport.declaration.start),
+    meta: validateMeta(literalValue(init, filename), filename),
+    body: source.slice(0, metaExport.start) + source.slice(declaration.start),
     source,
   }
 }

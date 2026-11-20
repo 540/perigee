@@ -69,6 +69,20 @@ describe('script contract errors', () => {
     })
   }
 
+  test('meta is read from its own declarator when the export declares several', () => {
+    const source = `export const first = 1, meta = { name: 'wf', description: 'd' }\n${FIRST_AGENT}return 1`
+
+    assert.deepEqual(parseWorkflow(source, FILENAME).meta, { name: 'wf', description: 'd' })
+  })
+
+  for (const literal of ['null', '1', "'wf'", "['wf']"]) {
+    test(`meta = ${literal} is refused as not an object literal`, () => {
+      assert.throws(() => parseWorkflow(`export const meta = ${literal}\n${FIRST_AGENT}return 1`, FILENAME), {
+        message: `${FILENAME}: meta must be an object literal`,
+      })
+    })
+  }
+
   test('a syntax error names the file and the line of the defect', () => {
     assert.throws(() => parseWorkflow(SCRIPTS['typescript-annotation'], FILENAME), {
       name: 'SyntaxError',
