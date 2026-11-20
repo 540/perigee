@@ -25,4 +25,3 @@ predictable: areas
   - **Run Listing**: Shows the runs that have been started and their current status.
   - **Run Watching**: Follows a run's progress live as it executes.
 - **Testing Fakes**: Stand-in versions of Claude, Codex, Opencode, and git used to test workflows without calling the real tools.
-- **Mutation Testing Tools**: Generates mutated test cases to check that the project's own tests catch real bugs.
