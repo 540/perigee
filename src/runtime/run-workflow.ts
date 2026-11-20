@@ -158,7 +158,7 @@ export const runWorkflow = async (
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     if (fatalError) throw fatalError
-    const model = options.model ?? defaultModel
+    const model = options.model || defaultModel
     const hash = createHash('sha256')
       .update(JSON.stringify({ backend: backend.name, model: model ?? null, prompt, options }))
       .digest('hex')

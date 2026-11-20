@@ -88,6 +88,18 @@ describe('agent() over claude -p', () => {
     for (const argv of argvs) assert.ok(!argv.includes('--append-system-prompt'))
   })
 
+  test('an empty model falls back to the run default model', async () => {
+    const fake = useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-success.jsonl') })
+    await runWorkflow(parseWorkflow(`${META}return await agent('hola', { model: '' })`, '/repo/wf.mjs'), {
+      backend: new ClaudeCliBackend(),
+      cwd: makeTempDir(),
+      defaultModel: 'haiku',
+    })
+    const [call] = fake.calls()
+
+    assert.ok(containsSequence(call.argv, '--model haiku'), `${call.argv.join(' ')} lacks --model haiku`)
+  })
+
   test('hands the script schema to --json-schema unchanged', async () => {
     const argv = await argvFor({ schema: SCHEMA })
 

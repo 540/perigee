@@ -6,11 +6,15 @@ import { runWorkflow } from './run-workflow.ts'
 
 const META = "export const meta = { name: 'test', description: 'workflow de prueba' }\n"
 
-const run = (body: string, options: { backend?: FakeBackend; args?: unknown; cwd?: string } = {}) =>
+const run = (
+  body: string,
+  options: { backend?: FakeBackend; args?: unknown; cwd?: string; defaultModel?: string } = {},
+) =>
   runWorkflow(parseWorkflow(META + body, '/repo/wf.mjs'), {
     backend: options.backend ?? new FakeBackend(() => 'pong'),
     cwd: options.cwd ?? '/repo',
     args: options.args,
+    defaultModel: options.defaultModel,
   })
 
 describe('runWorkflow', () => {
@@ -31,6 +35,22 @@ describe('runWorkflow', () => {
       backend.requests.map(({ signal: _signal, ...request }) => request),
       [{ prompt: 'primero', model: 'haiku', cwd: '/target/repo' }],
     )
+  })
+
+  test('an empty agent model falls back to the default model of the run', async () => {
+    const backend = new FakeBackend(() => 'ok')
+
+    await run("await agent('primero', { model: '' })", { backend, defaultModel: 'haiku' })
+
+    assert.equal(backend.requests[0]?.model, 'haiku')
+  })
+
+  test('an empty agent model stays empty when the run has no default model', async () => {
+    const backend = new FakeBackend(() => 'ok')
+
+    await run("await agent('primero', { model: '' })", { backend })
+
+    assert.equal(backend.requests[0]?.model, '')
   })
 
   test('delivers args as an object', async () => {
