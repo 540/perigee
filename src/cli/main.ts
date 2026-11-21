@@ -6,17 +6,18 @@ import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { configuredRunOptions, loadConfig, PERMISSION_MODES } from '../config/config.ts'
+import { BACKEND_NAMES, configuredRunOptions, loadConfig, PERMISSION_MODES } from '../config/config.ts'
 import { makeRunId, readJournal } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
-import { executeRun, headMovedWarning, resumeRun } from '../runtime/execute-run.ts'
+import { loadRoutes } from '../routes/routes.ts'
+import { executeRun, headMovedWarning, resumeRun, runRepo } from '../runtime/execute-run.ts'
 import { listWorkflows } from './list.ts'
 import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--dangerously-skip-permissions]'
+  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--dangerously-skip-permissions] [--routes FILE]'
 
 type ConfigFlagValues = {
   concurrency?: string
@@ -25,6 +26,7 @@ type ConfigFlagValues = {
   'permission-mode'?: string
   'disallowed-tools'?: string[]
   'dangerously-skip-permissions'?: boolean
+  routes?: string
 }
 
 type RunFlags = ConfigFlagValues & { foreground?: boolean; args?: string; budget?: string; 'run-id'?: string }
@@ -92,6 +94,7 @@ const forwardedFlags = (values: RunFlags) => [
   ),
   ...(values['disallowed-tools'] ?? []).flatMap((rule) => ['--disallowed-tools', rule]),
   ...(values['dangerously-skip-permissions'] ? ['--dangerously-skip-permissions'] : []),
+  ...(values.routes === undefined ? [] : ['--routes', resolve(values.routes)]),
 ]
 
 const detach = async (runId: string, args: string[]) => {
@@ -134,8 +137,12 @@ const config = (values: ConfigFlagValues) =>
     disallowedTools: values['disallowed-tools'],
   })
 
+const routes = (values: ConfigFlagValues, repo: string) =>
+  loadRoutes({ flag: values.routes, cwd: repo, home: stateDir() }, BACKEND_NAMES)
+
 const run = async (file: string, repo: string, values: RunFlags) => {
   const effectiveConfig = config(values)
+  const runRoutes = routes(values, repo)
   const budget = values.budget === undefined ? null : parseBudget(values.budget)
   const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
   if (!values.foreground) {
@@ -143,12 +150,13 @@ const run = async (file: string, repo: string, values: RunFlags) => {
     return detach(runId, ['run', workflow.filename, '--run-id', runId, '--cwd', repo, ...forwardedFlags(values)])
   }
   const { result } = await executeRun(workflow, {
-    ...configuredRunOptions(effectiveConfig),
+    ...configuredRunOptions(effectiveConfig, runRoutes),
     cwd: repo,
     args: values.args === undefined ? undefined : JSON.parse(values.args),
     budget,
     stateDir: stateDir(),
     runId: values['run-id'],
+    warn,
     signal: stopSignal(),
   })
   printResult(result)
@@ -158,6 +166,7 @@ const warn = (message: string) => process.stderr.write(`perigeo: warning: ${mess
 
 const resume = async (runId: string, values: ResumeFlags) => {
   const effectiveConfig = config(values)
+  const runRoutes = routes(values, runRepo(stateDir(), runId))
   if (!values.foreground) {
     headMovedWarning(stateDir(), runId).forEach(warn)
     return detach(runId, [
@@ -168,7 +177,7 @@ const resume = async (runId: string, values: ResumeFlags) => {
     ])
   }
   const { result } = await resumeRun(runId, {
-    ...configuredRunOptions(effectiveConfig),
+    ...configuredRunOptions(effectiveConfig, runRoutes),
     stateDir: stateDir(),
     scriptPath: values.script,
     warn,
@@ -195,6 +204,7 @@ const main = async (argv: string[]) => {
       'permission-mode': { type: 'string' },
       'disallowed-tools': { type: 'string', multiple: true },
       'dangerously-skip-permissions': { type: 'boolean' },
+      routes: { type: 'string' },
     },
   })
   if (values.version) {

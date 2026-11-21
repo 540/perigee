@@ -13,11 +13,12 @@ predictable: spec
 
 ### Declarations
 
-`execute-run` — Declares 9 functions:
+`execute-run` — Declares 10 functions:
 - `scriptHash`(`workflow`) — internal, no requirement inferred
 - `gitSha`(`cwd`) — internal, no requirement inferred
 - `readMetadata`(`runDir`) — internal, no requirement inferred
 - `headMoved`(`previous`) — internal, no requirement inferred
+- `runRepo`(`stateDir`, `runId`) — no requirement inferred
 - `headMovedWarning`(`stateDir`, `runId`) — no requirement inferred
 - `executeRun`(`workflow`, `_pattern`) — no requirement inferred
 - `drive`(`runDirectory`, `metadata`, `workflow`, `startEvent`, `options`) — internal, no requirement inferred

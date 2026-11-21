@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Ajv, type ErrorObject } from 'ajv'
+import type { Backend } from '../backends/backend.ts'
 import {
   CLAUDE_CLI_DEFAULTS,
   ClaudeCliBackend,
@@ -12,13 +13,19 @@ import {
   OpencodeCliBackend,
   type OpencodeCliSettings,
 } from '../backends/opencode-cli/opencode-cli-backend.ts'
+import type { Routes } from '../routes/routes.ts'
+import type { BackendRoute } from '../runtime/route-agent.ts'
 
 export type ClaudeCliConfig = ClaudeCliSettings & { model: string | null }
 export type CodexCliConfig = CodexCliSettings & { model: string | null }
 export type OpencodeCliConfig = OpencodeCliSettings & { model: string | null }
 
+export const BACKEND_NAMES = ['claude-cli', 'codex-cli', 'opencode-cli'] as const
+
+export type BackendName = (typeof BACKEND_NAMES)[number]
+
 export type Config = {
-  defaultBackend: 'claude-cli' | 'codex-cli' | 'opencode-cli'
+  defaultBackend: BackendName
   backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig; 'opencode-cli': OpencodeCliConfig }
   maxConcurrency: number
   maxAgents: number
@@ -54,7 +61,7 @@ const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    defaultBackend: { enum: ['claude-cli', 'codex-cli', 'opencode-cli'] },
+    defaultBackend: { enum: BACKEND_NAMES },
     backends: {
       type: 'object',
       additionalProperties: false,
@@ -157,19 +164,27 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
   }
 }
 
-const backendFor = (config: Config) => {
-  if (config.defaultBackend === 'codex-cli') return new CodexCliBackend(config.backends['codex-cli'])
-  if (config.defaultBackend === 'opencode-cli') return new OpencodeCliBackend(config.backends['opencode-cli'])
-  return new ClaudeCliBackend(config.backends['claude-cli'])
+const backendsFor = (config: Config): Record<BackendName, BackendRoute> => {
+  const route = (name: BackendName, backend: Backend) => ({
+    backend,
+    defaultModel: config.backends[name].model ?? undefined,
+  })
+  return {
+    'claude-cli': route('claude-cli', new ClaudeCliBackend(config.backends['claude-cli'])),
+    'codex-cli': route('codex-cli', new CodexCliBackend(config.backends['codex-cli'])),
+    'opencode-cli': route('opencode-cli', new OpencodeCliBackend(config.backends['opencode-cli'])),
+  }
 }
 
-export const configuredRunOptions = (config: Config) => {
+export const configuredRunOptions = (config: Config, routes: Routes | undefined) => {
+  const backends = backendsFor(config)
   return {
-    backend: backendFor(config),
+    ...backends[config.defaultBackend],
+    backends,
+    routes,
     maxConcurrency: config.maxConcurrency,
     maxAgents: config.maxAgents,
     agentTimeoutMs: config.agentTimeoutMinutes * 60_000,
-    defaultModel: config.backends[config.defaultBackend].model ?? undefined,
-    effectiveConfig: config,
+    effectiveConfig: { ...config, routes: routes?.path ?? null },
   }
 }

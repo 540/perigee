@@ -33,9 +33,45 @@ perigeo resume <runId>                          # reanudar reutilizando los agen
 
 `run` deja la ejecución en segundo plano: cerrar la vista con Ctrl+C no la para. Con `--foreground` se queda en primer plano.
 
-Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE` y `--dangerously-skip-permissions`.
+Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--routes FILE` y `--dangerously-skip-permissions`.
 
 `--permission-mode` cambia el modo de permisos de `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` o `plan`) y gana al de `config.json`. `--disallowed-tools` se repite, una regla por flag, y cada regla se suma a las herramientas prohibidas por defecto y a las de `config.json`. Los dos solo afectan al backend `claude-cli`.
+
+### Rutas de agentes
+
+Por defecto todos los agentes de una ejecución van al backend `defaultBackend` de `config.json`. Un fichero de rutas JSON manda agentes concretos a otro backend o a otro modelo:
+
+```json
+{
+  "*": [{ "match": { "model": "haiku" }, "backend": "codex-cli", "model": "gpt-6-luna" }],
+  "implement": [
+    { "match": { "label": "review:*" }, "backend": "codex-cli" },
+    { "match": { "phase": "Plan", "agentType": "acme:planner" }, "model": "opus" }
+  ]
+}
+```
+
+- Cada clave es el `meta.name` de un workflow; `*` aplica a todos. Las reglas de `*` van primero y las del workflow después.
+- Gana la última regla que coincide, entera: sus campos no se mezclan con los de otras reglas.
+- `match` acepta `label`, `phase`, `model` y `agentType`, y todos los que aparecen tienen que coincidir. `match: {}` coincide con todos los agentes.
+- Un valor admite el comodín `*` y ninguna otra sintaxis. Un agente sin valor para un selector no coincide con él.
+- `model` es la opción `model` tal como la escribe la llamada a `agent()`. `phase` es la fase que el journal registra para el agente.
+- Una regla da `backend` (`claude-cli`, `codex-cli` u `opencode-cli`), `model` o los dos. Sin `backend`, el agente va al backend por defecto.
+- El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va. Ese backend lo traduce como siempre (por ejemplo con el mapa `models` de `codex-cli`).
+- Un agente sin regla corre como sin fichero.
+- Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo invalida la caché de `resume` para ese agente.
+
+perigeo usa el primer fichero que existe, sin mezclar:
+
+1. `--routes FILE` de `run` o `resume`. Un fichero que no existe es un error.
+2. `.perigeo/routes.json` en el directorio de la ejecución (`--cwd`).
+3. `routes.json` en `PERIGEO_HOME` (`~/.perigeo/routes.json`).
+
+Sin fichero, perigeo no cambia nada y no avisa. perigeo valida el fichero al empezar: un JSON inválido, una clave desconocida, un backend desconocido o una regla sin `backend` ni `model` paran la ejecución antes del primer agente, con el fichero y la ruta del fallo en el mensaje. Las reglas `exec` aún no existen y el fichero las rechaza.
+
+Al terminar, el journal registra un evento `unmatched-route` por cada regla de `*` o del workflow que no coincidió con ningún agente, y `watch` lo muestra. `resume` vuelve a buscar el fichero con el mismo orden desde el directorio de la ejecución, y `run.json` guarda la ruta del fichero usado en `effectiveConfig.routes`.
+
+Con apogee, solo un `.perigeo/routes.json` incluido en el repositorio llega al worktree del job. El fichero de `PERIGEO_HOME` aplica a todos los jobs de ese host cuyo repositorio no tiene uno.
 
 Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración por defecto (backend `claude-cli`, concurrencia, modo de permisos, modelo…).
 

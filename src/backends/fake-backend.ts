@@ -2,10 +2,14 @@ import { type AgentRequest, type AgentResult, type Backend, NO_TOKENS } from './
 
 export type FakeResponder = (request: AgentRequest) => unknown
 
-export type FakeBackendOptions = { maxConcurrency?: number; outputTokens?: (request: AgentRequest) => number }
+export type FakeBackendOptions = {
+  name?: string
+  maxConcurrency?: number
+  outputTokens?: (request: AgentRequest) => number
+}
 
 export class FakeBackend implements Backend {
-  readonly name = 'fake'
+  readonly name: string
   readonly maxConcurrency: number
   readonly requests: AgentRequest[] = []
   readonly #respond: FakeResponder
@@ -13,7 +17,11 @@ export class FakeBackend implements Backend {
   #inFlight = 0
   #maxInFlight = 0
 
-  constructor(respond: FakeResponder, { maxConcurrency = 6, outputTokens = () => 0 }: FakeBackendOptions = {}) {
+  constructor(
+    respond: FakeResponder,
+    { name = 'fake', maxConcurrency = 6, outputTokens = () => 0 }: FakeBackendOptions = {},
+  ) {
+    this.name = name
     this.#respond = respond
     this.#outputTokens = outputTokens
     this.maxConcurrency = maxConcurrency

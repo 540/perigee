@@ -35,6 +35,8 @@ const runEnd = (event: JournalEvent) =>
     .filter((part) => part !== undefined)
     .join('  ')
 
+const unmatchedRoute = (event: JournalEvent) => `${event.section}[${event.index}] ${JSON.stringify(event.match)}`
+
 export const renderLine = (event: JournalEvent) => {
   const detail: Record<string, () => string> = {
     'run-start': () => String(event.runId),
@@ -42,6 +44,7 @@ export const renderLine = (event: JournalEvent) => {
     log: () => String(event.message),
     'agent-start': () => agentName(event),
     'agent-end': () => `${agentName(event)}  ${agentOutcome(event)}`,
+    'unmatched-route': () => unmatchedRoute(event),
     'run-end': () => runEnd(event),
   }
   return [event.type, detail[event.type]?.()].filter((part) => part !== undefined).join(' ')
@@ -53,6 +56,7 @@ export const renderTree = (runId: string, state: string, events: JournalEvent[],
   for (const event of events) {
     if (event.type === 'phase') lines.push(String(event.title))
     if (event.type === 'log') lines.push(`  · ${event.message}`)
+    if (event.type === 'unmatched-route') lines.push(`unmatched route ${unmatchedRoute(event)}`)
     if (event.type !== 'agent-start') continue
     const end = ends.get(event.agentId)
     if (end === undefined) lines.push(`  … ${agentName(event)}  running ${seconds(now - Date.parse(event.at))}`)

@@ -9,6 +9,8 @@ predictable: spec
 <!-- predictable:module-summary=Documented the Run-workflow module, the core engine that executes a loaded workflow by driving agents through stages with concurrency control, retry handling, and state tracking. -->
 **Areas:** Execution, Concurrency and Budget, Failure Handling
 
+Each `agent()` call is routed before it runs. `workflowRouter` (`src/routes/routes.ts`) gives the last rule of `RunOptions.routes` that matches the call, from the `*` section and then the section of `meta.name`; `routeAgent` (`src/runtime/route-agent.ts`) is the single place that turns that rule into a backend and a model. A rule with `backend` sends the call to that entry of `RunOptions.backends` (the configured backends `claude-cli`, `codex-cli` and `opencode-cli`); a rule with no `backend`, or no rule, keeps the default backend (`RunOptions.backend`). The model is the model of the rule, else the call model, else the default model of the resolved backend. With no `routes`, every agent runs as before. Every failed `agent-end` carries the `BackendError` message in `error`. Each backend has its own concurrency limit (its `maxConcurrency`), and `maxConcurrency` of the run limits the agents of all backends together. An agent takes the slot of its backend first and a slot of the run second, so an agent that waits for a busy backend does not keep an idle backend from work. The resume cache key hashes the resolved backend name and the resolved model with the prompt and the options, so a change of route or of model runs the agent again. When the script ends, also when it fails, the journal records one `unmatched-route` event (`section`, `index`, `match`) for each applicable rule that matched no agent, before `run-end`, and calls `RunOptions.warn` with `route <section>[<index>] <match as JSON> matched no agent`.
+
 `run-workflow.ts` — Run-workflow. Checks: “`agent.lambda_157_16` only works when `isolation` is null.” and 3 more. 8 requirements: 2 violated, 6 verified. 12 stated failures.
 
 2 findings reachable from current code produced no requirement — on `nondeterministic` (1): the analysis reports a reachable failure; on `lambda_48_43` (1): the analysis reports a reachable failure.
@@ -62,7 +64,7 @@ When `checkItems` is called, if `the count is greater than 4096` then the call i
 
 <!-- predictable:subject=«run-workflow».checkItems -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:67-70](../../src/runtime/run-workflow.ts#L67-L70)
+- **Code locations:** [src/runtime/run-workflow.ts:69-72](../../src/runtime/run-workflow.ts#L69-L72)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0001.md -->
 
@@ -75,7 +77,7 @@ Calling `nestedWorkflow` can fail with the error `unsupported`.
 
 <!-- predictable:subject=«run-workflow».nestedWorkflow -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:44-46](../../src/runtime/run-workflow.ts#L44-L46)
+- **Code locations:** [src/runtime/run-workflow.ts:46-48](../../src/runtime/run-workflow.ts#L46-L48)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0002.md -->
 
@@ -88,7 +90,7 @@ Calling `lambda_48_43` can fail with the error `Error`.
 
 <!-- predictable:subject=nondeterministic.lambda_48_43 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:48-50](../../src/runtime/run-workflow.ts#L48-L50)
+- **Code locations:** [src/runtime/run-workflow.ts:50-52](../../src/runtime/run-workflow.ts#L50-L52)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0003.md -->
 
@@ -101,7 +103,7 @@ When `runWorkflow` is called, if `the usage limit reached` then the call is reje
 
 <!-- predictable:subject=«run-workflow».runWorkflow -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0004.md -->
 
@@ -114,7 +116,7 @@ When `lambda_157_16` is called, if `the isolation is not the undefined` then the
 
 <!-- predictable:subject=agent.lambda_157_16 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0005.md -->
 
@@ -125,7 +127,7 @@ Calling `lambda_157_16` can fail with the error "budget exhausted: spent".
 
 <!-- predictable:subject=agent.lambda_157_16 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0006.md -->
 
@@ -136,7 +138,7 @@ When `lambda_157_16` is called, if `the agent calls is greater than the max agen
 
 <!-- predictable:subject=agent.lambda_157_16 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0007.md -->
 
@@ -149,7 +151,7 @@ When `lambda_130_25` is called, if `the usage limit reached` then the call is re
 
 <!-- predictable:subject=runWithTimeout.lambda_130_25 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:130-146](../../src/runtime/run-workflow.ts#L130-L146)
+- **Code locations:** [src/runtime/run-workflow.ts:138-154](../../src/runtime/run-workflow.ts#L138-L154)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0008.md -->
 
@@ -162,7 +164,7 @@ Calling `parallel` can be rejected with the error "Error" — it delegates to `c
 
 <!-- predictable:subject=concurrency.parallel -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:86-93](../../src/runtime/run-workflow.ts#L86-L93)
+- **Code locations:** [src/runtime/run-workflow.ts:88-95](../../src/runtime/run-workflow.ts#L88-L95)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0009.md -->
 
@@ -175,7 +177,7 @@ Calling `pipeline` can be rejected with the error "Error" — it delegates to `c
 
 <!-- predictable:subject=concurrency.pipeline -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:94-105](../../src/runtime/run-workflow.ts#L94-L105)
+- **Code locations:** [src/runtime/run-workflow.ts:96-107](../../src/runtime/run-workflow.ts#L96-L107)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/REQ-0010.md -->
 
@@ -194,7 +196,7 @@ Calling `runWorkflow` can fail with the error "usage-limit" — one of 9 conditi
 
 <!-- predictable:throws=usage-limit -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0065.md -->
 
@@ -211,7 +213,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:throws=Error -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0066.md -->
 
@@ -226,7 +228,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:sibling-vcs=il7.null-dereference il8.null-dereference -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0067.md -->
 
@@ -241,7 +243,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:vc=il1.domain-guard -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0068.md -->
 
@@ -254,7 +256,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:vc=il2.domain-guard -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0069.md -->
 
@@ -271,7 +273,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:canonical=`agent.lambda_157_16` only works when it is not the case that (`isolation` is null and `fatalError` is null and `cached` is missing, empty, zero or false and the value of `remaining`(`budget`) is equal to 0). -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:157-213](../../src/runtime/run-workflow.ts#L157-L213)
+- **Code locations:** [src/runtime/run-workflow.ts:168-232](../../src/runtime/run-workflow.ts#L168-L232)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0070.md -->
 
@@ -286,7 +288,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:vc=il1.domain-guard -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:222-224](../../src/runtime/run-workflow.ts#L222-L224)
+- **Code locations:** [src/runtime/run-workflow.ts:241-243](../../src/runtime/run-workflow.ts#L241-L243)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0072.md -->
 
@@ -305,7 +307,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:canonical=`runWithTimeout.lambda_130_25` only works when `usageLimitReached` is missing, empty, zero or false. -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:130-146](../../src/runtime/run-workflow.ts#L130-L146)
+- **Code locations:** [src/runtime/run-workflow.ts:138-154](../../src/runtime/run-workflow.ts#L138-L154)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/ANL-0073.md -->
 
@@ -322,7 +324,7 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:vc=site.presence-choice-tested-for-truth.options-model.457629e2 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/BEH-0006.md -->
 
@@ -335,6 +337,6 @@ Calling `runWorkflow` can fail with the error `Error` — one of 9 conditions un
 
 <!-- predictable:vc=site.unsafe-deserialization.-.94b28b88 -->
 
-- **Code locations:** [src/runtime/run-workflow.ts:108-227](../../src/runtime/run-workflow.ts#L108-L227)
+- **Code locations:** [src/runtime/run-workflow.ts:110-246](../../src/runtime/run-workflow.ts#L110-L246)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-062/BEH-0007.md -->

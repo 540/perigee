@@ -20,3 +20,10 @@ printf -- '---\nname: smoke-reader\ndescription: Lee ficheros\ntools: Read\n---\
 typed="$(node dist/cli/main.js run test/smoke/agent-type.mjs --cwd "$agent_repo" --foreground)"
 [ "$typed" = '{"word":"pong"}' ] || { echo "smoke: agent() con agentType y schema devolvió '$typed' en vez de {\"word\":\"pong\"}" >&2; exit 1; }
 echo "agentType: $typed"
+mkdir -p "$agent_repo/.perigeo"
+printf '%s\n' '{"smoke-routed":[{"match":{"label":"enrutado"},"backend":"codex-cli","model":"gpt-6-luna"}]}' > "$agent_repo/.perigeo/routes.json"
+routed="$(node dist/cli/main.js run test/smoke/routed.mjs --cwd "$agent_repo" --foreground)"
+[ "$routed" = '{"word":"pong"}' ] || { echo "smoke: agent() enrutado a codex-cli devolvió '$routed' en vez de {\"word\":\"pong\"}" >&2; exit 1; }
+routed_journal="$PERIGEO_HOME/runs/$(ls "$PERIGEO_HOME/runs" | grep '^smoke-routed-')/journal.jsonl"
+grep '"agent-end"' "$routed_journal" | grep -q '"models":{"gpt-6-luna"' || { echo "smoke: el agente enrutado no corrió con codex-cli y gpt-6-luna: $(grep '"agent-end"' "$routed_journal")" >&2; exit 1; }
+echo "routes.json: $routed con codex-cli y gpt-6-luna"

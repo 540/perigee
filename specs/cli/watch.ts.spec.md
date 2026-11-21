@@ -9,17 +9,20 @@ predictable: spec
 <!-- predictable:module-summary=The Watch module implements the CLI's live progress-following feature, letting a user attach to a run and stream its journal output to the terminal as it executes. -->
 **Areas:** Run Watching
 
+Both views show each `unmatched-route` event as `<section>[<index>] <match as JSON>`: `renderLine` as its detail, `renderTree` as a line `unmatched route …`.
+
 `watch.ts` — Watch. REFUTED: “`watchRun` throws `Error` unless `existsSync`(the value of `join`(`runDir`, "journal.jsonl")) returns true.” 1 requirement: 1 violated. 1 stated failure.
 
 ### Declarations
 
-`watch` — Declares 9 functions:
+`watch` — Declares 10 functions:
 - `seconds`(`ms`) — internal, no requirement inferred
 - `agentName`(`event`) — internal, no requirement inferred
 - `usage`(`event`) — internal, no requirement inferred
 - `agentOutcome`(`event`) — internal, no requirement inferred
 - `formatValue`(`value`) — internal, no requirement inferred
 - `runEnd`(`event`) — internal, no requirement inferred
+- `unmatchedRoute`(`event`) — internal, no requirement inferred
 - `renderLine`(`event`) — no requirement inferred
 - `renderTree`(`runId`, `state`, `events`, `now`) — no requirement inferred
 - `watchRun`(`runDir`, `_pattern`) — requires `existsSync`(the value of `join`(`runDir`, "journal.jsonl")) returns true [violated]; can fail with the error "unknown run:"

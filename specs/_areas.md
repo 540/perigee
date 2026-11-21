@@ -10,6 +10,7 @@ predictable: areas
 - **Runtime**: Runs a loaded workflow end to end, driving agents through its steps.
   - **Execution**: Carries out a single run of a workflow from start to finish.
   - **Concurrency and Budget**: Limits how many agents run at once and how much work or spend a run is allowed to use.
+  - **Agent Routes**: Loads the routes file and picks the backend and the model of each agent from its rules.
   - **Failure Handling**: Decides what happens to a run when a step or agent fails.
 - **Backends**: Connects the runtime to the actual coding agent tools that do the work.
   - **Claude CLI Backend**: Runs workflow agents through the Claude Code command line tool.

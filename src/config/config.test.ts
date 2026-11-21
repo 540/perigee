@@ -189,6 +189,7 @@ describe('configuration', () => {
       maxConcurrency: 16,
       maxAgents: 1000,
       agentTimeoutMinutes: 60,
+      routes: null,
     })
   })
 
@@ -231,6 +232,7 @@ describe('configuration', () => {
       maxConcurrency: 3,
       maxAgents: 5,
       agentTimeoutMinutes: 10,
+      routes: null,
     })
     const { argv } = child.calls()[0]
     assert.deepEqual(argv.slice(argv.indexOf('--disallowedTools') + 1, argv.indexOf('--model')), [...FORBIDDEN, 'Bash'])

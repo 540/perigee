@@ -33,6 +33,8 @@ const headMoved = (previous: RunMetadata) => {
   return sha === previous.gitSha ? [] : [`repo HEAD changed since the run started: ${previous.gitSha} -> ${sha}`]
 }
 
+export const runRepo = (stateDir: string, runId: string) => String(readMetadata(join(stateDir, 'runs', runId)).repo)
+
 export const headMovedWarning = (stateDir: string, runId: string) =>
   headMoved(readMetadata(join(stateDir, 'runs', runId)))
 
@@ -121,6 +123,7 @@ export const resumeRun = async (
     { type: 'run-resume', runId, scriptPath: workflow.filename, budget },
     {
       ...options,
+      warn,
       cwd: repo,
       args: previous.args ?? undefined,
       budget,

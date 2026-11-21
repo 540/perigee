@@ -50,6 +50,7 @@ const res = await agent(prompt, {
 - Devuelve **`null`** si el usuario salta el agente o si muere por un error de API tras los reintentos. Siempre hay que tenerlo en cuenta.
 - Los subagentes reciben los mismos `CLAUDE.md` que la sesión, salvo algunos tipos integrados como `Explore` y `Plan`. Pueden usar los MCP de la sesión vía ToolSearch.
 - `model` y `effort` (`low`, `medium`, `high`, `xhigh`, `max`): si se omiten, heredan los de la sesión.
+- Con perigeo, un fichero de rutas (`.perigeo/routes.json` o `~/.perigeo/routes.json`) puede mandar un `agent()` a otro backend o cambiarle el modelo según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
 
 ### `agentType`
 

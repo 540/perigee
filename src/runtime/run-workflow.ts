@@ -4,6 +4,8 @@ import { type Context, createContext, runInContext } from 'node:vm'
 import { type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
 import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
+import { type Routes, workflowRouter } from '../routes/routes.ts'
+import { type BackendRoute, routeAgent } from './route-agent.ts'
 import { Semaphore } from './semaphore.ts'
 
 const MAX_AGENTS_PER_RUN = 1000
@@ -33,10 +35,13 @@ export type RunOptions = {
   maxAgents?: number
   agentTimeoutMs?: number
   defaultModel?: string
+  backends?: Record<string, BackendRoute>
+  routes?: Routes
   runDirectory?: RunDirectory
   resume?: ResumeState
   budget?: number | null
   signal?: AbortSignal
+  warn?: (message: string) => void
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -115,19 +120,27 @@ export const runWorkflow = async (
     maxAgents = MAX_AGENTS_PER_RUN,
     agentTimeoutMs = DEFAULT_AGENT_TIMEOUT_MS,
     defaultModel,
+    backends = {},
+    routes,
     runDirectory,
     resume = { cache: new Map(), agentIdOffset: 0 },
     budget: total = null,
     signal = new AbortController().signal,
+    warn = () => {},
   }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
-  const backendSlots = new Semaphore(backend.maxConcurrency)
+  const backendSlots = new Map<Backend, Semaphore>()
+  const slotsOf = (target: Backend) => {
+    const slots = backendSlots.get(target) ?? new Semaphore(target.maxConcurrency)
+    backendSlots.set(target, slots)
+    return slots
+  }
   let fatalError: BackendError | undefined
   let usageLimitReached = false
   const cancellation = new AbortController()
   signal.addEventListener('abort', () => cancellation.abort(new BackendError('cancelled', 'the run was stopped')))
-  const runWithTimeout = async (request: AgentRequest) => {
+  const runWithTimeout = async (target: Backend, request: AgentRequest) => {
     if (usageLimitReached)
       throw new BackendError('usage-limit', 'not launched: the subscription usage limit was reached')
     cancellation.signal.throwIfAborted()
@@ -140,12 +153,14 @@ export const runWorkflow = async (
     const interrupted = new Promise<never>((_, reject) =>
       agentSignal.addEventListener('abort', () => reject(agentSignal.reason)),
     )
-    return Promise.race([backend.run({ ...request, signal: agentSignal }), interrupted]).finally(() =>
+    return Promise.race([target.run({ ...request, signal: agentSignal }), interrupted]).finally(() =>
       clearTimeout(timer),
     )
   }
-  const launch = (request: AgentRequest) => globalSlots.run(() => backendSlots.run(() => runWithTimeout(request)))
+  const launch = (target: Backend, request: AgentRequest) =>
+    slotsOf(target).run(() => globalSlots.run(() => runWithTimeout(target, request)))
   const record = (event: JournalEventInput) => runDirectory?.append(event)
+  const router = workflowRouter(routes, String(workflow.meta.name))
   const repetitions = new Map<string, number>()
   let agentCalls = 0
   let spent = 0
@@ -158,9 +173,10 @@ export const runWorkflow = async (
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     if (fatalError) throw fatalError
-    const model = options.model || defaultModel
+    const route = routeAgent(router.route(options), options.model, { backend, defaultModel }, backends)
+    const { model } = route
     const hash = createHash('sha256')
-      .update(JSON.stringify({ backend: backend.name, model: model ?? null, prompt, options }))
+      .update(JSON.stringify({ backend: route.backend.name, model: model ?? null, prompt, options }))
       .digest('hex')
     const repetition = (repetitions.get(hash) ?? 0) + 1
     repetitions.set(hash, repetition)
@@ -181,7 +197,7 @@ export const runWorkflow = async (
     const startedAt = performance.now()
     const durationMs = () => Math.round(performance.now() - startedAt)
     try {
-      const result = await launch({
+      const result = await launch(route.backend, {
         prompt,
         cwd,
         ...request,
@@ -202,7 +218,14 @@ export const runWorkflow = async (
       return result.output
     } catch (error) {
       if (!(error instanceof BackendError)) throw error
-      record({ type: 'agent-end', ...started, output: null, reason: error.reason, durationMs: durationMs() })
+      record({
+        type: 'agent-end',
+        ...started,
+        output: null,
+        reason: error.reason,
+        error: error.message,
+        durationMs: durationMs(),
+      })
       if (error.reason === 'usage-limit') usageLimitReached = true
       if (error.reason === 'spawn-failed') {
         fatalError = error
@@ -220,6 +243,10 @@ export const runWorkflow = async (
     lineOffset: -1,
   })
   const result = await script.finally(() => {
+    for (const rule of router.unmatched()) {
+      record({ type: 'unmatched-route', ...rule })
+      warn(`route ${rule.section}[${rule.index}] ${JSON.stringify(rule.match)} matched no agent`)
+    }
     if (fatalError) throw fatalError
   })
   if (usageLimitReached) throw new Error('the subscription usage limit was reached: resume the run once it resets')
