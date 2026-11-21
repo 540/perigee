@@ -25,7 +25,6 @@ export const BACKEND_NAMES = ['claude-cli', 'codex-cli', 'opencode-cli'] as cons
 export type BackendName = (typeof BACKEND_NAMES)[number]
 
 export type Config = {
-  defaultBackend: BackendName
   backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig; 'opencode-cli': OpencodeCliConfig }
   maxConcurrency: number
   maxAgents: number
@@ -44,7 +43,6 @@ export type ConfigFlags = {
 export const PERMISSION_MODES = ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan']
 
 const DEFAULTS: Config = {
-  defaultBackend: 'claude-cli',
   backends: {
     'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null },
     'codex-cli': { ...CODEX_CLI_DEFAULTS, model: null },
@@ -61,7 +59,6 @@ const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   properties: {
-    defaultBackend: { enum: BACKEND_NAMES },
     backends: {
       type: 'object',
       additionalProperties: false,
@@ -85,7 +82,6 @@ const SCHEMA = {
             binary: { type: 'string', minLength: 1 },
             concurrency: count,
             sandbox: { enum: ['read-only', 'workspace-write', 'danger-full-access'] },
-            models: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
             formatTimeoutSeconds: { type: 'number', exclusiveMinimum: 0 },
             model: { type: 'string', minLength: 1 },
           },
@@ -97,7 +93,6 @@ const SCHEMA = {
             binary: { type: 'string', minLength: 1 },
             concurrency: count,
             autoApprove: { type: 'boolean' },
-            models: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
             variants: { type: 'object', additionalProperties: { type: 'string', minLength: 1 } },
             model: { type: 'string', minLength: 1 },
           },
@@ -179,7 +174,7 @@ const backendsFor = (config: Config): Record<BackendName, BackendRoute> => {
 export const configuredRunOptions = (config: Config, routes: Routes | undefined) => {
   const backends = backendsFor(config)
   return {
-    ...backends[config.defaultBackend],
+    ...backends['claude-cli'],
     backends,
     routes,
     maxConcurrency: config.maxConcurrency,

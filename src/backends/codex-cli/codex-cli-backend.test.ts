@@ -115,7 +115,7 @@ describe('CodexCliBackend', () => {
       prompt: 'uno',
       cwd: makeTempDir(),
       schema: SCHEMA,
-      model: 'opus',
+      model: 'gpt-6.1-sol',
     })
 
     const tokens = {
@@ -129,8 +129,15 @@ describe('CodexCliBackend', () => {
       ...tokens,
       turns: null,
       toolCalls: { command_execution: 3, file_change: 1 },
-      models: { [CODEX_CLI_DEFAULTS.models.opus]: tokens },
+      models: { 'gpt-6.1-sol': tokens },
     })
+  })
+
+  test('passes a Claude model name such as haiku to -m as written, with no alias', async () => {
+    await backend([WORK]).run({ prompt: 'uno', cwd: makeTempDir(), model: 'haiku' })
+
+    const { argv } = fake.calls()[0]
+    assert.equal(argv[argv.indexOf('-m') + 1], 'haiku')
   })
 
   test('reports no model when the agent runs on the default model of codex', async () => {

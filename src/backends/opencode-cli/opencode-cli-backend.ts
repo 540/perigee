@@ -43,7 +43,6 @@ export type OpencodeCliSettings = {
   binary: string
   concurrency: number
   autoApprove: boolean
-  models: Record<string, string>
   variants: Record<string, string>
 }
 
@@ -51,11 +50,6 @@ export const OPENCODE_CLI_DEFAULTS: OpencodeCliSettings = {
   binary: 'opencode',
   concurrency: 6,
   autoApprove: false,
-  models: {
-    haiku: 'helmcode/deepseek-v4-flash',
-    sonnet: 'helmcode/qwen3.6',
-    opus: 'helmcode/glm5.3-flash',
-  },
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
 }
 
@@ -129,13 +123,9 @@ export const configContent = ({ agentType, cwd }: AgentRequest) => {
   })
 }
 
-const modelId = (request: AgentRequest, settings: OpencodeCliSettings) =>
-  request.model ? (settings.models[request.model] ?? request.model) : undefined
-
-const modelRef = (request: AgentRequest, settings: OpencodeCliSettings) => {
-  const model = modelId(request, settings)
+const modelRef = ({ model, effort }: AgentRequest, settings: OpencodeCliSettings) => {
   if (!model) return undefined
-  return request.effort ? `${model}#${settings.variants[request.effort] ?? request.effort}` : model
+  return effort ? `${model}#${settings.variants[effort] ?? effort}` : model
 }
 
 const runArgs = (request: AgentRequest, settings: OpencodeCliSettings, sessionId?: string) => {
@@ -234,18 +224,17 @@ export class OpencodeCliBackend implements Backend {
   }
 
   async run(request: AgentRequest): Promise<AgentResult> {
-    const model = modelId(request, this.#settings)
     const config = configContent(request)
     const work = await this.#turn(request, config, workPrompt(request))
     if (!request.schema) {
       if (work.message === undefined) throw new BackendError('error', 'opencode run ended with no answer')
-      return { output: work.message, usage: usageOf([work], model) }
+      return { output: work.message, usage: usageOf([work], request.model) }
     }
     const turns = [work]
     let turn = work
     for (let attempt = 1; ; attempt++) {
       const result = formatted(turn, request.schema)
-      if (result.ok) return { output: result.output, usage: usageOf(turns, model) }
+      if (result.ok) return { output: result.output, usage: usageOf(turns, request.model) }
       if (attempt === FORMAT_ATTEMPTS || !work.sessionId) {
         throw new BackendError(
           'schema-mismatch',

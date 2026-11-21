@@ -17,7 +17,6 @@ const CODEX_DEFAULTS = {
   binary: 'codex',
   concurrency: 6,
   sandbox: 'workspace-write',
-  models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
   formatTimeoutSeconds: 300,
   model: null,
 }
@@ -25,7 +24,6 @@ const OPENCODE_DEFAULTS = {
   binary: 'opencode',
   concurrency: 6,
   autoApprove: false,
-  models: { haiku: 'helmcode/deepseek-v4-flash', sonnet: 'helmcode/qwen3.6', opus: 'helmcode/glm5.3-flash' },
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
   model: null,
 }
@@ -173,7 +171,6 @@ describe('configuration', () => {
     const child = perigeo({})
 
     assert.deepEqual(child.effective(), {
-      defaultBackend: 'claude-cli',
       backends: {
         'claude-cli': {
           binary: 'claude',
@@ -196,7 +193,6 @@ describe('configuration', () => {
   test('records and applies every key of the file', () => {
     const child = perigeo({
       config: JSON.stringify({
-        defaultBackend: 'claude-cli',
         backends: {
           'claude-cli': {
             binary: FAKE_CLAUDE,
@@ -216,7 +212,6 @@ describe('configuration', () => {
 
     assert.equal(child.status, 0, child.stderr)
     assert.deepEqual(child.effective(), {
-      defaultBackend: 'claude-cli',
       backends: {
         'claude-cli': {
           binary: FAKE_CLAUDE,
@@ -367,17 +362,33 @@ describe('configuration', () => {
     assert.equal(resumed.launched(), false)
   })
 
-  test('runs every agent through opencode run when the default backend is opencode-cli', () => {
+  for (const [key, config] of [
+    ['/defaultBackend', { defaultBackend: 'codex-cli' }],
+    ['/backends/codex-cli/models', { backends: { 'codex-cli': { models: { haiku: 'gpt-6-luna' } } } }],
+    ['/backends/opencode-cli/models', { backends: { 'opencode-cli': { models: { haiku: 'helmcode/qwen3.6' } } } }],
+  ] as const) {
+    test(`rejects ${key} as an unknown key before launching any agent`, () => {
+      const child = perigeo({ config: JSON.stringify(config) })
+
+      assert.equal(child.status, 1)
+      assert.match(child.stderr, new RegExp(`invalid config .*unknown key ${key}`))
+      assert.equal(child.launched(), false)
+      assert.equal(child.created(), false)
+    })
+  }
+
+  test('a match-all rule of the routes file runs every agent through opencode run', () => {
     const home = makeTempDir()
     writeFileSync(
       join(home, 'config.json'),
-      JSON.stringify({
-        defaultBackend: 'opencode-cli',
-        backends: { 'opencode-cli': { binary: FAKE_OPENCODE, model: 'haiku' } },
-      }),
+      JSON.stringify({ backends: { 'opencode-cli': { binary: FAKE_OPENCODE } } }),
+    )
+    writeFileSync(
+      join(home, 'routes.json'),
+      JSON.stringify({ '*': [{ match: {}, backend: 'opencode-cli', model: 'helmcode/deepseek-v4-flash' }] }),
     )
     const cwd = makeTempDir()
-    writeFileSync(join(cwd, 'wf.mjs'), `${META}return await agent('hola')`)
+    writeFileSync(join(cwd, 'wf.mjs'), `${META}return await agent('hola', { model: 'haiku' })`)
     const fake = fakeOpencode([opencodeTurn('ses_1', 'adiós')])
 
     const child = spawnSync(

@@ -9,6 +9,8 @@ predictable: spec
 <!-- predictable:module-summary=This module implements the backend adapter that runs workflow agents through the Codex command line tool, translating Codex CLI events and usage data into the workflow runtime's backend interface. -->
 **Areas:** Codex CLI Backend
 
+`CodexCliBackend` gives the model of the request to `codex exec -m`, and gives no `-m` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model.
+
 `codex-cli-backend.ts` — Codex-cli-backend. REFUTED: “`CodexCliBackend.constructor` only works when `settings` is not null.” 3 requirements: 1 violated, 2 verified. 15 stated failures.
 
 ### Declarations
@@ -16,7 +18,7 @@ predictable: spec
 `CodexCliBackend` — Declares 6 operations:
 - `constructor`(`settings`) — requires `settings` is not null [violated]
 - `run`(`request`) — requires the `code` of `exit` is equal to 0 and the `errors` of `work` is missing or falsy and the `message` of `work` is not null [verified]; it is not the case that (it is not the case that (the `code` of `exit` is not equal to 0 or the `errors` of `work` is present and is not falsy or the `message` of `work` is null) and the `schema` of `request` is present and is not falsy and `threadId` is missing or falsy) [verified]; can fail with the error "#unclassified"; can be rejected with the error "#unclassified" — it delegates to `«#read»`, which enforces that precondition; can be rejected with the error "BackendError" — it delegates to `«#read»`, which enforces that precondition; can be rejected with the error "BackendError" — it delegates to `«#format»`, which enforces that precondition; can be rejected with the error "BackendError" — it delegates to `developerInstructions`, which enforces that precondition
-- `#format`(`request`, `threadId`, `schemaFile`, `work`, `model`) — no requirement inferred
+- `#format`(`request`, `threadId`, `schemaFile`, `work`) — no requirement inferred
 - `#read`(`exit`, `request`) — no requirement inferred
 - `#unclassified`(`exit`, `request`, `message`) — no requirement inferred
 - `#exec`(`args`, `prompt`, `request`, `timeoutMs`) — no requirement inferred

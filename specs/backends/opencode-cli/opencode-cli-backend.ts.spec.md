@@ -9,6 +9,8 @@ predictable: spec
 <!-- predictable:module-summary=Implements the Opencode CLI backend, running workflow agents through the Opencode command line tool and translating its events and errors, including dedicated handling for rate-limit conditions. -->
 **Areas:** Opencode CLI Backend
 
+`modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model.
+
 `opencode-cli-backend.ts` — Opencode-cli-backend. REFUTED: “`OpencodeCliBackend.constructor` only works when `settings` is not null.” 5 requirements: 1 violated, 4 verified. 15 stated failures.
 
 ### Declarations
@@ -28,14 +30,13 @@ A `[verified]` requirement is one the operation checks itself.
 
 A `[verified]` requirement is one the operation checks itself.
 
-`opencode-cli-backend` — Declares 17 functions:
+`opencode-cli-backend` — Declares 16 functions:
 - `retryAfterMs`(`headers`) — internal, no requirement inferred
 - `sleep`(`ms`, `signal`) — internal, no requirement inferred
 - `schemaInstruction`(`schema`) — no requirement inferred
 - `repairPrompt`(`problem`, `schema`) — no requirement inferred
 - `agentName`(`agentType`) — internal, no requirement inferred
 - `configContent`(`_pattern`) — can be rejected with the error "BackendError" when `the system equals the undefined`; can fail with the error `error`
-- `modelId`(`request`, `settings`) — internal, no requirement inferred
 - `modelRef`(`request`, `settings`) — internal, no requirement inferred
 - `runArgs`(`request`, `settings`, `sessionId`) — internal, no requirement inferred
 - `workPrompt`(`request`) — internal, no requirement inferred

@@ -39,7 +39,6 @@ export type CodexCliSettings = {
   binary: string
   concurrency: number
   sandbox: 'read-only' | 'workspace-write' | 'danger-full-access'
-  models: Record<string, string>
   formatTimeoutSeconds: number
 }
 
@@ -47,7 +46,6 @@ export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
   binary: 'codex',
   concurrency: 6,
   sandbox: 'workspace-write',
-  models: { haiku: 'gpt-6-luna', sonnet: 'gpt-6.1-terra', opus: 'gpt-6.1-sol' },
   formatTimeoutSeconds: 300,
 }
 
@@ -87,7 +85,7 @@ const sessionArgs = (request: AgentRequest, settings: CodexCliSettings) => [
   `sandbox_mode=${tomlString(settings.sandbox)}`,
   '-c',
   'approval_policy="never"',
-  ...(request.model ? ['-m', settings.models[request.model] ?? request.model] : []),
+  ...(request.model ? ['-m', request.model] : []),
   ...(request.effort ? ['-c', `model_reasoning_effort=${tomlString(request.effort)}`] : []),
   '-c',
   `developer_instructions=${tomlString(developerInstructions(request))}`,
@@ -202,7 +200,6 @@ export class CodexCliBackend implements Backend {
   }
 
   async run(request: AgentRequest): Promise<AgentResult> {
-    const model = request.model ? (this.#settings.models[request.model] ?? request.model) : undefined
     const exit = await this.#exec(workArgs(request, this.#settings), request.prompt, request)
     const work = this.#read(exit, request)
     if (exit.code !== 0 || work.errors || work.message === undefined) {
@@ -212,18 +209,18 @@ export class CodexCliBackend implements Backend {
         `codex exec failed with exit code ${exit.code}: ${work.errors || exit.stderr.trim()}`,
       )
     }
-    if (!request.schema) return { output: work.message, usage: usageOf([work], model) }
+    if (!request.schema) return { output: work.message, usage: usageOf([work], request.model) }
     const threadId = threadIdOf(work.events)
     if (!threadId) throw this.#unclassified(exit, request, 'codex exec reported no thread id to resume')
     const schemaFile = writeSchema(request.schema)
     try {
-      return await this.#format(request, threadId, schemaFile, work, model)
+      return await this.#format(request, threadId, schemaFile, work)
     } finally {
       rmSync(dirname(schemaFile), { recursive: true, force: true })
     }
   }
 
-  async #format(request: AgentRequest, threadId: string, schemaFile: string, work: Turn, model: string | undefined) {
+  async #format(request: AgentRequest, threadId: string, schemaFile: string, work: Turn) {
     const schema = request.schema as object
     const args = formatArgs(request, this.#settings, threadId, schemaFile)
     const turns = [work]
@@ -239,7 +236,7 @@ export class CodexCliBackend implements Backend {
       const turn = this.#read(exit, request)
       turns.push(turn)
       const result = formatted(exit, turn, schema)
-      if (result.ok) return { output: result.output, usage: usageOf(turns, model) }
+      if (result.ok) return { output: result.output, usage: usageOf(turns, request.model) }
       problem = result.problem
       prompt = repairPrompt(problem)
     }

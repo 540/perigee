@@ -103,7 +103,7 @@ describe('OpencodeCliBackend', () => {
     const result = await backend([opencodeTurn(SESSION, 'hecho', tokens, 0.25)]).run({
       prompt: 'uno',
       cwd: makeTempDir(),
-      model: 'opus',
+      model: 'helmcode/glm5.3-flash',
     })
 
     const total = { inputTokens: 100, outputTokens: 25, cacheReadTokens: 4000, cacheWriteTokens: 300, costUsd: 0.25 }
@@ -115,11 +115,11 @@ describe('OpencodeCliBackend', () => {
     })
   })
 
-  test('maps the model tier to the configured provider model and joins the effort as its variant', async () => {
+  test('passes the model as written and joins the effort as its variant', async () => {
     const result = await backend([recordedTurn('text')]).run({
       prompt: 'uno',
       cwd: makeTempDir(),
-      model: 'opus',
+      model: 'helmcode/glm5.3-flash',
       effort: 'medium',
     })
 
@@ -135,7 +135,12 @@ describe('OpencodeCliBackend', () => {
     ['turbo', 'turbo'],
   ]) {
     test(`maps the effort ${effort} to the variant ${variant}`, async () => {
-      await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), model: 'haiku', effort })
+      await backend([recordedTurn('text')]).run({
+        prompt: 'uno',
+        cwd: makeTempDir(),
+        model: 'helmcode/deepseek-v4-flash',
+        effort,
+      })
 
       assert.equal(argAfter(fake.calls()[0].argv, '--model'), `helmcode/deepseek-v4-flash#${variant}`)
     })
@@ -161,10 +166,10 @@ describe('OpencodeCliBackend', () => {
     ])
   })
 
-  test('passes a model that is not a tier as is', async () => {
-    await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), model: 'helmcode/gemma4' })
+  test('passes a Claude model name such as haiku as written, with no alias', async () => {
+    await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), model: 'haiku' })
 
-    assert.equal(argAfter(fake.calls()[0].argv, '--model'), 'helmcode/gemma4')
+    assert.equal(argAfter(fake.calls()[0].argv, '--model'), 'haiku')
   })
 
   test('approves every permission only when autoApprove is set', async () => {

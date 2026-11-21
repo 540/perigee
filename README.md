@@ -39,7 +39,7 @@ Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--m
 
 ### Rutas de agentes
 
-Por defecto todos los agentes de una ejecución van al backend `defaultBackend` de `config.json`. Un fichero de rutas JSON manda agentes concretos a otro backend o a otro modelo:
+Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un fichero de rutas JSON, que solo lee perigeo, es el único sitio que elige el backend y el modelo de un agente:
 
 ```json
 {
@@ -57,13 +57,19 @@ Por defecto todos los agentes de una ejecución van al backend `defaultBackend` 
 - `match` acepta `label`, `phase`, `model` y `agentType`, y todos los que aparecen tienen que coincidir. `match: {}` coincide con todos los agentes.
 - Un valor admite el comodín `*` y ninguna otra sintaxis. Un agente sin valor para un selector no coincide con él.
 - `model` es la opción `model` tal como la escribe la llamada a `agent()`. `phase` es la fase que el journal registra para el agente.
-- Una regla da `backend` (`claude-cli`, `codex-cli` u `opencode-cli`), `model` o los dos. Sin `backend`, el agente va al backend por defecto.
-- El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va. Ese backend lo traduce como siempre (por ejemplo con el mapa `models` de `codex-cli`).
+- Una regla da `backend` (`claude-cli`, `codex-cli` u `opencode-cli`), `model` o los dos. Sin `backend`, el agente va a `claude-cli`.
+- El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va en `config.json`.
+- perigeo no traduce nombres de modelo: el backend recibe el modelo tal cual. Si una regla manda a `codex-cli` o a `opencode-cli` una llamada con `model: 'haiku'` y no da `model`, el backend recibe `haiku` y falla con su error normal de modelo desconocido, y `agent()` devuelve `null`. Para traducir un modelo de Claude, la regla da el `model` del otro backend.
 - Un agente sin regla corre como sin fichero.
 - Una regla `"exec": true` no arranca ningún modelo: perigeo ejecuta con `sh -c` el primer bloque de código del prompt con lenguaje `sh` o `bash`, en el directorio de la ejecución y con el entorno de perigeo. En Claude Code, un agente con `Bash` lee el mismo prompt y ejecuta el mismo bloque, así que el script no cambia. Una regla `exec` no admite `backend` ni `model`.
 - Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. El timeout de agente y `perigeo stop` matan el bloque y los procesos que arranca.
 - Un agente `exec` no gasta tokens ni `--budget`, ocupa un hueco de `maxConcurrency` y cuenta para el límite de agentes, pero no ocupa hueco de ningún backend. El journal y `watch` lo muestran con el backend `exec`.
 - Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo, o añadir o quitar una regla `exec`, invalida la caché de `resume` para ese agente.
+
+Dos reglas habituales:
+
+- Toda la ejecución en Codex: `{ "*": [ { "match": {}, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
+- Un alias de modelo, que manda a Codex cada llamada con `model: 'haiku'`: `{ "*": [ { "match": { "model": "haiku" }, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
 
 perigeo usa el primer fichero que existe, sin mezclar:
 
@@ -77,7 +83,7 @@ Al terminar, el journal registra un evento `unmatched-route` por cada regla de `
 
 Con apogee, solo un `.perigeo/routes.json` incluido en el repositorio llega al worktree del job. El fichero de `PERIGEO_HOME` aplica a todos los jobs de ese host cuyo repositorio no tiene uno.
 
-Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración por defecto (backend `claude-cli`, concurrencia, modo de permisos, modelo…).
+Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración de cada backend (binario, concurrencia, modo de permisos, modelo por defecto…). `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
 
 ## Desarrollo
 
