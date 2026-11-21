@@ -9,6 +9,8 @@ predictable: spec
 <!-- predictable:module-summary=Documents route-agent.ts, which selects the backend and model to use for a given agent based on configured routing rules, raising a routing error when no matching backend rule is found. -->
 **Areas:** Agent Routes
 
+A rule with `exec` gives a new `ExecBackend` (`src/exec/exec-backend.ts`) named `exec rule <match as JSON>` and no model; `callModel`, `defaultRoute` and `backends` have no effect on it.
+
 `route-agent.ts` — Route-agent. Can fail: “`routeAgent` can fail with the error "routes: backend".” 1 requirement: 1 verified. 2 stated failures.
 
 ### Declarations

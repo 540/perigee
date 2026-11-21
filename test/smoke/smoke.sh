@@ -27,3 +27,9 @@ routed="$(node dist/cli/main.js run test/smoke/routed.mjs --cwd "$agent_repo" --
 routed_journal="$PERIGEO_HOME/runs/$(ls "$PERIGEO_HOME/runs" | grep '^smoke-routed-')/journal.jsonl"
 grep '"agent-end"' "$routed_journal" | grep -q '"models":{"gpt-6-luna"' || { echo "smoke: el agente enrutado no corrió con codex-cli y gpt-6-luna: $(grep '"agent-end"' "$routed_journal")" >&2; exit 1; }
 echo "routes.json: $routed con codex-cli y gpt-6-luna"
+printf '%s\n' '{"smoke-exec":[{"match":{"label":"test:*"},"exec":true}]}' > "$agent_repo/.perigeo/routes.json"
+executed="$(node dist/cli/main.js run test/smoke/exec.mjs --cwd "$agent_repo" --foreground)"
+[ "$executed" = '{"word":"pong"}' ] || { echo "smoke: agent() con regla exec devolvió '$executed' en vez de {\"word\":\"pong\"}" >&2; exit 1; }
+exec_journal="$PERIGEO_HOME/runs/$(ls "$PERIGEO_HOME/runs" | grep '^smoke-exec-')/journal.jsonl"
+grep '"agent-end"' "$exec_journal" | grep '"backend":"exec"' | grep -q '"outputTokens":0' || { echo "smoke: el agente exec no corrió con el backend exec y 0 tokens: $(grep '"agent-end"' "$exec_journal")" >&2; exit 1; }
+echo "exec: $executed con el backend exec y 0 tokens"

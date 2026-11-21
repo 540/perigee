@@ -88,18 +88,28 @@ describe('validation of the routes file', () => {
     )
   })
 
-  test('an exec key is an unknown key of the rule', () => {
-    assert.throws(
-      invalid({
-        implement: [
-          { match: {}, model: 'm' },
-          { match: { label: 'test:*' }, exec: true },
-        ],
-      }),
-      {
-        message: /: \/implement\/1 must give backend, model or both; unknown key \/implement\/1\/exec$/,
-      },
-    )
+  test('a rule with exec true and no backend nor model is valid', () => {
+    const { cwd, home, repoFile } = places()
+    writeRoutes(repoFile, { implement: [{ match: { label: 'test:*' }, exec: true }] })
+
+    assert.deepEqual(loadRoutes({ cwd, home }, BACKENDS)?.sections, {
+      implement: [{ match: { label: 'test:*' }, exec: true }],
+    })
+  })
+
+  test('exec accepts only true', () => {
+    assert.throws(invalid({ implement: [{ match: {}, exec: false }] }), {
+      message: /: \/implement\/0\/exec must be true$/,
+    })
+  })
+
+  test('a rule with exec must not give backend or model', () => {
+    assert.throws(invalid({ implement: [{ match: {}, exec: true, backend: 'codex-cli' }] }), {
+      message: /: \/implement\/0 must not give backend or model with exec$/,
+    })
+    assert.throws(invalid({ implement: [{ match: {}, exec: true, model: 'haiku' }] }), {
+      message: /: \/implement\/0 must not give backend or model with exec$/,
+    })
   })
 
   test('an unknown selector is an unknown key of the match', () => {
@@ -114,15 +124,15 @@ describe('validation of the routes file', () => {
     })
   })
 
-  test('a rule with no backend and no model is an error', () => {
+  test('a rule with no backend, no model and no exec is an error', () => {
     assert.throws(invalid({ '*': [{ match: { label: 'x' } }] }), {
-      message: /: \/\*\/0 must give backend, model or both$/,
+      message: /: \/\*\/0 must give backend, model or exec$/,
     })
   })
 
   test('an empty rule is an error', () => {
     assert.throws(invalid({ '*': [{}] }), {
-      message: /: \/\*\/0 must give backend, model or both; \/\*\/0 must have required property 'match'$/,
+      message: /: \/\*\/0 must give backend, model or exec; \/\*\/0 must have required property 'match'$/,
     })
   })
 

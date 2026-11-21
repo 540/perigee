@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
-import { Ajv } from 'ajv'
 import { agentsWithStructuredOutput } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -14,6 +13,7 @@ import {
   NO_TOKENS,
   type TokenUsage,
 } from '../backend.ts'
+import { schemaProblem } from '../structured-output.ts'
 
 type ModelUsage = {
   inputTokens: number
@@ -32,8 +32,6 @@ type ResultEvent = {
   num_turns: number
   modelUsage: Record<string, ModelUsage>
 }
-
-const ajv = new Ajv({ strict: false, validateFormats: false })
 
 export type ClaudeCliSettings = {
   binary: string
@@ -204,8 +202,9 @@ export class ClaudeCliBackend implements Backend {
           reject(unclassified(code))
           return
         }
-        if (request.schema && !ajv.validate(request.schema, result.structured_output)) {
-          reject(new BackendError('schema-mismatch', `claude -p output does not match the schema: ${ajv.errorsText()}`))
+        const problem = request.schema && schemaProblem(request.schema, result.structured_output)
+        if (problem) {
+          reject(new BackendError('schema-mismatch', `claude -p output does not match the schema: ${problem}`))
           return
         }
         resolve({

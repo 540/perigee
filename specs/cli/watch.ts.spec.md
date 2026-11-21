@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=The Watch module implements the CLI's live progress-following feature, letting a user attach to a run and stream its journal output to the terminal as it executes. -->
 **Areas:** Run Watching
 
-Both views show each `unmatched-route` event as `<section>[<index>] <match as JSON>`: `renderLine` as its detail, `renderTree` as a line `unmatched route …`.
+Both views name an agent by its `label`, else its `agentId`, followed by the `backend` of its journal event when the event records one (`exec` for an agent that an exec rule ran). Both views show each `unmatched-route` event as `<section>[<index>] <match as JSON>`: `renderLine` as its detail, `renderTree` as a line `unmatched route …`.
 
 `watch.ts` — Watch. REFUTED: “`watchRun` throws `Error` unless `existsSync`(the value of `join`(`runDir`, "journal.jsonl")) returns true.” 1 requirement: 1 violated. 1 stated failure.
 

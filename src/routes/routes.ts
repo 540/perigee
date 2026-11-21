@@ -4,7 +4,7 @@ import { Ajv, type ErrorObject } from 'ajv'
 
 export type AgentSelectors = { label?: string; phase?: string; model?: string; agentType?: string }
 
-export type RouteRule = { match: AgentSelectors; backend?: string; model?: string }
+export type RouteRule = { match: AgentSelectors; backend?: string; model?: string; exec?: true }
 
 export type Routes = { path: string; sections: Record<string, RouteRule[]> }
 
@@ -22,7 +22,8 @@ const schemaFor = (backends: readonly string[]) => ({
       type: 'object',
       additionalProperties: false,
       required: ['match'],
-      anyOf: [{ required: ['backend'] }, { required: ['model'] }],
+      anyOf: [{ required: ['backend'] }, { required: ['model'] }, { required: ['exec'] }],
+      not: { required: ['exec'], anyOf: [{ required: ['backend'] }, { required: ['model'] }] },
       properties: {
         match: {
           type: 'object',
@@ -31,6 +32,7 @@ const schemaFor = (backends: readonly string[]) => ({
         },
         backend: { enum: backends },
         model: { type: 'string', minLength: 1 },
+        exec: { const: true },
       },
     },
   },
@@ -40,7 +42,9 @@ const describeError = (error: ErrorObject) => {
   if (error.keyword === 'additionalProperties')
     return `unknown key ${error.instancePath}/${error.params.additionalProperty}`
   if (error.keyword === 'enum') return `${error.instancePath} must be one of ${error.params.allowedValues.join(', ')}`
-  if (error.keyword === 'anyOf') return `${error.instancePath} must give backend, model or both`
+  if (error.keyword === 'anyOf') return `${error.instancePath} must give backend, model or exec`
+  if (error.keyword === 'not') return `${error.instancePath} must not give backend or model with exec`
+  if (error.keyword === 'const') return `${error.instancePath} must be true`
   return `${error.instancePath || '/'} ${error.message}`
 }
 

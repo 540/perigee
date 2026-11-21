@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { Ajv } from 'ajv'
 import { agentInstructions } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -13,6 +12,7 @@ import {
   countToolCalls,
   NO_TOKENS,
 } from '../backend.ts'
+import { schemaProblem } from '../structured-output.ts'
 
 type StepTokens = { input: number; output: number; reasoning: number; cache: { read: number; write: number } }
 
@@ -38,8 +38,6 @@ type OpencodeEvent = {
 type Exit = { stdout: string; stderr: string; code: number | null }
 
 type Turn = { sessionId: string | undefined; message: string | undefined; events: OpencodeEvent[] }
-
-const ajv = new Ajv({ strict: false, validateFormats: false })
 
 export type OpencodeCliSettings = {
   binary: string
@@ -220,7 +218,8 @@ const formatted = (turn: Turn, schema: object) => {
   if (turn.message === undefined) return { ok: false as const, problem: 'there was no final answer' }
   const parsed = extractJson(turn.message)
   if (!parsed.ok) return { ok: false as const, problem: 'the answer is not JSON' }
-  if (!ajv.validate(schema, parsed.value)) return { ok: false as const, problem: ajv.errorsText() }
+  const problem = schemaProblem(schema, parsed.value)
+  if (problem !== undefined) return { ok: false as const, problem }
   return { ok: true as const, output: parsed.value }
 }
 

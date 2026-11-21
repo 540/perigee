@@ -239,6 +239,46 @@ describe('perigeo watch', () => {
     assert.equal(child.status, 0)
   })
 
+  test('shows the backend that an agent ran on when the journal records it, exec included', async () => {
+    const events = [
+      { type: 'run-start', runId: 'wf-1' },
+      { type: 'agent-start', agentId: 'agent-1', label: 'test:unit', backend: 'exec' },
+      {
+        type: 'agent-end',
+        agentId: 'agent-1',
+        label: 'test:unit',
+        backend: 'exec',
+        output: '3 passed',
+        inputTokens: 0,
+        outputTokens: 0,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        costUsd: 0,
+        durationMs: 200,
+      },
+      { type: 'agent-start', agentId: 'agent-2', backend: 'codex-cli' },
+      { type: 'agent-end', agentId: 'agent-2', backend: 'codex-cli', output: null, reason: 'error', durationMs: 300 },
+      { type: 'run-end', status: 'completed', result: 'ok' },
+    ]
+    const runDir = prepareRun(makeTempDir(), { runId: 'wf-1', pid: deadPid(), events })
+    const lines: string[] = []
+    const writes: string[] = []
+
+    await watchRun(runDir, { tty: false, write: (text) => lines.push(text) })
+    await watchRun(runDir, { tty: true, write: (text) => writes.push(text) })
+
+    assert.deepEqual(lines.join('').split('\n').slice(1, 5), [
+      'agent-start test:unit  exec',
+      'agent-end test:unit  exec  ok  0.2s  0/0 tokens  cache 0/0  $0.0000',
+      'agent-start agent-2  codex-cli',
+      'agent-end agent-2  codex-cli  null (error)  0.3s',
+    ])
+    assert.deepEqual(writes[0].split('\n').slice(1, 3), [
+      '  ✓ test:unit  exec  ok  0.2s  0/0 tokens  cache 0/0  $0.0000',
+      '  ✗ agent-2  codex-cli  null (error)  0.3s',
+    ])
+  })
+
   test('exits 1 when the run failed', () => {
     const stateDir = makeTempDir()
     const events = [

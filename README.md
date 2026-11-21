@@ -46,7 +46,8 @@ Por defecto todos los agentes de una ejecución van al backend `defaultBackend` 
   "*": [{ "match": { "model": "haiku" }, "backend": "codex-cli", "model": "gpt-6-luna" }],
   "implement": [
     { "match": { "label": "review:*" }, "backend": "codex-cli" },
-    { "match": { "phase": "Plan", "agentType": "acme:planner" }, "model": "opus" }
+    { "match": { "phase": "Plan", "agentType": "acme:planner" }, "model": "opus" },
+    { "match": { "label": "test:*" }, "exec": true }
   ]
 }
 ```
@@ -59,7 +60,10 @@ Por defecto todos los agentes de una ejecución van al backend `defaultBackend` 
 - Una regla da `backend` (`claude-cli`, `codex-cli` u `opencode-cli`), `model` o los dos. Sin `backend`, el agente va al backend por defecto.
 - El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va. Ese backend lo traduce como siempre (por ejemplo con el mapa `models` de `codex-cli`).
 - Un agente sin regla corre como sin fichero.
-- Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo invalida la caché de `resume` para ese agente.
+- Una regla `"exec": true` no arranca ningún modelo: perigeo ejecuta con `sh -c` el primer bloque de código del prompt con lenguaje `sh` o `bash`, en el directorio de la ejecución y con el entorno de perigeo. En Claude Code, un agente con `Bash` lee el mismo prompt y ejecuta el mismo bloque, así que el script no cambia. Una regla `exec` no admite `backend` ni `model`.
+- Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. El timeout de agente y `perigeo stop` matan el bloque y los procesos que arranca.
+- Un agente `exec` no gasta tokens ni `--budget`, ocupa un hueco de `maxConcurrency` y cuenta para el límite de agentes, pero no ocupa hueco de ningún backend. El journal y `watch` lo muestran con el backend `exec`.
+- Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo, o añadir o quitar una regla `exec`, invalida la caché de `resume` para ese agente.
 
 perigeo usa el primer fichero que existe, sin mezclar:
 
@@ -67,7 +71,7 @@ perigeo usa el primer fichero que existe, sin mezclar:
 2. `.perigeo/routes.json` en el directorio de la ejecución (`--cwd`).
 3. `routes.json` en `PERIGEO_HOME` (`~/.perigeo/routes.json`).
 
-Sin fichero, perigeo no cambia nada y no avisa. perigeo valida el fichero al empezar: un JSON inválido, una clave desconocida, un backend desconocido o una regla sin `backend` ni `model` paran la ejecución antes del primer agente, con el fichero y la ruta del fallo en el mensaje. Las reglas `exec` aún no existen y el fichero las rechaza.
+Sin fichero, perigeo no cambia nada y no avisa. perigeo valida el fichero al empezar: un JSON inválido, una clave desconocida, un backend desconocido, una regla sin `backend`, `model` ni `exec`, o una regla `exec` con `backend` o `model` paran la ejecución antes del primer agente, con el fichero y la ruta del fallo en el mensaje.
 
 Al terminar, el journal registra un evento `unmatched-route` por cada regla de `*` o del workflow que no coincidió con ningún agente, y `watch` lo muestra. `resume` vuelve a buscar el fichero con el mismo orden desde el directorio de la ejecución, y `run.json` guarda la ruta del fichero usado en `effectiveConfig.routes`.
 

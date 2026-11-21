@@ -2,7 +2,6 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { Ajv } from 'ajv'
 import { agentInstructions } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -13,6 +12,7 @@ import {
   countToolCalls,
   type TokenUsage,
 } from '../backend.ts'
+import { schemaProblem } from '../structured-output.ts'
 import { strictSchema, withoutAddedNulls } from './strict-schema.ts'
 
 type CodexEvent = {
@@ -34,8 +34,6 @@ type CodexUsage = {
 type Exit = { stdout: string; stderr: string; code: number | null; timedOut: boolean }
 
 type Turn = { events: CodexEvent[]; errors: string; message: string | undefined }
-
-const ajv = new Ajv({ strict: false, validateFormats: false })
 
 export type CodexCliSettings = {
   binary: string
@@ -188,7 +186,8 @@ const formatted = (exit: Exit, turn: Turn, schema: object) => {
   const parsed = parseOutput(turn.message)
   if (!parsed.ok) return { ok: false as const, problem: 'the answer is not JSON' }
   const output = withoutAddedNulls(schema, parsed.value)
-  if (!ajv.validate(schema, output)) return { ok: false as const, problem: ajv.errorsText() }
+  const problem = schemaProblem(schema, output)
+  if (problem !== undefined) return { ok: false as const, problem }
   return { ok: true as const, output }
 }
 

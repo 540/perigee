@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { type Context, createContext, runInContext } from 'node:vm'
 import { type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
+import { ExecBackend } from '../exec/exec-backend.ts'
 import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
 import { type Routes, workflowRouter } from '../routes/routes.ts'
@@ -157,8 +158,10 @@ export const runWorkflow = async (
       clearTimeout(timer),
     )
   }
-  const launch = (target: Backend, request: AgentRequest) =>
-    slotsOf(target).run(() => globalSlots.run(() => runWithTimeout(target, request)))
+  const launch = (target: Backend, request: AgentRequest) => {
+    const run = () => globalSlots.run(() => runWithTimeout(target, request))
+    return Number.isFinite(target.maxConcurrency) ? slotsOf(target).run(run) : run()
+  }
   const record = (event: JournalEventInput) => runDirectory?.append(event)
   const router = workflowRouter(routes, String(workflow.meta.name))
   const repetitions = new Map<string, number>()
@@ -182,12 +185,12 @@ export const runWorkflow = async (
     repetitions.set(hash, repetition)
     const cacheKey = `${hash}:${repetition}`
     const cached = resume.cache.has(cacheKey)
-    if (!cached && budget.remaining() === 0)
+    if (!cached && !(route.backend instanceof ExecBackend) && budget.remaining() === 0)
       throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
     agentCalls++
     if (agentCalls > maxAgents) throw new Error(`a run can launch at most ${maxAgents} agents`)
     const agentId = `agent-${resume.agentIdOffset + agentCalls}`
-    const started = { agentId, label: options.label, phase: agentPhase, cacheKey }
+    const started = { agentId, label: options.label, phase: agentPhase, backend: route.backend.name, cacheKey }
     record({ type: 'agent-start', ...started })
     if (cached) {
       const output = resume.cache.get(cacheKey)

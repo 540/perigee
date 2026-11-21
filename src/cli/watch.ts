@@ -10,7 +10,8 @@ const POLL_MS = 100
 
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 
-const agentName = (event: JournalEvent) => String(event.label ?? event.agentId)
+const agentName = (event: JournalEvent) =>
+  [event.label ?? event.agentId, event.backend].filter((part) => part !== undefined).join('  ')
 
 const usage = (event: JournalEvent) =>
   [

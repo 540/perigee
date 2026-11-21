@@ -16,6 +16,7 @@ predictable: areas
   - **Claude CLI Backend**: Runs workflow agents through the Claude Code command line tool.
   - **Codex CLI Backend**: Runs workflow agents through the Codex command line tool.
   - **Opencode CLI Backend**: Runs workflow agents through the Opencode command line tool, including handling rate limits.
+  - **Exec Backend**: Runs the sh block of a prompt directly, with no model, for an agent that an exec rule of the routes file matches.
   - **Agent Definitions**: Describes what an agent is and what it is allowed to do within a workflow run.
 - **Journal**: Records what happened during a run so it can be inspected or picked up again later.
   - **Run Directory**: Stores each run's files, logs, and state on disk in its own folder.
