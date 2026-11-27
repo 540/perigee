@@ -328,8 +328,8 @@ describe('ClaudeCliBackend', () => {
     assert.equal(usage.turns, 3)
   })
 
-  const commandsOf = async (fixture: string) => {
-    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture(fixture) })
+  const commandsIn = async (fixturePath: string) => {
+    useFake({ FAKE_CLAUDE_FIXTURE: fixturePath })
     const commands: string[] = []
     await new ClaudeCliBackend().run({
       prompt: 'hola',
@@ -338,6 +338,8 @@ describe('ClaudeCliBackend', () => {
     })
     return commands
   }
+
+  const commandsOf = (fixture: string) => commandsIn(claudeFixture(fixture))
 
   test('reports the start and the end of a command that the agent runs in the foreground', async () => {
     assert.deepEqual(await commandsOf('foreground-command.jsonl'), ['start bwvkbvutc', 'end bwvkbvutc'])
@@ -349,6 +351,48 @@ describe('ClaudeCliBackend', () => {
 
   test('reports no command that runs in the background', async () => {
     assert.deepEqual(await commandsOf('background-commands.jsonl'), [])
+  })
+
+  test('appends the whole stdout of claude to the transcript of the request', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('foreground-command.jsonl') })
+    const transcriptPath = join(makeTempDir(), 'agent-1.jsonl')
+
+    await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), transcriptPath })
+
+    assert.equal(readFileSync(transcriptPath, 'utf8'), readFileSync(claudeFixture('foreground-command.jsonl'), 'utf8'))
+  })
+
+  // The recorded foreground command, with its task_notification replaced by a task_updated with the given patch.
+  const commandsClosedBy = async (patch: Record<string, unknown>) => {
+    const lines = readFileSync(claudeFixture('foreground-command.jsonl'), 'utf8').split('\n')
+    const fixture = join(makeTempDir(), 'closed-by-update.jsonl')
+    writeFileSync(
+      fixture,
+      lines
+        .map((line) =>
+          line.includes('"subtype":"task_notification"')
+            ? JSON.stringify({ type: 'system', subtype: 'task_updated', task_id: 'bwvkbvutc', patch })
+            : line,
+        )
+        .join('\n'),
+    )
+    return commandsIn(fixture)
+  }
+
+  test('reports the end of a foreground command when a task_updated moves it to the background, and its start again once the turn has ended', async () => {
+    assert.deepEqual(await commandsClosedBy({ is_backgrounded: true }), [
+      'start bwvkbvutc',
+      'end bwvkbvutc',
+      'start bwvkbvutc',
+    ])
+  })
+
+  test('reports the end of a foreground command when a task_updated gives it a status other than running', async () => {
+    assert.deepEqual(await commandsClosedBy({ status: 'killed' }), ['start bwvkbvutc', 'end bwvkbvutc'])
+  })
+
+  test('does not end a foreground command on a task_updated that keeps it running', async () => {
+    assert.deepEqual(await commandsClosedBy({ status: 'running' }), ['start bwvkbvutc'])
   })
 
   test('reports a command in the background that the agent waits for once its turn has ended', async () => {
