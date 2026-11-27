@@ -322,6 +322,19 @@ describe('ClaudeCliBackend', () => {
     assert.deepEqual(await commandsOf('background-commands.jsonl'), [])
   })
 
+  test('reports a command in the background that the agent waits for once its turn has ended', async () => {
+    assert.deepEqual(await commandsOf('background-wait.jsonl'), ['start b7q2ocazl', 'end b7q2ocazl'])
+  })
+
+  test('reports no command in the background while a subagent of the agent is open', async () => {
+    assert.deepEqual(await commandsOf('background-command-and-agent.jsonl'), [
+      'start bacgpidci',
+      'end bacgpidci',
+      'start b0vhrldwo',
+      'end b0vhrldwo',
+    ])
+  })
+
   test('fails with spawn-failed when the claude binary is not in the PATH', async () => {
     process.env = { ...originalEnv, PATH: makeTempDir() }
 

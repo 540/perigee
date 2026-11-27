@@ -113,40 +113,65 @@ type TaskEvent = {
   patch?: { status?: unknown; is_backgrounded?: unknown }
 }
 
-const taskEventOf = (line: string): (TaskEvent & { task_id: string }) | undefined => {
-  if (!line.includes('"task_')) return undefined
+type StreamLine = TaskEvent & { type: string }
+
+const streamLineOf = (line: string): StreamLine | undefined => {
   try {
     const event: TaskEvent | null = JSON.parse(line)
-    return event?.type === 'system' && typeof event.task_id === 'string'
-      ? { ...event, task_id: event.task_id }
-      : undefined
+    return typeof event?.type === 'string' ? { ...event, type: event.type } : undefined
   } catch {
     return undefined
   }
 }
 
-const startsForegroundCommand = (event: TaskEvent) =>
-  event.subtype === 'task_started' && event.task_type === 'local_bash' && event.is_backgrounded === false
+type TaskKind = 'command' | 'background-command' | 'delegation'
+
+const startedTaskKind = (event: TaskEvent): TaskKind | undefined => {
+  if (event.task_type === 'local_bash') return event.is_backgrounded === false ? 'command' : 'background-command'
+  return event.task_type === 'local_agent' || event.task_type === 'local_workflow' ? 'delegation' : undefined
+}
 
 const endsTask = (event: TaskEvent) =>
   event.subtype === 'task_notification' ||
-  (event.subtype === 'task_updated' &&
-    ((typeof event.patch?.status === 'string' && event.patch.status !== 'running') ||
-      event.patch?.is_backgrounded === true))
+  (event.subtype === 'task_updated' && typeof event.patch?.status === 'string' && event.patch.status !== 'running')
 
-// claude writes nothing while a command runs in the foreground: task_started of a local_bash that is not
-// backgrounded opens it, and its task_notification, or a task_updated that ends or backgrounds it, closes it.
-// Delegations (local_agent, local_workflow) are not commands.
+// claude writes nothing while it waits for a command. It waits for a command in the foreground: task_started of a
+// local_bash that is not backgrounded, until its task_notification or a task_updated that ends it. It also waits for
+// a command in the background once its turn has ended (a result with no assistant nor user line after it) while no
+// delegation (local_agent, local_workflow) is open: claude -p waits for its background tasks before it exits. An open
+// delegation never counts as waiting, so a hung subagent still shows as silence.
 const followCommands = (onCommand: NonNullable<AgentRequest['onCommand']>) => {
-  const open = new Set<string>()
+  const tasks = new Map<string, TaskKind>()
+  const waited = new Set<string>()
+  let turnEnded = false
+  const follow = (event: StreamLine) => {
+    if (event.type === 'result') turnEnded = true
+    else if (event.type === 'assistant' || event.type === 'user') turnEnded = false
+    else if (event.type !== 'system' || typeof event.task_id !== 'string') return
+    else if (event.subtype === 'task_started') {
+      const kind = startedTaskKind(event)
+      if (kind) tasks.set(event.task_id, kind)
+    } else if (endsTask(event)) tasks.delete(event.task_id)
+    else if (event.patch?.is_backgrounded === true && tasks.get(event.task_id) === 'command')
+      tasks.set(event.task_id, 'background-command')
+  }
+  const waitsFor = (kind: TaskKind, delegating: boolean) =>
+    kind === 'command' || (kind === 'background-command' && turnEnded && !delegating)
   return (line: string) => {
-    const event = taskEventOf(line)
+    const event = streamLineOf(line)
     if (event === undefined) return
-    if (startsForegroundCommand(event)) {
-      open.add(event.task_id)
-      onCommand('start', event.task_id)
-    } else if (endsTask(event) && open.delete(event.task_id)) {
-      onCommand('end', event.task_id)
+    follow(event)
+    const delegating = [...tasks.values()].includes('delegation')
+    for (const commandId of waited) {
+      const kind = tasks.get(commandId)
+      if (kind && waitsFor(kind, delegating)) continue
+      waited.delete(commandId)
+      onCommand('end', commandId)
+    }
+    for (const [commandId, kind] of tasks) {
+      if (waited.has(commandId) || !waitsFor(kind, delegating)) continue
+      waited.add(commandId)
+      onCommand('start', commandId)
     }
   }
 }
