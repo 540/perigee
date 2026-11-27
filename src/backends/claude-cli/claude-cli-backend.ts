@@ -200,20 +200,34 @@ const toolCallsOf = (events: StreamEvent[]) => {
 const toolNameOf = (denial: unknown) =>
   typeof denial === 'object' && denial !== null && 'tool_name' in denial ? denial.tool_name : undefined
 
-const permissionDenialsOf = (result: ResultEvent) =>
+const toolUseIdOf = (denial: unknown) =>
+  typeof denial === 'object' && denial !== null && 'tool_use_id' in denial ? denial.tool_use_id : undefined
+
+const deniedToolUses = (results: ResultEvent[]) => {
+  const denials = new Map<unknown, unknown>()
+  for (const result of results)
+    for (const denial of Array.isArray(result.permission_denials) ? result.permission_denials : [])
+      denials.set(toolUseIdOf(denial) ?? denial, denial)
+  return [...denials.values()]
+}
+
+const permissionDenialsOf = (results: ResultEvent[]) =>
   countToolCalls(
-    (Array.isArray(result.permission_denials) ? result.permission_denials : [])
+    deniedToolUses(results)
       .map(toolNameOf)
       .filter((name): name is string => typeof name === 'string' && name !== ''),
   )
 
-const usageOf = (result: ResultEvent, events: StreamEvent[]): AgentUsage => {
-  const models = Object.fromEntries(Object.entries(result.modelUsage).map(([model, usage]) => [model, tokensOf(usage)]))
+const usageOf = (results: ResultEvent[], events: StreamEvent[]): AgentUsage => {
+  const last = results.at(-1)
+  const models = Object.fromEntries(
+    Object.entries(last?.modelUsage ?? {}).map(([model, usage]) => [model, tokensOf(usage)]),
+  )
   return {
     ...Object.values(models).reduce(addTokens, NO_TOKENS),
-    turns: result.num_turns,
+    turns: results.reduce((turns, result) => turns + result.num_turns, 0),
     toolCalls: toolCallsOf(events),
-    permissionDenials: permissionDenialsOf(result),
+    permissionDenials: permissionDenialsOf(results),
     models,
   }
 }
@@ -342,8 +356,9 @@ export class ClaudeCliBackend implements Backend {
           reject(unclassified(code, mode))
           return
         }
-        const result = events.find(isResult)
-        const details = { ...(result && { permissionDenials: permissionDenialsOf(result) }), ...mode }
+        const results = events.filter(isResult)
+        const result = results.at(-1)
+        const details = { ...(result && { permissionDenials: permissionDenialsOf(results) }), ...mode }
         if (events.some(isUsageLimit)) {
           reject(new BackendError('usage-limit', 'claude -p reached the subscription usage limit', details))
           return
@@ -363,7 +378,7 @@ export class ClaudeCliBackend implements Backend {
         }
         resolve({
           output: request.schema ? result.structured_output : result.result,
-          usage: usageOf(result, events),
+          usage: usageOf(results, events),
           ...mode,
         })
       })

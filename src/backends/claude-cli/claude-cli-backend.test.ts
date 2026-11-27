@@ -299,6 +299,35 @@ describe('ClaudeCliBackend', () => {
     assert.equal(readFileSync(unclassifiedPath, 'utf8'), readFileSync(claudeFixture('interrupted.jsonl'), 'utf8'))
   })
 
+  test('returns the answer of the last turn when the agent goes on after waiting for a task', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('background-wait.jsonl') })
+    const results = recordedEvents('background-wait.jsonl').filter((event) => event.type === 'result')
+
+    const { output, usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.equal(output, 'finished')
+    assert.equal(usage.turns, 3)
+    assert.equal(usage.costUsd, results.at(-1).modelUsage['claude-opus-5-5'].costUSD)
+  })
+
+  test('returns the answer of the last turn after a subagent and a command in the background', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('background-command-and-agent.jsonl') })
+
+    const { output, usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.match(String(output), /^finished/)
+    assert.equal(usage.turns, 5)
+  })
+
+  test('counts a denial once when several result events of the run repeat it', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('permission-denials-across-turns.synthetic.jsonl') })
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.permissionDenials, { Bash: 1, Edit: 1 })
+    assert.equal(usage.turns, 3)
+  })
+
   const commandsOf = async (fixture: string) => {
     useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture(fixture) })
     const commands: string[] = []
