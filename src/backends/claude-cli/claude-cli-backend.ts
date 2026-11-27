@@ -104,6 +104,53 @@ const parseEvents = (stdout: string): StreamEvent[] | undefined => {
   }
 }
 
+type TaskEvent = {
+  type?: unknown
+  subtype?: unknown
+  task_id?: unknown
+  task_type?: unknown
+  is_backgrounded?: unknown
+  patch?: { status?: unknown; is_backgrounded?: unknown }
+}
+
+const taskEventOf = (line: string): (TaskEvent & { task_id: string }) | undefined => {
+  if (!line.includes('"task_')) return undefined
+  try {
+    const event: TaskEvent | null = JSON.parse(line)
+    return event?.type === 'system' && typeof event.task_id === 'string'
+      ? { ...event, task_id: event.task_id }
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const startsForegroundCommand = (event: TaskEvent) =>
+  event.subtype === 'task_started' && event.task_type === 'local_bash' && event.is_backgrounded === false
+
+const endsTask = (event: TaskEvent) =>
+  event.subtype === 'task_notification' ||
+  (event.subtype === 'task_updated' &&
+    ((typeof event.patch?.status === 'string' && event.patch.status !== 'running') ||
+      event.patch?.is_backgrounded === true))
+
+// claude writes nothing while a command runs in the foreground: task_started of a local_bash that is not
+// backgrounded opens it, and its task_notification, or a task_updated that ends or backgrounds it, closes it.
+// Delegations (local_agent, local_workflow) are not commands.
+const followCommands = (onCommand: NonNullable<AgentRequest['onCommand']>) => {
+  const open = new Set<string>()
+  return (line: string) => {
+    const event = taskEventOf(line)
+    if (event === undefined) return
+    if (startsForegroundCommand(event)) {
+      open.add(event.task_id)
+      onCommand('start', event.task_id)
+    } else if (endsTask(event) && open.delete(event.task_id)) {
+      onCommand('end', event.task_id)
+    }
+  }
+}
+
 const isResult = (event: StreamEvent): event is StreamEvent & ResultEvent => event.type === 'result'
 
 const isUsageLimit = (event: StreamEvent) =>
@@ -216,10 +263,19 @@ export class ClaudeCliBackend implements Backend {
         modeError = modeMismatch(this.#settings.permissionMode, effectiveMode)
         if (modeError) child.kill()
       }
+      const followCommand = request.onCommand && followCommands(request.onCommand)
+      let unfollowed = ''
+      const watchCommands = (chunk: string) => {
+        if (!followCommand) return
+        const lines = (unfollowed + chunk).split('\n')
+        unfollowed = lines.pop() ?? ''
+        for (const line of lines) followCommand(line)
+      }
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
         stdout += chunk
         if (request.transcriptPath) appendFileSync(request.transcriptPath, chunk)
         watchInit(chunk)
+        watchCommands(chunk)
       })
       child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
         stderr += chunk

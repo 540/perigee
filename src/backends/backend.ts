@@ -10,7 +10,11 @@ export type AgentRequest = {
   unclassifiedPath?: string
   signal?: AbortSignal
   onProcessGroup?: (pgid: number) => void
+  // Called when the agent starts and ends a command it waits for in the foreground, by the backends that see them.
+  onCommand?: (state: CommandState, commandId: string) => void
 }
+
+export type CommandState = 'start' | 'end'
 
 export type TokenUsage = {
   inputTokens: number

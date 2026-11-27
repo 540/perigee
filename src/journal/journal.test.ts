@@ -134,6 +134,34 @@ const USAGE = {
   models: { m: { inputTokens: 11, outputTokens: 22, cacheReadTokens: 33, cacheWriteTokens: 44, costUsd: 0.5 } },
 }
 
+describe('command-start and command-end', () => {
+  test('record the commands that an agent waits for, with its agentId, between its agent-start and agent-end', async () => {
+    const backend: Backend = {
+      name: 'stub',
+      maxConcurrency: 6,
+      run: async (request) => {
+        request.onCommand?.('start', 'b1')
+        request.onCommand?.('end', 'b1')
+        return { output: 'listo', usage: USAGE }
+      },
+    }
+
+    const events = await runInState(SCRIPT, backend)
+
+    assert.deepEqual(
+      events
+        .filter((event) => event.type.startsWith('agent-') || event.type.startsWith('command-'))
+        .map(({ type, agentId, commandId }) => ({ type, agentId, ...(commandId === undefined ? {} : { commandId }) })),
+      [
+        { type: 'agent-start', agentId: 'agent-1' },
+        { type: 'command-start', agentId: 'agent-1', commandId: 'b1' },
+        { type: 'command-end', agentId: 'agent-1', commandId: 'b1' },
+        { type: 'agent-end', agentId: 'agent-1' },
+      ],
+    )
+  })
+})
+
 describe('agent-end', () => {
   test('carries label, cache key, output, the whole usage and duration', async () => {
     const backend = stubBackend(async () => ({ output: 'listo', usage: USAGE }))

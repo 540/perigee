@@ -299,6 +299,29 @@ describe('ClaudeCliBackend', () => {
     assert.equal(readFileSync(unclassifiedPath, 'utf8'), readFileSync(claudeFixture('interrupted.jsonl'), 'utf8'))
   })
 
+  const commandsOf = async (fixture: string) => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture(fixture) })
+    const commands: string[] = []
+    await new ClaudeCliBackend().run({
+      prompt: 'hola',
+      cwd: makeTempDir(),
+      onCommand: (state, commandId) => commands.push(`${state} ${commandId}`),
+    })
+    return commands
+  }
+
+  test('reports the start and the end of a command that the agent runs in the foreground', async () => {
+    assert.deepEqual(await commandsOf('foreground-command.jsonl'), ['start bwvkbvutc', 'end bwvkbvutc'])
+  })
+
+  test('reports the command of a subagent, and not the subagent it delegates to', async () => {
+    assert.deepEqual(await commandsOf('subagent-command.jsonl'), ['start b8xwjwnbs', 'end b8xwjwnbs'])
+  })
+
+  test('reports no command that runs in the background', async () => {
+    assert.deepEqual(await commandsOf('background-commands.jsonl'), [])
+  })
+
   test('fails with spawn-failed when the claude binary is not in the PATH', async () => {
     process.env = { ...originalEnv, PATH: makeTempDir() }
 

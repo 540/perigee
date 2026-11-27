@@ -208,6 +208,7 @@ export const runWorkflow = async (
         ...(model && { model }),
         ...(runDirectory && {
           onProcessGroup: (pgid) => recordProcessGroup(runDirectory.path, pgid),
+          onCommand: (state, commandId) => record({ type: `command-${state}`, agentId, commandId }),
           transcriptPath: runDirectory.transcriptPath(agentId),
           unclassifiedPath: runDirectory.unclassifiedPath(options.label ?? agentId),
         }),
