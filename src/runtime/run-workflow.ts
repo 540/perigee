@@ -6,6 +6,7 @@ import { ExecBackend } from '../exec/exec-backend.ts'
 import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
 import { type Routes, workflowRouter } from '../routes/routes.ts'
+import { recordProcessGroup } from './process-groups.ts'
 import { type BackendRoute, routeAgent } from './route-agent.ts'
 import { Semaphore } from './semaphore.ts'
 
@@ -206,6 +207,7 @@ export const runWorkflow = async (
         ...request,
         ...(model && { model }),
         ...(runDirectory && {
+          onProcessGroup: (pgid) => recordProcessGroup(runDirectory.path, pgid),
           transcriptPath: runDirectory.transcriptPath(agentId),
           unclassifiedPath: runDirectory.unclassifiedPath(options.label ?? agentId),
         }),

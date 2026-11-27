@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { type JournalEvent, type JournalEventInput, makeRunId, RunDirectory } from '../journal/run-directory.ts'
 import { type LoadedWorkflow, loadWorkflow } from '../loader/load-workflow.ts'
+import { cleanupRunProcessGroups, processStart } from './process-groups.ts'
 import { type RunOptions, runWorkflow } from './run-workflow.ts'
 
 export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & {
@@ -56,6 +57,7 @@ export const executeRun = async (
     effectiveConfig: effectiveConfig ?? { backend: options.backend.name },
     status: 'running',
     pid: process.pid,
+    pidStartedAt: await processStart(process.pid),
     startedAt: startedAt.toISOString(),
     endedAt: null as string | null,
   }
@@ -77,12 +79,14 @@ const drive = async (
   runDirectory.append(startEvent)
   try {
     const result = await runWorkflow(workflow, { ...options, runDirectory })
+    await cleanupRunProcessGroups(runDirectory.path)
     const status = options.signal?.aborted ? 'stopped' : 'completed'
     runDirectory.writeJson('result.json', result ?? null)
     runDirectory.append({ type: 'run-end', status, result })
     finish(status)
     return { runId, result }
   } catch (error) {
+    await cleanupRunProcessGroups(runDirectory.path)
     const status = options.signal?.aborted ? 'stopped' : 'failed'
     runDirectory.append({ type: 'run-end', status, error: String(error) })
     finish(status)
@@ -114,6 +118,7 @@ export const resumeRun = async (
     effectiveConfig: effectiveConfig ?? previous.effectiveConfig,
     status: 'running',
     pid: process.pid,
+    pidStartedAt: await processStart(process.pid),
     endedAt: null,
   }
   return drive(

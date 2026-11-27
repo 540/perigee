@@ -11,8 +11,10 @@ const RULE = 'exec rule {"label":"test:*"}'
 
 const sh = (block: string) => `Run this and report the output.\n\n\`\`\`sh\n${block}\n\`\`\`\n`
 
-const exec = (prompt: string, request: { cwd?: string; schema?: object; signal?: AbortSignal } = {}) =>
-  new ExecBackend(RULE).run({ prompt, cwd: request.cwd ?? makeTempDir(), ...request })
+const exec = (
+  prompt: string,
+  request: { cwd?: string; schema?: object; signal?: AbortSignal; onProcessGroup?: (pgid: number) => void } = {},
+) => new ExecBackend(RULE).run({ prompt, cwd: request.cwd ?? makeTempDir(), ...request })
 
 const failure = (reason: string, message: RegExp | string) => (error: unknown) => {
   assert.ok(error instanceof BackendError)
@@ -159,6 +161,39 @@ describe('the exec backend', () => {
     assert.equal(result.output, 'done')
     await sleep(100)
     assert.equal(alive(child), true)
+  })
+
+  test('a command that the block leaves in the background without redirecting output does not block the agent and reports its process group', async (t) => {
+    const cwd = makeTempDir()
+    const groups: number[] = []
+
+    const result = await exec(sh('sleep 30 &\necho $! > child.pid\necho done'), {
+      cwd,
+      onProcessGroup: (pgid) => groups.push(pgid),
+    })
+
+    const child = Number(readFileSync(join(cwd, 'child.pid'), 'utf8'))
+    t.after(() => {
+      try {
+        process.kill(-groups[0], 'SIGKILL')
+      } catch {
+        // Already dead.
+      }
+      try {
+        process.kill(child, 'SIGKILL')
+      } catch {
+        // Already dead.
+      }
+    })
+    assert.equal(result.output, 'done')
+    assert.equal(groups.length, 1)
+    assert.equal(alive(child), true)
+  })
+
+  test('flushes large stdout completely when no background process remains in the group', async () => {
+    const cwd = makeTempDir()
+    const result = await exec(sh(`"${process.execPath}" -e "process.stdout.write('x'.repeat(2_000_000))"`), { cwd })
+    assert.equal((result.output as string).length, 2_000_000)
   })
 
   test('a signal that aborted before the start runs nothing', async () => {

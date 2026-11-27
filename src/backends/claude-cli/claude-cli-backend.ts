@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
+import { killChildGroup } from '../../runtime/process-groups.ts'
 import { agentsWithStructuredOutput } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -147,8 +148,19 @@ export class ClaudeCliBackend implements Backend {
       const child = spawn(this.#settings.binary, buildArgs(request, this.#settings), {
         cwd: request.cwd,
         env: buildEnv(this.#settings),
+        detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })
+      const killGroup = () => killChildGroup(child)
+      if (child.pid !== undefined) {
+        try {
+          request.onProcessGroup?.(child.pid)
+        } catch (error) {
+          killGroup()
+          reject(error)
+          return
+        }
+      }
       let stdout = ''
       let stderr = ''
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
@@ -162,7 +174,7 @@ export class ClaudeCliBackend implements Backend {
       child.on('error', (error) => {
         startError = error
       })
-      request.signal?.addEventListener('abort', () => child.kill())
+      request.signal?.addEventListener('abort', killGroup, { once: true })
       const unclassified = (code: number | null) => {
         if (request.unclassifiedPath) {
           mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
@@ -171,6 +183,7 @@ export class ClaudeCliBackend implements Backend {
         return new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`)
       }
       child.on('close', (code) => {
+        request.signal?.removeEventListener('abort', killGroup)
         if (startError) {
           reject(
             new BackendError(

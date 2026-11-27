@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { killChildGroup } from '../../runtime/process-groups.ts'
 import { agentInstructions } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -270,8 +271,19 @@ export class CodexCliBackend implements Backend {
       const child = spawn(this.#settings.binary, args, {
         cwd: request.cwd,
         env: { ...process.env, PERIGEO_RUN_PID: String(process.pid) },
+        detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })
+      const killGroup = () => killChildGroup(child)
+      if (child.pid !== undefined) {
+        try {
+          request.onProcessGroup?.(child.pid)
+        } catch (error) {
+          killGroup()
+          reject(error)
+          return
+        }
+      }
       let stdout = ''
       let stderr = ''
       let timedOut = false
@@ -289,12 +301,13 @@ export class CodexCliBackend implements Backend {
       const timer = timeoutMs
         ? setTimeout(() => {
             timedOut = true
-            child.kill()
+            killGroup()
           }, timeoutMs)
         : undefined
-      request.signal?.addEventListener('abort', () => child.kill())
+      request.signal?.addEventListener('abort', killGroup, { once: true })
       child.on('close', (code) => {
         clearTimeout(timer)
+        request.signal?.removeEventListener('abort', killGroup)
         if (startError) {
           reject(
             new BackendError(
