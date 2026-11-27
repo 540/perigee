@@ -1,10 +1,12 @@
 import { spawn } from 'node:child_process'
 import { type AgentRequest, type AgentResult, type Backend, BackendError, NO_TOKENS } from '../backends/backend.ts'
 import { schemaProblem } from '../backends/structured-output.ts'
+import { groupAlive } from '../runtime/process-groups.ts'
 import { shellBlock } from './shell-block.ts'
 
 const STDERR_TAIL_CHARS = 2000
 const MAX_STDOUT_CHARS = 10_000_000
+const EXIT_DRAIN_MS = 50
 
 const NO_USAGE = { ...NO_TOKENS, turns: 0, toolCalls: {}, models: {} }
 
@@ -13,17 +15,37 @@ type Exit = { stdout: string; stderr: string; code: number | null; signal: NodeJ
 const runShell = (block: string, request: AgentRequest) =>
   new Promise<Exit>((resolve, reject) => {
     request.signal?.throwIfAborted()
-    // Its own process group, so that a timeout or a stop also kills the commands that sh starts.
+    // Its own process group, so that a timeout, stop or run cleanup also kills the commands that sh starts.
     const child = spawn('sh', ['-c', block], { cwd: request.cwd, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
-    let stdout = ''
-    let stderr = ''
-    let overflow = false
     const kill = () => {
       try {
         if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL')
       } catch {
         // The group already ended.
       }
+    }
+    if (child.pid !== undefined) {
+      try {
+        request.onProcessGroup?.(child.pid)
+      } catch (error) {
+        kill()
+        reject(error)
+        return
+      }
+    }
+    let stdout = ''
+    let stderr = ''
+    let overflow = false
+    let settled = false
+    let drainTimer: ReturnType<typeof setTimeout> | undefined
+    const finish = (code: number | null, signal: NodeJS.Signals | null) => {
+      if (settled) return
+      settled = true
+      if (drainTimer) clearTimeout(drainTimer)
+      request.signal?.removeEventListener('abort', kill)
+      if (startError) reject(new BackendError('spawn-failed', `sh could not start: ${startError.message}`))
+      else if (request.signal?.aborted) reject(request.signal.reason)
+      else resolve({ stdout, stderr, code, signal, overflow })
     }
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
       if (overflow) return
@@ -41,11 +63,18 @@ const runShell = (block: string, request: AgentRequest) =>
     child.on('error', (error) => {
       startError = error
     })
+    // Only cut off stdout/stderr after sh exits when a background child is still alive in the group;
+    // otherwise wait for 'close' so all buffered output is flushed.
+    child.on('exit', (code, signal) => {
+      if (child.pid === undefined || !groupAlive(child.pid)) return
+      drainTimer = setTimeout(() => {
+        child.stdout.destroy()
+        child.stderr.destroy()
+        finish(code, signal)
+      }, EXIT_DRAIN_MS)
+    })
     child.on('close', (code, signal) => {
-      request.signal?.removeEventListener('abort', kill)
-      if (startError) reject(new BackendError('spawn-failed', `sh could not start: ${startError.message}`))
-      else if (request.signal?.aborted) reject(request.signal.reason)
-      else resolve({ stdout, stderr, code, signal, overflow })
+      finish(code, signal)
     })
   })
 

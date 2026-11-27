@@ -1,21 +1,15 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { readJournal } from '../journal/run-directory.ts'
+import { pidAlive } from '../runtime/process-groups.ts'
+
+export { pidAlive }
 
 export type RunFacts = { pidAlive: boolean; journalClosed: boolean; closeReason: string | null }
 
 export const runState = ({ pidAlive, journalClosed, closeReason }: RunFacts) => {
   if (journalClosed) return String(closeReason)
   return pidAlive ? 'running' : 'orphaned'
-}
-
-export const pidAlive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch (error) {
-    return (error as NodeJS.ErrnoException).code === 'EPERM'
-  }
 }
 
 export const inspectRun = (runDir: string) => {

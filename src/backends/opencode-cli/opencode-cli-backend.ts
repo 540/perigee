@@ -1,6 +1,7 @@
 import { spawn } from 'node:child_process'
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { killChildGroup } from '../../runtime/process-groups.ts'
 import { agentInstructions } from '../agent-definition.ts'
 import {
   type AgentRequest,
@@ -315,8 +316,19 @@ export class OpencodeCliBackend implements Backend {
           PWD: request.cwd,
           OPENCODE_CONFIG_CONTENT: config,
         },
+        detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })
+      const killGroup = () => killChildGroup(child)
+      if (child.pid !== undefined) {
+        try {
+          request.onProcessGroup?.(child.pid)
+        } catch (error) {
+          killGroup()
+          reject(error)
+          return
+        }
+      }
       let stdout = ''
       let stderr = ''
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
@@ -330,8 +342,9 @@ export class OpencodeCliBackend implements Backend {
       child.on('error', (error) => {
         startError = error
       })
-      request.signal?.addEventListener('abort', () => child.kill())
+      request.signal?.addEventListener('abort', killGroup, { once: true })
       child.on('close', (code) => {
+        request.signal?.removeEventListener('abort', killGroup)
         if (startError) {
           reject(
             new BackendError(

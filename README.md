@@ -27,7 +27,7 @@ perigeo list                                    # workflows de .claude/workflows
 perigeo run implement --args '{"ticket":"X"}'   # por nombre o por ruta a un .mjs; imprime el runId y sigue la ejecución
 perigeo watch <runId>                           # seguir una ejecución
 perigeo runs                                    # ejecuciones guardadas
-perigeo stop <runId>                            # parar
+perigeo stop <runId>                            # parar (y limpiar grupos de procesos del run)
 perigeo resume <runId>                          # reanudar reutilizando los agentes que ya terminaron
 ```
 
@@ -64,7 +64,7 @@ Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un 
 - perigeo no traduce nombres de modelo: el backend recibe el modelo tal cual. Si una regla manda a `codex-cli` o a `opencode-cli` una llamada con `model: 'haiku'` y no da `model`, el backend recibe `haiku` y falla con su error normal de modelo desconocido, y `agent()` devuelve `null`. Para traducir un modelo de Claude, la regla da el `model` del otro backend.
 - Un agente sin regla corre como sin fichero.
 - Una regla `"exec": true` no arranca ningún modelo: perigeo ejecuta con `sh -c` el primer bloque de código del prompt con lenguaje `sh` o `bash`, en el directorio de la ejecución y con el entorno de perigeo. En Claude Code, un agente con `Bash` lee el mismo prompt y ejecuta el mismo bloque, así que el script no cambia. Una regla `exec` no admite `backend` ni `model`.
-- Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. El timeout de agente y `perigeo stop` matan el bloque y los procesos que arranca.
+- Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. Un comando en segundo plano no bloquea al agente `exec` aunque no redirija `stdout`/`stderr`, y al terminar, fallar o pararse la ejecución perigeo mata los grupos de procesos registrados de sus agentes (`SIGTERM`, 5 s de gracia y `SIGKILL`).
 - Un agente `exec` no gasta tokens ni `--budget`, ocupa un hueco de `maxConcurrency` y cuenta para el límite de agentes, pero no ocupa hueco de ningún backend. El journal y `watch` lo muestran con el backend `exec`.
 - Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo, o añadir o quitar una regla `exec`, invalida la caché de `resume` para ese agente.
 

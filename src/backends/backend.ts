@@ -9,6 +9,7 @@ export type AgentRequest = {
   transcriptPath?: string
   unclassifiedPath?: string
   signal?: AbortSignal
+  onProcessGroup?: (pgid: number) => void
 }
 
 export type TokenUsage = {

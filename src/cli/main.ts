@@ -12,6 +12,7 @@ import { loadWorkflow } from '../loader/load-workflow.ts'
 import { resolveWorkflow } from '../loader/resolve-workflow.ts'
 import { loadRoutes } from '../routes/routes.ts'
 import { executeRun, headMovedWarning, resumeRun, runRepo } from '../runtime/execute-run.ts'
+import { cleanupRunProcessGroups, stopProcess } from '../runtime/process-groups.ts'
 import { listWorkflows } from './list.ts'
 import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
@@ -59,19 +60,23 @@ const watch = async (runId: string) => {
 }
 
 const stop = async (runId: string) => {
-  const { metadata, state } = inspectRun(runDirOf(runId))
+  const runDir = runDirOf(runId)
+  const { metadata, state } = inspectRun(runDir)
   if (state !== 'running') {
+    await cleanupRunProcessGroups(runDir)
     process.stdout.write(`run ${runId} is already ${state}\n`)
     return
   }
-  process.kill(metadata.pid, 'SIGTERM')
-  while (inspectRun(runDirOf(runId)).state === 'running') await setTimeout(20)
-  process.stdout.write(`run ${runId} ${inspectRun(runDirOf(runId)).state}\n`)
+  const startedAt = typeof metadata.pidStartedAt === 'string' ? metadata.pidStartedAt : null
+  await stopProcess(metadata.pid, { startedAt })
+  await cleanupRunProcessGroups(runDir)
+  process.stdout.write(`run ${runId} ${inspectRun(runDir).state}\n`)
 }
 
 const stopSignal = () => {
   const controller = new AbortController()
-  process.once('SIGTERM', () => controller.abort())
+  const onSignal = () => controller.abort()
+  for (const signal of ['SIGTERM', 'SIGINT', 'SIGHUP'] as const) process.once(signal, onSignal)
   return controller.signal
 }
 
