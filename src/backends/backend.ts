@@ -22,12 +22,17 @@ export type TokenUsage = {
 export type AgentUsage = TokenUsage & {
   turns: number | null
   toolCalls: Record<string, number>
+  // Only backends that report denials set it; absent means the backend does not report them, not zero.
+  // A denied tool use counts both here and in toolCalls.
+  permissionDenials?: Record<string, number>
   models: Record<string, TokenUsage>
 }
 
 export type AgentResult = {
   output: unknown
   usage: AgentUsage
+  // The permission mode the agent really ran in, from backends that report it.
+  effectivePermissionMode?: string
 }
 
 export const NO_TOKENS: TokenUsage = {
@@ -62,13 +67,21 @@ export type BackendFailureReason =
   | 'spawn-failed'
   | 'cancelled'
 
+// What a backend learnt about a failed agent run before it failed, for its agent-end.
+export type FailureDetails = {
+  permissionDenials?: Record<string, number>
+  effectivePermissionMode?: string
+}
+
 export class BackendError extends Error {
   readonly reason: BackendFailureReason
+  readonly details: FailureDetails
 
-  constructor(reason: BackendFailureReason, message: string) {
+  constructor(reason: BackendFailureReason, message: string, details: FailureDetails = {}) {
     super(message)
     this.name = 'BackendError'
     this.reason = reason
+    this.details = details
   }
 }
 

@@ -216,6 +216,7 @@ export const runWorkflow = async (
         ...started,
         output: result.output,
         ...result.usage,
+        ...(result.effectivePermissionMode && { effectivePermissionMode: result.effectivePermissionMode }),
         durationMs: durationMs(),
       })
       return result.output
@@ -227,6 +228,7 @@ export const runWorkflow = async (
         output: null,
         reason: error.reason,
         error: error.message,
+        ...error.details,
         durationMs: durationMs(),
       })
       if (error.reason === 'usage-limit') usageLimitReached = true

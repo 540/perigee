@@ -10,6 +10,7 @@ import {
   type Backend,
   BackendError,
   countToolCalls,
+  type FailureDetails,
   NO_TOKENS,
   type TokenUsage,
 } from '../backend.ts'
@@ -31,6 +32,7 @@ type ResultEvent = {
   structured_output?: unknown
   num_turns: number
   modelUsage: Record<string, ModelUsage>
+  permission_denials?: unknown
 }
 
 export type ClaudeCliSettings = {
@@ -122,14 +124,50 @@ const toolCallsOf = (events: StreamEvent[]) => {
   return countToolCalls([...names.values()])
 }
 
+const toolNameOf = (denial: unknown) =>
+  typeof denial === 'object' && denial !== null && 'tool_name' in denial ? denial.tool_name : undefined
+
+const permissionDenialsOf = (result: ResultEvent) =>
+  countToolCalls(
+    (Array.isArray(result.permission_denials) ? result.permission_denials : [])
+      .map(toolNameOf)
+      .filter((name): name is string => typeof name === 'string' && name !== ''),
+  )
+
 const usageOf = (result: ResultEvent, events: StreamEvent[]): AgentUsage => {
   const models = Object.fromEntries(Object.entries(result.modelUsage).map(([model, usage]) => [model, tokensOf(usage)]))
   return {
     ...Object.values(models).reduce(addTokens, NO_TOKENS),
     turns: result.num_turns,
     toolCalls: toolCallsOf(events),
+    permissionDenials: permissionDenialsOf(result),
     models,
   }
+}
+
+const initOf = (line: string): { permissionMode?: unknown } | undefined => {
+  try {
+    const event = JSON.parse(line)
+    return event?.type === 'system' && event.subtype === 'init' ? event : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// The CLI accepts manual as an alias of default, and reports default.
+const reportedAs = (mode: string) => (mode === 'manual' ? 'default' : mode)
+
+const modeMismatch = (requested: string, effective: string | undefined) => {
+  if (effective === undefined || effective === reportedAs(requested)) return undefined
+  const hint =
+    requested === 'auto'
+      ? ': auto mode is not available on this machine (check disableAutoMode in the Claude Code settings)'
+      : ''
+  return new BackendError(
+    'spawn-failed',
+    `claude started in permission mode "${effective}" instead of "${requested}"${hint}`,
+    { effectivePermissionMode: effective },
+  )
 }
 
 export class ClaudeCliBackend implements Backend {
@@ -151,9 +189,25 @@ export class ClaudeCliBackend implements Backend {
       })
       let stdout = ''
       let stderr = ''
+      let pending = ''
+      let initSeen = false
+      let effectiveMode: string | undefined
+      let modeError: BackendError | undefined
+      const watchInit = (chunk: string) => {
+        if (initSeen) return
+        const lines = (pending + chunk).split('\n')
+        pending = lines.pop() ?? ''
+        const init = lines.map(initOf).find((event) => event !== undefined)
+        if (!init) return
+        initSeen = true
+        effectiveMode = typeof init.permissionMode === 'string' ? init.permissionMode : undefined
+        modeError = modeMismatch(this.#settings.permissionMode, effectiveMode)
+        if (modeError) child.kill()
+      }
       child.stdout.setEncoding('utf8').on('data', (chunk: string) => {
         stdout += chunk
         if (request.transcriptPath) appendFileSync(request.transcriptPath, chunk)
+        watchInit(chunk)
       })
       child.stderr.setEncoding('utf8').on('data', (chunk: string) => {
         stderr += chunk
@@ -163,12 +217,12 @@ export class ClaudeCliBackend implements Backend {
         startError = error
       })
       request.signal?.addEventListener('abort', () => child.kill())
-      const unclassified = (code: number | null) => {
+      const unclassified = (code: number | null, details: FailureDetails) => {
         if (request.unclassifiedPath) {
           mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
           writeFileSync(request.unclassifiedPath, stdout)
         }
-        return new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`)
+        return new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`, details)
       }
       child.on('close', (code) => {
         if (startError) {
@@ -180,36 +234,43 @@ export class ClaudeCliBackend implements Backend {
           )
           return
         }
+        if (modeError) {
+          reject(modeError)
+          return
+        }
         if (request.signal?.aborted) {
           reject(request.signal.reason)
           return
         }
+        const mode = effectiveMode === undefined ? {} : { effectivePermissionMode: effectiveMode }
         const events = parseEvents(stdout)
         if (!events) {
-          reject(unclassified(code))
-          return
-        }
-        if (events.some(isUsageLimit)) {
-          reject(new BackendError('usage-limit', 'claude -p reached the subscription usage limit'))
+          reject(unclassified(code, mode))
           return
         }
         const result = events.find(isResult)
+        const details = { ...(result && { permissionDenials: permissionDenialsOf(result) }), ...mode }
+        if (events.some(isUsageLimit)) {
+          reject(new BackendError('usage-limit', 'claude -p reached the subscription usage limit', details))
+          return
+        }
         if (result?.is_error && result.terminal_reason === 'api_error') {
-          reject(new BackendError('error', `claude -p failed with an API error: ${result.result}`))
+          reject(new BackendError('error', `claude -p failed with an API error: ${result.result}`, details))
           return
         }
         if (code !== 0 || !result || result.is_error) {
-          reject(unclassified(code))
+          reject(unclassified(code, details))
           return
         }
         const problem = request.schema && schemaProblem(request.schema, result.structured_output)
         if (problem) {
-          reject(new BackendError('schema-mismatch', `claude -p output does not match the schema: ${problem}`))
+          reject(new BackendError('schema-mismatch', `claude -p output does not match the schema: ${problem}`, details))
           return
         }
         resolve({
           output: request.schema ? result.structured_output : result.result,
           usage: usageOf(result, events),
+          ...mode,
         })
       })
       child.stdin.end(request.prompt)

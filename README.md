@@ -37,6 +37,8 @@ Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--m
 
 `--permission-mode` cambia el modo de permisos de `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` o `plan`) y gana al de `config.json`. `--disallowed-tools` se repite, una regla por flag, y cada regla se suma a las herramientas prohibidas por defecto y a las de `config.json`. Los dos solo afectan al backend `claude-cli`.
 
+Claude Code puede arrancar en otro modo sin avisar: con `auto` pedido y el modo auto desactivado (`disableAutoMode`), arranca en `default`, y en `-p` nadie aprueba nada. perigeo lee el modo del evento `init`, lo guarda como `effectivePermissionMode` en el `agent-end` y, si no es el pedido (`manual` cuenta como `default`), corta el agente nada más arrancar y falla la ejecución con un error que nombra los dos modos. El `agent-end` también guarda `permissionDenials`: cuántas veces Claude Code denegó cada herramienta, sin el contenido de la acción.
+
 ### Rutas de agentes
 
 Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un fichero de rutas JSON, que solo lee perigeo, es el único sitio que elige el backend y el modelo de un agente:

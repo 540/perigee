@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, test } from 'node:test'
 import { claudeFixture, fakeClaude, makeTempDir, recordedEvents } from '../../testing/fake-claude.ts'
 import { BackendError } from '../backend.ts'
-import { ClaudeCliBackend } from './claude-cli-backend.ts'
+import { CLAUDE_CLI_DEFAULTS, ClaudeCliBackend } from './claude-cli-backend.ts'
 
 const rejectsWith = (outcome: Promise<unknown>, reason: string, message?: RegExp) =>
   assert.rejects(outcome, (error) => {
@@ -88,7 +88,14 @@ describe('ClaudeCliBackend', () => {
 
     assert.deepEqual(result, {
       output: 'pong',
-      usage: { ...tokens, turns: recorded.num_turns, toolCalls: {}, models: { 'claude-haiku-5-5': tokens } },
+      usage: {
+        ...tokens,
+        turns: recorded.num_turns,
+        toolCalls: {},
+        permissionDenials: {},
+        models: { 'claude-haiku-5-5': tokens },
+      },
+      effectivePermissionMode: 'acceptEdits',
     })
   })
 
@@ -123,9 +130,137 @@ describe('ClaudeCliBackend', () => {
         costUsd: 0.7911695,
         turns: 4,
         toolCalls: { Bash: 2, Agent: 1 },
+        permissionDenials: {},
         models: undefined,
       },
     )
+  })
+
+  test('counts the denied tool uses of the result event by tool name, without their input', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('permission-denials.synthetic.jsonl') })
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.permissionDenials, { Bash: 2, Write: 1 })
+    assert.doesNotMatch(JSON.stringify(usage), /rm -rf|etc\/hosts|toolu_/)
+  })
+
+  test('reports no denials when the result event of an older claude has no permission_denials', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('models-and-tools.synthetic.jsonl') })
+    assert.ok(!('permission_denials' in recordedEvents('models-and-tools.synthetic.jsonl').at(-1)))
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.permissionDenials, {})
+  })
+
+  const withResult = (changes: Record<string, unknown>) => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const events = recordedEvents('permission-denials.synthetic.jsonl')
+    const lines = events.map((event) => JSON.stringify(event.type === 'result' ? { ...event, ...changes } : event))
+    writeFileSync(path, `${lines.join('\n')}\n`)
+    return path
+  }
+
+  test('passes the denials of a result event with an error on to the failure', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withResult({ is_error: true, subtype: 'error_max_turns', terminal_reason: 'max_turns' }),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+    })
+
+    await assert.rejects(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() }), (error) => {
+      assert.ok(error instanceof BackendError)
+      assert.equal(error.reason, 'error')
+      assert.deepEqual(error.details.permissionDenials, { Bash: 2, Write: 1 })
+      return true
+    })
+  })
+
+  test('reports no denials when permission_denials is not an array', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: withResult({ permission_denials: { tool_name: 'Bash' } }) })
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.permissionDenials, {})
+  })
+
+  test('drops the denials whose tool_name is not a non-empty text', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withResult({
+        permission_denials: [{ tool_name: 'Bash' }, {}, { tool_name: '' }, { tool_name: 7 }, null, 'Bash'],
+      }),
+    })
+
+    const { usage } = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(usage.permissionDenials, { Bash: 1 })
+  })
+
+  const withInit = (changes: Record<string, unknown>) => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const lines = recordedEvents('text-success.jsonl').map((event) =>
+      JSON.stringify(event.subtype === 'init' ? { ...event, ...changes } : event),
+    )
+    writeFileSync(path, `${lines.join('\n')}\n`)
+    return path
+  }
+
+  const withMode = (permissionMode: string) => new ClaudeCliBackend({ ...CLAUDE_CLI_DEFAULTS, permissionMode })
+
+  test('counts the denials of a real run that claude started in default mode', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('auto-mode-unavailable.jsonl'), FAKE_CLAUDE_KEEP_MODE: '1' })
+
+    const result = await withMode('manual').run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.deepEqual(result.usage.permissionDenials, { Bash: 2, Write: 1, Edit: 2 })
+    assert.equal(result.effectivePermissionMode, 'default')
+  })
+
+  test('reports the permission mode that claude says it started in', async () => {
+    const result = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.equal(result.effectivePermissionMode, 'acceptEdits')
+  })
+
+  test('stops claude as soon as it starts in a permission mode other than the requested one', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: claudeFixture('auto-mode-unavailable.jsonl'),
+      FAKE_CLAUDE_HOLD_MS: '10000',
+      FAKE_CLAUDE_KEEP_MODE: '1',
+    })
+    const startedAt = Date.now()
+
+    await assert.rejects(withMode('auto').run({ prompt: 'hola', cwd: makeTempDir() }), (error) => {
+      assert.ok(error instanceof BackendError)
+      assert.equal(error.reason, 'spawn-failed')
+      assert.equal(
+        error.message,
+        'claude started in permission mode "default" instead of "auto": auto mode is not available on this machine (check disableAutoMode in the Claude Code settings)',
+      )
+      assert.equal(error.details.effectivePermissionMode, 'default')
+      return true
+    })
+    assert.ok(Date.now() - startedAt < 5000)
+    assert.equal(isAlive(fake.calls()[0].pid), false)
+  })
+
+  test('names both modes when claude starts in another mode than a requested mode other than auto', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: withInit({ permissionMode: 'default' }), FAKE_CLAUDE_KEEP_MODE: '1' })
+
+    await rejectsWith(
+      new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() }),
+      'spawn-failed',
+      /^claude started in permission mode "default" instead of "acceptEdits"$/,
+    )
+  })
+
+  test('skips the permission mode check when the init event of an older claude has no permissionMode', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: withInit({ permissionMode: undefined }), FAKE_CLAUDE_KEEP_MODE: '1' })
+
+    const result = await new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir() })
+
+    assert.equal(result.output, 'pong')
+    assert.ok(!('effectivePermissionMode' in result))
   })
 
   test('throws a typed failure when claude exits with an error', async () => {

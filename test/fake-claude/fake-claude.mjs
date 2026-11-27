@@ -18,6 +18,18 @@ if (process.env.FAKE_CLAUDE_RECORD) {
 }
 
 await sleep(Number(process.env.FAKE_CLAUDE_DELAY_MS ?? 0))
-writeSync(1, readFileSync(fixture))
+// Like the real claude when it can honour --permission-mode, the init event reports the requested mode,
+// unless FAKE_CLAUDE_KEEP_MODE keeps the mode of the recording.
+const args = process.argv.slice(2)
+const requested = args[args.indexOf('--permission-mode') + 1]
+const startedIn = (line) => {
+  if (process.env.FAKE_CLAUDE_KEEP_MODE || !args.includes('--permission-mode') || !line.includes('"init"')) return line
+  const event = JSON.parse(line)
+  const mode = requested === 'manual' ? 'default' : requested
+  if (event.type !== 'system' || event.subtype !== 'init' || event.permissionMode === mode) return line
+  return JSON.stringify({ ...event, permissionMode: mode })
+}
+writeSync(1, readFileSync(fixture, 'utf8').split('\n').map(startedIn).join('\n'))
+await sleep(Number(process.env.FAKE_CLAUDE_HOLD_MS ?? 0))
 if (process.env.FAKE_CLAUDE_SIGNAL) process.kill(process.pid, process.env.FAKE_CLAUDE_SIGNAL)
 process.exitCode = Number(process.env.FAKE_CLAUDE_EXIT_CODE ?? 0)

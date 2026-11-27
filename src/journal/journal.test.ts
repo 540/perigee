@@ -130,6 +130,7 @@ const USAGE = {
   costUsd: 0.5,
   turns: 3,
   toolCalls: { Bash: 2 },
+  permissionDenials: { Write: 1 },
   models: { m: { inputTokens: 11, outputTokens: 22, cacheReadTokens: 33, cacheWriteTokens: 44, costUsd: 0.5 } },
 }
 
@@ -143,10 +144,29 @@ describe('agent-end', () => {
     assert.equal(end?.label, 'uno')
     assert.match(String(end?.cacheKey), /^[0-9a-f]{64}:1$/)
     assert.equal(end?.output, 'listo')
-    const { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd, turns, toolCalls, models } =
-      end ?? {}
+    const {
+      inputTokens,
+      outputTokens,
+      cacheReadTokens,
+      cacheWriteTokens,
+      costUsd,
+      turns,
+      toolCalls,
+      permissionDenials,
+      models,
+    } = end ?? {}
     assert.deepEqual(
-      { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, costUsd, turns, toolCalls, models },
+      {
+        inputTokens,
+        outputTokens,
+        cacheReadTokens,
+        cacheWriteTokens,
+        costUsd,
+        turns,
+        toolCalls,
+        permissionDenials,
+        models,
+      },
       USAGE,
     )
     assert.equal(typeof end?.durationMs, 'number')
@@ -162,6 +182,45 @@ describe('agent-end', () => {
     const end = events.find((event) => event.type === 'agent-end')
     assert.equal(end?.output, null)
     assert.equal(end?.reason, 'error')
+  })
+
+  test('carries the denials of a failed agent without giving it a usage', async () => {
+    const backend = stubBackend(async () => {
+      throw new BackendError('error', 'max turns', { permissionDenials: { Bash: 3 } })
+    })
+
+    const events = await runInState(SCRIPT, backend)
+
+    const end = events.find((event) => event.type === 'agent-end')
+    assert.equal(end?.output, null)
+    assert.deepEqual(end?.permissionDenials, { Bash: 3 })
+    assert.ok(!('inputTokens' in (end ?? {})))
+  })
+
+  test('carries the permission mode claude started in, for a finished agent and for a failed one', async () => {
+    const finished = await runInState(
+      SCRIPT,
+      stubBackend(async () => ({ output: 'listo', usage: USAGE, effectivePermissionMode: 'acceptEdits' })),
+    )
+    const failed = await runInState(
+      SCRIPT,
+      stubBackend(async () => {
+        throw new BackendError('error', 'wrong mode', { effectivePermissionMode: 'default' })
+      }),
+    )
+
+    assert.equal(finished.find((event) => event.type === 'agent-end')?.effectivePermissionMode, 'acceptEdits')
+    assert.equal(failed.find((event) => event.type === 'agent-end')?.effectivePermissionMode, 'default')
+  })
+
+  test('leaves the denials out of a failed agent whose backend reported none', async () => {
+    const backend = stubBackend(async () => {
+      throw new BackendError('error', 'boom')
+    })
+
+    const events = await runInState(SCRIPT, backend)
+
+    assert.ok(!('permissionDenials' in (events.find((event) => event.type === 'agent-end') ?? {})))
   })
 
   test('carries the phase option of agent() although the backend never receives it', async () => {

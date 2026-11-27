@@ -9,7 +9,7 @@ import { readJournal } from '../journal/run-directory.ts'
 import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
 import { deadPid, MAIN, prepareRun } from '../testing/prepared-runs.ts'
 import { pidAlive } from './runs.ts'
-import { watchRun } from './watch.ts'
+import { renderLine, watchRun } from './watch.ts'
 
 const FAKE_CLAUDE = fileURLToPath(new URL('../../test/fake-claude/claude', import.meta.url))
 const SCRIPT =
@@ -382,5 +382,18 @@ describe('perigeo watch', () => {
     assert.equal(writes.length, 2)
     assert.match(writes[0], /^wf-1 {2}running\n {2}… uno {2}running \d+\.\ds\n$/)
     assert.equal(writes[1], '\x1b[2F\x1b[Jwf-1  completed\n  ✓ uno  ok  0.1s  1/2 tokens  cache 0/5\nrun completed\n')
+  })
+
+  test('adds the denied tool uses of an agent to its usage, and nothing when it had none', () => {
+    const end = { ...FINISHED_EVENTS[4], seq: 5, at: '' }
+
+    assert.equal(
+      renderLine({ ...end, permissionDenials: { Bash: 2, Write: 1 } }),
+      'agent-end uno  ok  1.5s  11/22 tokens  cache 33/44  $0.0125  denied Bash:2 Write:1',
+    )
+    assert.equal(
+      renderLine({ ...end, permissionDenials: {} }),
+      'agent-end uno  ok  1.5s  11/22 tokens  cache 33/44  $0.0125',
+    )
   })
 })

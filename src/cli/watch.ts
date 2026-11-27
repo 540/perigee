@@ -13,11 +13,17 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)}s`
 const agentName = (event: JournalEvent) =>
   [event.label ?? event.agentId, event.backend].filter((part) => part !== undefined).join('  ')
 
+const denials = (event: JournalEvent) => {
+  const counts = Object.entries((event.permissionDenials ?? {}) as Record<string, number>)
+  return counts.length === 0 ? undefined : `denied ${counts.map(([tool, count]) => `${tool}:${count}`).join(' ')}`
+}
+
 const usage = (event: JournalEvent) =>
   [
     `${event.inputTokens}/${event.outputTokens} tokens`,
     `cache ${event.cacheReadTokens}/${event.cacheWriteTokens}`,
     event.costUsd === null ? undefined : `$${Number(event.costUsd).toFixed(4)}`,
+    denials(event),
   ]
     .filter((part) => part !== undefined)
     .join('  ')
