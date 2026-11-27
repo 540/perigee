@@ -11,6 +11,7 @@ import {
   type Backend,
   BackendError,
   countToolCalls,
+  startFailureReason,
   type TokenUsage,
 } from '../backend.ts'
 import { schemaProblem } from '../structured-output.ts'
@@ -313,6 +314,7 @@ export class CodexCliBackend implements Backend {
             new BackendError(
               'spawn-failed',
               `the codex binary was not found or could not start: ${startError.message}`,
+              { failureReason: startFailureReason(startError) },
             ),
           )
           return

@@ -16,6 +16,8 @@ predictable: spec
 - Any other exit: `BackendError('error', '<rule>: the sh block exited with code <code>: <last 2000 characters of stderr>')`, or `was killed by <signal>` for an exit by a signal.
 - `sh` that cannot start: `BackendError('spawn-failed', 'sh could not start: …')`.
 
+Each error also gives `details.failureReason`: `command-failed` for an exit other than 0 and for a stdout over the limit, `killed` for an exit by a signal, `binary-not-found` for an `sh` that is not there (`ENOENT`) and `spawn-failed` for any other start failure, `schema-mismatch` for the two schema errors, and `unclassified` for a prompt with no block.
+
 The usage is zero tokens, a cost of 0, 0 turns, no tool calls and no models.
 
 `exec-backend.ts` — Exec-backend. No requirements recorded yet.

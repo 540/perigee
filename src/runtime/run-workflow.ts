@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { performance } from 'node:perf_hooks'
 import { type Context, createContext, runInContext } from 'node:vm'
-import { type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
+import { type AgentFailureReason, type AgentRequest, type Backend, BackendError } from '../backends/backend.ts'
 import { ExecBackend } from '../exec/exec-backend.ts'
 import type { JournalEventInput, RunDirectory } from '../journal/run-directory.ts'
 import type { LoadedWorkflow } from '../loader/load-workflow.ts'
@@ -24,6 +24,39 @@ export type AgentOptions = {
   isolation?: string
 }
 
+// Why a run failed: the reason of the agent that failed it, or a reason of the run itself.
+export type RunFailureReason =
+  | AgentFailureReason
+  | 'workflow-error'
+  | 'budget-exhausted'
+  | 'agent-limit'
+  | 'workflow-not-found'
+  | 'invalid-workflow'
+  | 'invalid-config'
+
+export type AgentFailure = {
+  agentId: string
+  label?: string
+  phase?: string
+  reason: AgentFailureReason
+  retryAt?: string
+}
+
+export type RunFailure = { reason: RunFailureReason } & Partial<Omit<AgentFailure, 'reason'>>
+
+// What the end of a run says about failures: the failed agents, and why a failed run failed.
+export type RunEndSummary = { failure?: RunFailure; agentFailures: AgentFailure[] }
+
+// An error of perigeo that names its reason. Its name stays Error, so its text is that of a plain Error.
+export class RunError extends Error {
+  readonly reason: RunFailureReason
+
+  constructor(reason: RunFailureReason, message: string) {
+    super(message)
+    this.reason = reason
+  }
+}
+
 export type ResumeState = {
   cache: ReadonlyMap<string, unknown>
   agentIdOffset: number
@@ -44,6 +77,7 @@ export type RunOptions = {
   budget?: number | null
   signal?: AbortSignal
   warn?: (message: string) => void
+  onEnd?: (summary: RunEndSummary) => void
 }
 
 const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
@@ -129,6 +163,7 @@ export const runWorkflow = async (
     budget: total = null,
     signal = new AbortController().signal,
     warn = () => {},
+    onEnd = () => {},
   }: RunOptions,
 ): Promise<unknown> => {
   const globalSlots = new Semaphore(maxConcurrency)
@@ -139,6 +174,8 @@ export const runWorkflow = async (
     return slots
   }
   let fatalError: BackendError | undefined
+  let fatalFailure: AgentFailure | undefined
+  const agentFailures: AgentFailure[] = []
   let usageLimitReached = false
   const cancellation = new AbortController()
   signal.addEventListener('abort', () => cancellation.abort(new BackendError('cancelled', 'the run was stopped')))
@@ -173,7 +210,7 @@ export const runWorkflow = async (
     spent: () => spent,
     remaining: () => (total === null ? Number.POSITIVE_INFINITY : Math.max(0, total - spent)),
   }
-  const agent = async (prompt: string, options: AgentOptions = {}) => {
+  const call = async (prompt: string, options: AgentOptions = {}) => {
     const { phase: agentPhase, isolation, ...request } = options
     if (isolation !== undefined) throw unsupported(`isolation: '${isolation}'`)
     if (fatalError) throw fatalError
@@ -187,9 +224,9 @@ export const runWorkflow = async (
     const cacheKey = `${hash}:${repetition}`
     const cached = resume.cache.has(cacheKey)
     if (!cached && !(route.backend instanceof ExecBackend) && budget.remaining() === 0)
-      throw new Error(`budget exhausted: spent ${spent} of ${total} output tokens`)
+      throw new RunError('budget-exhausted', `budget exhausted: spent ${spent} of ${total} output tokens`)
     agentCalls++
-    if (agentCalls > maxAgents) throw new Error(`a run can launch at most ${maxAgents} agents`)
+    if (agentCalls > maxAgents) throw new RunError('agent-limit', `a run can launch at most ${maxAgents} agents`)
     const agentId = `agent-${resume.agentIdOffset + agentCalls}`
     const started = { agentId, label: options.label, phase: agentPhase, backend: route.backend.name, cacheKey }
     record({ type: 'agent-start', ...started })
@@ -234,13 +271,29 @@ export const runWorkflow = async (
         ...error.details,
         durationMs: durationMs(),
       })
+      const { failureReason, retryAt } = error.details
+      const failure = { agentId, label: options.label, phase: agentPhase, reason: failureReason, retryAt }
+      agentFailures.push(failure)
       if (error.reason === 'usage-limit') usageLimitReached = true
       if (error.reason === 'spawn-failed') {
-        fatalError = error
+        // The first fatal agent failed the run; the ones in parallel with it only failed after it.
+        fatalError ??= error
+        fatalFailure ??= failure
         throw error
       }
       return null
     }
+  }
+  // The calls not settled yet, so that the run ends after the agent-end of every agent it started.
+  const running = new Set<Promise<unknown>>()
+  const agent = (prompt: string, options?: AgentOptions) => {
+    const pending = call(prompt, options)
+    running.add(pending)
+    pending.then(
+      () => running.delete(pending),
+      () => running.delete(pending),
+    )
+    return pending
   }
   const phase = (title: string) => record({ type: 'phase', title })
   const log = (message: string) => record({ type: 'log', message })
@@ -250,13 +303,44 @@ export const runWorkflow = async (
     filename: workflow.filename,
     lineOffset: -1,
   })
-  const result = await script.finally(() => {
-    for (const rule of router.unmatched()) {
-      record({ type: 'unmatched-route', ...rule })
-      warn(`route ${rule.section}[${rule.index}] ${JSON.stringify(rule.match)} matched no agent`)
-    }
-    if (fatalError) throw fatalError
-  })
-  if (usageLimitReached) throw new Error('the subscription usage limit was reached: resume the run once it resets')
-  return result
+  // The agent that failed the run, else the usage limit, which nulls the agents the script then fails on, else the
+  // reason the error names.
+  const failureOf = (error: unknown): RunFailure => {
+    if (fatalFailure) return fatalFailure
+    const limited = agentFailures.filter((failure) => failure.reason === 'usage-limit')
+    // ISO dates in UTC sort as text. The limit lifts at the latest reset of the agents that hit it.
+    const retryAt = limited
+      .map((failure) => failure.retryAt)
+      .filter((at) => at !== undefined)
+      .sort()
+      .at(-1)
+    if (limited.length > 0) return { ...limited[0], retryAt }
+    return { reason: error instanceof RunError ? error.reason : 'workflow-error' }
+  }
+  // The agents still running when the script ends are stopped by perigeo: their agent-end says cancelled, and they
+  // are not failures of the run. The list goes out as a copy, so an agent-end that comes later does not change it.
+  const ended = (failure?: RunFailure) =>
+    onEnd({
+      ...(failure && { failure }),
+      agentFailures: agentFailures.filter((agentFailure) => agentFailure.reason !== 'cancelled'),
+    })
+  try {
+    const result = await script.finally(async () => {
+      cancellation.abort(new BackendError('cancelled', 'the script ended before the agent finished'))
+      // An agent that settles can start another one, from a then of the script, so wait until none is left.
+      while (running.size > 0) await Promise.allSettled(running)
+      for (const rule of router.unmatched()) {
+        record({ type: 'unmatched-route', ...rule })
+        warn(`route ${rule.section}[${rule.index}] ${JSON.stringify(rule.match)} matched no agent`)
+      }
+      if (fatalError) throw fatalError
+    })
+    if (usageLimitReached)
+      throw new RunError('usage-limit', 'the subscription usage limit was reached: resume the run once it resets')
+    ended()
+    return result
+  } catch (error) {
+    ended(failureOf(error))
+    throw error
+  }
 }

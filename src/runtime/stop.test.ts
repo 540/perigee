@@ -98,7 +98,10 @@ describe('stop', () => {
     )
 
     assert.match(String(outcome), /TypeError/)
-    assert.deepEqual([journal.at(-1)?.type, journal.at(-1)?.status], ['run-end', 'stopped'])
+    assert.deepEqual(
+      [journal.at(-1)?.type, journal.at(-1)?.status, journal.at(-1)?.failure, journal.at(-1)?.agentFailures],
+      ['run-end', 'stopped', undefined, undefined],
+    )
     assert.equal(runStatus, 'stopped')
   })
 })

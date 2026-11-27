@@ -19,6 +19,16 @@ While claude runs, it reports to `request.onCommand` each command that the agent
 
 When claude ends, a missing binary fails with `spawn-failed`, an aborted request kills the process group and fails with the abort reason, a rejected `rate_limit_event` fails with `usage-limit`, and a result with an `api_error` fails with `error` and the API message. Any other non-zero exit, missing result, result with an error or output that is not JSON lines fails with `error`, `claude -p failed with exit code <code>: <stderr>`, and saves the whole stdout to `request.unclassifiedPath`. A result whose structured output does not match the request schema fails with `schema-mismatch`. Otherwise it gives the result text, or the structured output when the request has a schema, with the usage: the tokens and cost of every model of `modelUsage` added up, the number of turns, the tool calls of the assistant messages by name, and the `permission_denials` of the result counted by tool name (also on failures that have a result).
 
+Every failure also gives `details.failureReason`, decided from what claude reports, with the last `result` event when there are several:
+
+- `binary-not-found` for a binary the spawn does not find (`ENOENT`), `spawn-failed` for any other start failure.
+- `permission-mode-mismatch` for the mode check above. When claude, killed on that `init`, had already written that it is not authenticated (as a claude with no session does before any call to the model), the failure is `not-authenticated` instead, still with `effectivePermissionMode`; the kill happens on the `init` as before.
+- `not-authenticated`, with `spawn-failed`, so the run fails, and `claude -p is not authenticated: <result text>`: a result with `api_error_status` 401, or an `assistant` message of the agent itself (no `parent_tool_use_id`) with `error: "authentication_failed"` and no HTTP status or 401. An `authentication_failed` with another status, such as a 403, is an `api-error`.
+- `usage-limit`, with `retryAt`: the latest `resetsAt` (seconds) of the rejected `rate_limit_event`, from its own `resetsAt` and its rejected `unifiedWindows`; no `retryAt` when it has none.
+- `api-error` for a result with an error and `terminal_reason: "api_error"`, or with an `authentication_failed` that is not a missing session.
+- `killed` for an exit by a signal perigeo did not send, `claude -p was killed by <signal>: <stderr>`, which also saves stdout to `request.unclassifiedPath`.
+- `schema-mismatch` for the schema check, and `unclassified` for every other failure.
+
 ### Declarations
 
 `ClaudeCliBackend` — Declares 2 operations:

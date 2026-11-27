@@ -41,6 +41,29 @@ describe('perigeo run --foreground', () => {
     })
   }
 
+  const perigeoStart = (args: string[], workflow?: string) => {
+    const cwd = makeTempDir()
+    if (workflow !== undefined) writeFileSync(join(cwd, 'wf.mjs'), workflow)
+    return spawnSync(process.execPath, [MAIN, 'run', ...args], {
+      cwd,
+      env: { ...fakeClaude().env, PERIGEO_HOME: makeTempDir() },
+      encoding: 'utf8',
+    })
+  }
+
+  for (const [situation, args, workflow, reason] of [
+    ['a workflow that does not exist', ['./missing.mjs'], undefined, 'workflow-not-found'],
+    ['a workflow with no meta', ['./wf.mjs'], 'return 1', 'invalid-workflow'],
+    ['a budget that is not a number', ['./wf.mjs', '--budget', 'lots'], META, 'invalid-config'],
+  ] as const) {
+    test(`${situation} fails before the run starts and names its reason ${reason} after the error`, () => {
+      const child = perigeoStart([...args], workflow)
+
+      assert.match(child.stderr, new RegExp(`^perigeo: [A-Za-z]*Error: .*\\nperigeo: failure: ${reason}\\n$`))
+      assert.equal(child.status, 1)
+    })
+  }
+
   test('delivers --args as a JSON object', () => {
     const child = perigeoRun('return args.n * 2', ['--args', '{"n":3}'])
 

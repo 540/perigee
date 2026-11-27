@@ -72,23 +72,55 @@ export type BackendFailureReason =
   | 'spawn-failed'
   | 'cancelled'
 
+// Why an agent failed, finer than BackendFailureReason, which keeps its meaning: spawn-failed still fails the run.
+export type AgentFailureReason =
+  | 'binary-not-found'
+  | 'spawn-failed'
+  | 'permission-mode-mismatch'
+  | 'not-authenticated'
+  | 'usage-limit'
+  | 'api-error'
+  | 'timeout'
+  | 'killed'
+  | 'schema-mismatch'
+  | 'command-failed'
+  | 'cancelled'
+  | 'unclassified'
+
+const FAILURE_REASON_OF: Record<BackendFailureReason, AgentFailureReason> = {
+  error: 'unclassified',
+  'schema-mismatch': 'schema-mismatch',
+  timeout: 'timeout',
+  'usage-limit': 'usage-limit',
+  'spawn-failed': 'spawn-failed',
+  cancelled: 'cancelled',
+}
+
 // What a backend learnt about a failed agent run before it failed, for its agent-end.
 export type FailureDetails = {
   permissionDenials?: Record<string, number>
   effectivePermissionMode?: string
+  // Absent, it follows from the BackendFailureReason.
+  failureReason?: AgentFailureReason
+  // When a retry can succeed, as an ISO date: the reset of the usage limit.
+  retryAt?: string
 }
 
 export class BackendError extends Error {
   readonly reason: BackendFailureReason
-  readonly details: FailureDetails
+  readonly details: FailureDetails & { failureReason: AgentFailureReason }
 
   constructor(reason: BackendFailureReason, message: string, details: FailureDetails = {}) {
     super(message)
     this.name = 'BackendError'
     this.reason = reason
-    this.details = details
+    this.details = { ...details, failureReason: details.failureReason ?? FAILURE_REASON_OF[reason] }
   }
 }
+
+// The reason of a binary that did not start: an ENOENT says it is not there.
+export const startFailureReason = (error: Error): AgentFailureReason =>
+  (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'binary-not-found' : 'spawn-failed'
 
 export interface Backend {
   readonly name: string

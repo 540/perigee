@@ -418,6 +418,238 @@ describe('ClaudeCliBackend', () => {
     )
   })
 
+  const failureOf = async (outcome: Promise<unknown>) => {
+    const error = await outcome.then(
+      () => assert.fail('the agent did not fail'),
+      (error: unknown) => error,
+    )
+    assert.ok(error instanceof BackendError)
+    return { reason: error.reason, failureReason: error.details.failureReason, retryAt: error.details.retryAt }
+  }
+
+  const run = (backend = new ClaudeCliBackend()) => backend.run({ prompt: 'hola', cwd: makeTempDir() })
+
+  test('names a claude binary that is not in the PATH binary-not-found, from the ENOENT of the spawn', async () => {
+    process.env = { ...originalEnv, PATH: makeTempDir() }
+
+    assert.deepEqual(await failureOf(run()), {
+      reason: 'spawn-failed',
+      failureReason: 'binary-not-found',
+      retryAt: undefined,
+    })
+  })
+
+  test('names a start in another permission mode permission-mode-mismatch, from the permissionMode of init', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: withInit({ permissionMode: 'default' }), FAKE_CLAUDE_KEEP_MODE: '1' })
+
+    assert.deepEqual(await failureOf(run()), {
+      reason: 'spawn-failed',
+      failureReason: 'permission-mode-mismatch',
+      retryAt: undefined,
+    })
+  })
+
+  for (const [fixture, message] of [
+    ['not-logged-in.jsonl', /^claude -p is not authenticated: Not logged in · Please run \/login$/],
+    ['invalid-api-key.jsonl', /^claude -p is not authenticated: Invalid API key · Fix external API key$/],
+  ] as const) {
+    test(`names the recorded ${fixture} not-authenticated, from the authentication_failed of the assistant message, and fails the run`, async () => {
+      useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture(fixture), FAKE_CLAUDE_EXIT_CODE: '1', FAKE_CLAUDE_KEEP_MODE: '1' })
+
+      await rejectsWith(run(), 'spawn-failed', message)
+      assert.deepEqual(await failureOf(run()), {
+        reason: 'spawn-failed',
+        failureReason: 'not-authenticated',
+        retryAt: undefined,
+      })
+    })
+  }
+
+  test('names a claude with no session that started in another mode not-authenticated, still stopping it on its init', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: claudeFixture('not-logged-in-auto-disabled.jsonl'),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+      FAKE_CLAUDE_KEEP_MODE: '1',
+      FAKE_CLAUDE_HOLD_MS: '10000',
+    })
+    const startedAt = Date.now()
+
+    const error = await withMode('auto')
+      .run({ prompt: 'hola', cwd: makeTempDir() })
+      .catch((caught: unknown) => caught)
+
+    assert.ok(error instanceof BackendError)
+    assert.deepEqual(
+      [error.reason, error.details.failureReason, error.details.effectivePermissionMode, error.message],
+      [
+        'spawn-failed',
+        'not-authenticated',
+        'default',
+        'claude -p is not authenticated: Not logged in · Please run /login',
+      ],
+    )
+    assert.ok(Date.now() - startedAt < 5000)
+    assert.equal(isAlive(fake.calls()[0].pid), false)
+  })
+
+  const withAuthenticationFailure = (assistant: Record<string, unknown>, result: Record<string, unknown>) => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const lines = recordedEvents('not-logged-in.jsonl').map((event) =>
+      JSON.stringify({ ...event, ...(event.type === 'assistant' ? assistant : event.type === 'result' ? result : {}) }),
+    )
+    writeFileSync(path, `${lines.join('\n')}\n`)
+    return path
+  }
+
+  const withTwoResults = (first: Record<string, unknown>, last: Record<string, unknown>) => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const lines = recordedEvents('text-success.jsonl').flatMap((event) =>
+      event.type === 'result'
+        ? [
+            { ...event, ...first },
+            { ...event, ...last },
+          ]
+        : [event],
+    )
+    writeFileSync(path, `${lines.map((event) => JSON.stringify(event)).join('\n')}\n`)
+    return path
+  }
+
+  test('takes the failure from the last result, not from the result of a turn the agent went on after', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withTwoResults(
+        { is_error: true, terminal_reason: 'api_error', api_error_status: 500, result: 'first turn' },
+        {},
+      ),
+    })
+    assert.equal((await run()).output, 'pong')
+
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withTwoResults(
+        {},
+        { is_error: true, terminal_reason: 'api_error', api_error_status: 401, result: 'last turn' },
+      ),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+    })
+    await rejectsWith(run(), 'spawn-failed', /^claude -p is not authenticated: last turn$/)
+  })
+
+  test('keeps permission-mode-mismatch for a claude in another mode whose authentication_failed has an HTTP 403', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withAuthenticationFailure({ api_error_status: 403 }, { api_error_status: 403 }),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+      FAKE_CLAUDE_KEEP_MODE: '1',
+    })
+
+    assert.equal(
+      (await failureOf(withMode('auto').run({ prompt: 'hola', cwd: makeTempDir() }))).failureReason,
+      'permission-mode-mismatch',
+    )
+  })
+
+  test('names an authentication_failed with an HTTP 403 api-error, which does not fail the run', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withAuthenticationFailure({ api_error_status: 403 }, { api_error_status: 403 }),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+    })
+
+    assert.deepEqual(await failureOf(run()), { reason: 'error', failureReason: 'api-error', retryAt: undefined })
+  })
+
+  test('leaves out the authentication_failed of a subagent', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withAuthenticationFailure(
+        { parent_tool_use_id: 'toolu_1' },
+        { terminal_reason: 'completed' },
+      ),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+    })
+
+    assert.deepEqual(await failureOf(run()), { reason: 'error', failureReason: 'unclassified', retryAt: undefined })
+  })
+
+  test('names a result with an HTTP 401 not-authenticated, also with no authentication_failed', async () => {
+    useFake({
+      FAKE_CLAUDE_FIXTURE: withResult({ is_error: true, terminal_reason: 'api_error', api_error_status: 401 }),
+      FAKE_CLAUDE_EXIT_CODE: '1',
+    })
+
+    assert.equal((await failureOf(run())).failureReason, 'not-authenticated')
+  })
+
+  test('gives the usage limit the reset of its rejected window as retryAt, from the rate_limit_event', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('usage-limit.synthetic.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    assert.deepEqual(await failureOf(run()), {
+      reason: 'usage-limit',
+      failureReason: 'usage-limit',
+      retryAt: new Date(1792962600 * 1000).toISOString(),
+    })
+  })
+
+  test('takes the latest reset when several windows are rejected', async () => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const lines = recordedEvents('usage-limit.synthetic.jsonl').map((event) => {
+      if (event.type !== 'rate_limit_event') return JSON.stringify(event)
+      const seven = { ...event.rate_limit_info.unifiedWindows.seven_day, status: 'rejected' }
+      const windows = { ...event.rate_limit_info.unifiedWindows, seven_day: seven }
+      return JSON.stringify({ ...event, rate_limit_info: { ...event.rate_limit_info, unifiedWindows: windows } })
+    })
+    writeFileSync(path, `${lines.join('\n')}\n`)
+    useFake({ FAKE_CLAUDE_FIXTURE: path, FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    assert.equal((await failureOf(run())).retryAt, new Date(1793217600 * 1000).toISOString())
+  })
+
+  test('gives no retryAt when the rejected rate_limit_event has no resetsAt', async () => {
+    const path = join(makeTempDir(), 'claude.jsonl')
+    const lines = recordedEvents('usage-limit.synthetic.jsonl').map((event) =>
+      JSON.stringify(event.type === 'rate_limit_event' ? { ...event, rate_limit_info: { status: 'rejected' } } : event),
+    )
+    writeFileSync(path, `${lines.join('\n')}\n`)
+    useFake({ FAKE_CLAUDE_FIXTURE: path, FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    assert.deepEqual(await failureOf(run()), {
+      reason: 'usage-limit',
+      failureReason: 'usage-limit',
+      retryAt: undefined,
+    })
+  })
+
+  test('names an API error claude -p gave up on api-error, from the terminal_reason of the result', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('unknown-model.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    assert.deepEqual(await failureOf(run()), { reason: 'error', failureReason: 'api-error', retryAt: undefined })
+  })
+
+  test('names a claude killed by a signal it did not get from perigeo killed, and keeps its output', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_SIGNAL: 'SIGKILL' })
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
+
+    await rejectsWith(
+      new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), unclassifiedPath }),
+      'error',
+      /^claude -p was killed by SIGKILL/,
+    )
+    assert.equal((await failureOf(run())).failureReason, 'killed')
+    assert.equal(existsSync(unclassifiedPath), true)
+  })
+
+  test('names an exit it cannot classify unclassified', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+
+    assert.deepEqual(await failureOf(run()), { reason: 'error', failureReason: 'unclassified', retryAt: undefined })
+  })
+
+  test('names a structured output that does not match the schema schema-mismatch', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('schema-mismatch.jsonl') })
+    const schema = { type: 'object', properties: { n: { type: 'integer', minimum: 5 } }, required: ['n'] }
+
+    const failure = await failureOf(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), schema }))
+
+    assert.equal(failure.failureReason, 'schema-mismatch')
+  })
+
   test('kills the claude process when the request is aborted and fails with the abort reason', async () => {
     useFake({ FAKE_CLAUDE_DELAY_MS: '10000' })
     const controller = new AbortController()

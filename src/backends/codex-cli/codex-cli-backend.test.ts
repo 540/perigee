@@ -228,6 +228,15 @@ describe('CodexCliBackend', () => {
     )
   })
 
+  test('names a codex binary that does not exist binary-not-found', async () => {
+    const error = await backend([], { binary: join(makeTempDir(), 'missing') })
+      .run({ prompt: 'uno', cwd: makeTempDir() })
+      .catch((caught: unknown) => caught)
+
+    assert.ok(error instanceof BackendError)
+    assert.deepEqual([error.reason, error.details.failureReason], ['spawn-failed', 'binary-not-found'])
+  })
+
   test('fails without a formatting turn when the work turn fails', async () => {
     const failed = { events: [{ type: 'turn.failed', error: { message: 'stream disconnected' } }], exitCode: 1 }
 

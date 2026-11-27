@@ -384,6 +384,34 @@ describe('perigeo watch', () => {
     assert.equal(writes[1], '\x1b[2F\x1b[Jwf-1  completed\n  ✓ uno  ok  0.1s  1/2 tokens  cache 0/5\nrun completed\n')
   })
 
+  test('puts the finer failure reason of a failed agent next to its reason, when it says more', () => {
+    const end = { type: 'agent-end', seq: 5, at: '', agentId: 'agent-2', output: null, durationMs: 300 }
+
+    assert.deepEqual(
+      [
+        renderLine({ ...end, reason: 'spawn-failed', failureReason: 'binary-not-found' }),
+        renderLine({ ...end, reason: 'timeout', failureReason: 'timeout' }),
+      ],
+      ['agent-end agent-2  null (spawn-failed: binary-not-found)  0.3s', 'agent-end agent-2  null (timeout)  0.3s'],
+    )
+  })
+
+  test('ends a run-end line with the failure of the run and its failed agents', () => {
+    const failure = { agentId: 'agent-2', phase: 'Build', reason: 'usage-limit', retryAt: '2026-11-27T19:00:00.000Z' }
+    const end = { type: 'run-end', seq: 9, at: '', status: 'failed', error: 'Error: limit' }
+
+    assert.deepEqual(
+      [
+        renderLine({ ...end, failure, agentFailures: [failure] }),
+        renderLine({ ...end, failure: { reason: 'workflow-error' } }),
+      ],
+      [
+        'run-end failed  Error: limit  failure: usage-limit (agent-2, phase Build, retry at 2026-11-27T19:00:00.000Z)  failed agents: agent-2 usage-limit',
+        'run-end failed  Error: limit  failure: workflow-error',
+      ],
+    )
+  })
+
   test('adds the denied tool uses of an agent to its usage, and nothing when it had none', () => {
     const end = { ...FINISHED_EVENTS[4], seq: 5, at: '' }
 

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { type JournalEvent, type JournalEventInput, makeRunId, RunDirectory } from '../journal/run-directory.ts'
 import { type LoadedWorkflow, loadWorkflow } from '../loader/load-workflow.ts'
 import { cleanupRunProcessGroups, processStart } from './process-groups.ts'
-import { type RunOptions, runWorkflow } from './run-workflow.ts'
+import { type RunEndSummary, type RunOptions, runWorkflow } from './run-workflow.ts'
 
 export type ExecuteRunOptions = Omit<RunOptions, 'runDirectory' | 'resume'> & {
   stateDir: string
@@ -72,23 +72,35 @@ const drive = async (
   options: RunOptions,
 ) => {
   const { runId } = metadata
+  let summary: RunEndSummary = { agentFailures: [] }
+  // A stopped run says so in its status: its failures are the agents it stopped.
+  const failures = (status: string) =>
+    status === 'stopped'
+      ? {}
+      : {
+          ...(status === 'failed' && { failure: summary.failure ?? { reason: 'workflow-error' } }),
+          ...(summary.agentFailures.length > 0 && { agentFailures: summary.agentFailures }),
+        }
   const finish = (status: string) =>
-    runDirectory.writeJson('run.json', { ...metadata, status, endedAt: new Date().toISOString() })
+    runDirectory.writeJson('run.json', { ...metadata, status, endedAt: new Date().toISOString(), ...failures(status) })
   runDirectory.writeJson('run.json', metadata)
   runDirectory.writeFile('script.mjs', workflow.source)
   runDirectory.append(startEvent)
+  const onEnd = (ended: RunEndSummary) => {
+    summary = ended
+  }
   try {
-    const result = await runWorkflow(workflow, { ...options, runDirectory })
+    const result = await runWorkflow(workflow, { ...options, runDirectory, onEnd })
     await cleanupRunProcessGroups(runDirectory.path)
     const status = options.signal?.aborted ? 'stopped' : 'completed'
     runDirectory.writeJson('result.json', result ?? null)
-    runDirectory.append({ type: 'run-end', status, result })
+    runDirectory.append({ type: 'run-end', status, result, ...failures(status) })
     finish(status)
     return { runId, result }
   } catch (error) {
     await cleanupRunProcessGroups(runDirectory.path)
     const status = options.signal?.aborted ? 'stopped' : 'failed'
-    runDirectory.append({ type: 'run-end', status, error: String(error) })
+    runDirectory.append({ type: 'run-end', status, error: String(error), ...failures(status) })
     finish(status)
     throw error
   }
@@ -120,6 +132,9 @@ export const resumeRun = async (
     pid: process.pid,
     pidStartedAt: await processStart(process.pid),
     endedAt: null,
+    // The failures of the previous attempt are not those of this one.
+    failure: undefined,
+    agentFailures: undefined,
   }
   return drive(
     runDirectory,

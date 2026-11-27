@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { killChildGroup } from '../../runtime/process-groups.ts'
 import { agentInstructions } from '../agent-definition.ts'
 import {
+  type AgentFailureReason,
   type AgentRequest,
   type AgentResult,
   type AgentUsage,
@@ -12,6 +13,7 @@ import {
   BackendError,
   countToolCalls,
   NO_TOKENS,
+  startFailureReason,
 } from '../backend.ts'
 import { schemaProblem } from '../structured-output.ts'
 
@@ -257,7 +259,9 @@ export class OpencodeCliBackend implements Backend {
       } catch (error) {
         if (!(error instanceof RateLimited)) throw error
         if (attempt === RATE_LIMIT_ATTEMPTS) {
-          throw new BackendError('error', `${error.message} (still limited after ${attempt} attempts)`)
+          throw new BackendError('error', `${error.message} (still limited after ${attempt} attempts)`, {
+            failureReason: 'api-error',
+          })
         }
         await sleep(error.retryAfterMs ?? Math.min(1000 * 2 ** attempt, MAX_RETRY_DELAY_MS), request.signal)
         if (request.signal?.aborted) throw request.signal.reason
@@ -284,8 +288,10 @@ export class OpencodeCliBackend implements Backend {
         throw new RateLimited(message, retryAfterMs(error.response?.headers), progressed ? session : undefined)
       }
       // An invalid key fails every agent of the run, as a missing binary does.
-      if (status === 401 || error.type === 'provider.auth') throw new BackendError('spawn-failed', message)
-      throw this.#unclassified(exit, request, message)
+      if (status === 401 || error.type === 'provider.auth')
+        throw new BackendError('spawn-failed', message, { failureReason: 'not-authenticated' })
+      // An HTTP error is an api-error; its output stays under unclassified/ as the evidence of what the API said.
+      throw this.#unclassified(exit, request, message, status ? 'api-error' : 'unclassified')
     }
     if (exit.code !== 0) {
       throw this.#unclassified(exit, request, `opencode run failed with exit code ${exit.code}: ${exit.stderr.trim()}`)
@@ -297,12 +303,17 @@ export class OpencodeCliBackend implements Backend {
     }
   }
 
-  #unclassified(exit: Exit, request: AgentRequest, message: string) {
+  #unclassified(
+    exit: Exit,
+    request: AgentRequest,
+    message: string,
+    failureReason: AgentFailureReason = 'unclassified',
+  ) {
     if (request.unclassifiedPath) {
       mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
       writeFileSync(request.unclassifiedPath, exit.stdout)
     }
-    return new BackendError('error', message)
+    return new BackendError('error', message, { failureReason })
   }
 
   #exec(args: string[], prompt: string, request: AgentRequest, config: string): Promise<Exit> {
@@ -350,6 +361,7 @@ export class OpencodeCliBackend implements Backend {
             new BackendError(
               'spawn-failed',
               `the opencode binary was not found or could not start: ${startError.message}`,
+              { failureReason: startFailureReason(startError) },
             ),
           )
           return

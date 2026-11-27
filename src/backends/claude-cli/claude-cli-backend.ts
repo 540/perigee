@@ -13,6 +13,7 @@ import {
   countToolCalls,
   type FailureDetails,
   NO_TOKENS,
+  startFailureReason,
   type TokenUsage,
 } from '../backend.ts'
 import { schemaProblem } from '../structured-output.ts'
@@ -34,6 +35,7 @@ type ResultEvent = {
   num_turns: number
   modelUsage: Record<string, ModelUsage>
   permission_denials?: unknown
+  api_error_status?: number | null
 }
 
 export type ClaudeCliSettings = {
@@ -87,10 +89,14 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
 
 type ContentBlock = { type: 'tool_use'; id: string; name: string } | { type: 'text' | 'thinking' }
 
+type RateLimitWindow = { status?: unknown; resetsAt?: unknown }
+
 type StreamEvent = {
   type: string
-  rate_limit_info?: { status: string }
+  rate_limit_info?: RateLimitWindow & { unifiedWindows?: Record<string, RateLimitWindow> }
   message?: { content: ContentBlock[] }
+  // Set by claude on the assistant message it makes up for an API error, such as authentication_failed.
+  error?: unknown
 }
 
 const parseEvents = (stdout: string): StreamEvent[] | undefined => {
@@ -178,8 +184,56 @@ const followCommands = (onCommand: NonNullable<AgentRequest['onCommand']>) => {
 
 const isResult = (event: StreamEvent): event is StreamEvent & ResultEvent => event.type === 'result'
 
+// The result of the last turn: an agent that goes on after waiting for a task prints one per turn.
+const lastResult = (events: StreamEvent[]) => events.filter(isResult).at(-1)
+
 const isUsageLimit = (event: StreamEvent) =>
   event.type === 'rate_limit_event' && event.rate_limit_info?.status === 'rejected'
+
+// resetsAt is in seconds. A rejected window resets at its own resetsAt; the latest of them lifts the limit.
+const retryAtOf = (info: NonNullable<StreamEvent['rate_limit_info']>) => {
+  const rejected = Object.values(info.unifiedWindows ?? {}).filter((window) => window.status === 'rejected')
+  const resets = [info, ...rejected].map((window) => window.resetsAt).filter((at) => typeof at === 'number')
+  return resets.length === 0 ? {} : { retryAt: new Date(Math.max(...resets) * 1000).toISOString() }
+}
+
+type AgentStreamEvent = StreamEvent & { parent_tool_use_id?: unknown; api_error_status?: unknown }
+
+// The authentication_failed that claude puts on an assistant message of the agent itself, not of a subagent.
+const authenticationFailures = (events: AgentStreamEvent[]) =>
+  events.filter(
+    (event) => event.type === 'assistant' && event.error === 'authentication_failed' && !event.parent_tool_use_id,
+  )
+
+// Not authenticated: an HTTP 401, or an authentication_failed with no HTTP status, which claude gives before any call
+// when it has no session. claude also flags other answers with authentication_failed, such as a 403 of a proxy: those
+// are API errors.
+const isNotAuthenticated = (events: AgentStreamEvent[], result: ResultEvent | undefined) =>
+  result?.api_error_status === 401 ||
+  authenticationFailures(events).some(
+    (event) =>
+      event.api_error_status === undefined || event.api_error_status === null || event.api_error_status === 401,
+  )
+
+const notAuthenticated = (events: StreamEvent[], details: FailureDetails, stderr: string) => {
+  const result = lastResult(events)
+  // A login that fails one agent fails every agent of the run, as a missing binary does.
+  return new BackendError('spawn-failed', `claude -p is not authenticated: ${result?.result ?? stderr.trim()}`, {
+    ...details,
+    failureReason: 'not-authenticated',
+  })
+}
+
+// The lines that parse, for an output cut by a kill.
+const wholeEvents = (stdout: string): StreamEvent[] =>
+  stdout.split('\n').flatMap((line) => {
+    try {
+      const event = JSON.parse(line)
+      return typeof event?.type === 'string' ? [event] : []
+    } catch {
+      return []
+    }
+  })
 
 const tokensOf = (usage: ModelUsage): TokenUsage => ({
   inputTokens: usage.inputTokens,
@@ -253,7 +307,7 @@ const modeMismatch = (requested: string, effective: string | undefined) => {
   return new BackendError(
     'spawn-failed',
     `claude started in permission mode "${effective}" instead of "${requested}"${hint}`,
-    { effectivePermissionMode: effective },
+    { effectivePermissionMode: effective, failureReason: 'permission-mode-mismatch' },
   )
 }
 
@@ -324,26 +378,38 @@ export class ClaudeCliBackend implements Backend {
         startError = error
       })
       request.signal?.addEventListener('abort', killGroup, { once: true })
-      const unclassified = (code: number | null, details: FailureDetails) => {
+      const unclassified = (code: number | null, signal: NodeJS.Signals | null, details: FailureDetails) => {
         if (request.unclassifiedPath) {
           mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
           writeFileSync(request.unclassifiedPath, stdout)
         }
+        if (signal)
+          return new BackendError('error', `claude -p was killed by ${signal}: ${stderr.trim()}`, {
+            ...details,
+            failureReason: 'killed',
+          })
         return new BackendError('error', `claude -p failed with exit code ${code}: ${stderr.trim()}`, details)
       }
-      child.on('close', (code) => {
+      child.on('close', (code, signal) => {
         request.signal?.removeEventListener('abort', killGroup)
         if (startError) {
           reject(
             new BackendError(
               'spawn-failed',
               `the claude binary was not found or could not start: ${startError.message}`,
+              { failureReason: startFailureReason(startError) },
             ),
           )
           return
         }
         if (modeError) {
-          reject(modeError)
+          // perigeo kills claude on its init, before it calls the model, as it always did. A claude with no session
+          // writes its authentication_failed and its result before it dies, without calling anything, and that is
+          // what the person has to fix first.
+          const events = wholeEvents(stdout)
+          if (isNotAuthenticated(events, lastResult(events)))
+            reject(notAuthenticated(events, modeError.details, stderr))
+          else reject(modeError)
           return
         }
         if (request.signal?.aborted) {
@@ -353,22 +419,38 @@ export class ClaudeCliBackend implements Backend {
         const mode = effectiveMode === undefined ? {} : { effectivePermissionMode: effectiveMode }
         const events = parseEvents(stdout)
         if (!events) {
-          reject(unclassified(code, mode))
+          reject(unclassified(code, signal, mode))
           return
         }
         const results = events.filter(isResult)
         const result = results.at(-1)
         const details = { ...(result && { permissionDenials: permissionDenialsOf(results) }), ...mode }
-        if (events.some(isUsageLimit)) {
-          reject(new BackendError('usage-limit', 'claude -p reached the subscription usage limit', details))
+        const limit = events.find(isUsageLimit)?.rate_limit_info
+        if (limit) {
+          reject(
+            new BackendError('usage-limit', 'claude -p reached the subscription usage limit', {
+              ...details,
+              ...retryAtOf(limit),
+            }),
+          )
           return
         }
-        if (result?.is_error && result.terminal_reason === 'api_error') {
-          reject(new BackendError('error', `claude -p failed with an API error: ${result.result}`, details))
+        const failed = code !== 0 || !result || result.is_error
+        if (failed && isNotAuthenticated(events, result)) {
+          reject(notAuthenticated(events, details, stderr))
           return
         }
-        if (code !== 0 || !result || result.is_error) {
-          reject(unclassified(code, details))
+        if (result?.is_error && (result.terminal_reason === 'api_error' || authenticationFailures(events).length > 0)) {
+          reject(
+            new BackendError('error', `claude -p failed with an API error: ${result.result}`, {
+              ...details,
+              failureReason: 'api-error',
+            }),
+          )
+          return
+        }
+        if (failed) {
+          reject(unclassified(code, signal, details))
           return
         }
         const problem = request.schema && schemaProblem(request.schema, result.structured_output)

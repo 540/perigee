@@ -28,17 +28,42 @@ const usage = (event: JournalEvent) =>
     .filter((part) => part !== undefined)
     .join('  ')
 
+// The finer failureReason goes next to the reason when it says more.
+const nullReason = ({ reason, failureReason }: JournalEvent) =>
+  failureReason === undefined || failureReason === reason ? reason : `${reason}: ${failureReason}`
+
 const agentOutcome = (event: JournalEvent) => {
   if (event.cached === true) return 'ok  cached'
   return event.output === null
-    ? `null (${event.reason})  ${seconds(Number(event.durationMs))}`
+    ? `null (${nullReason(event)})  ${seconds(Number(event.durationMs))}`
     : `ok  ${seconds(Number(event.durationMs))}  ${usage(event)}`
 }
 
 const formatValue = (value: unknown) => (typeof value === 'string' ? value : JSON.stringify(value))
 
+type Failure = { reason: string; agentId?: string; phase?: string; retryAt?: string }
+
+const failureLine = (failure: Failure | undefined) => {
+  if (failure === undefined) return undefined
+  const where = [
+    failure.agentId,
+    failure.phase === undefined ? undefined : `phase ${failure.phase}`,
+    failure.retryAt === undefined ? undefined : `retry at ${failure.retryAt}`,
+  ].filter((part) => part !== undefined)
+  return `failure: ${failure.reason}${where.length === 0 ? '' : ` (${where.join(', ')})`}`
+}
+
+const agentFailuresLine = (failures: Failure[] | undefined) =>
+  failures === undefined ? undefined : `failed agents: ${failures.map((f) => `${f.agentId} ${f.reason}`).join(', ')}`
+
 const runEnd = (event: JournalEvent) =>
-  [event.status, event.error, event.result === undefined ? undefined : formatValue(event.result)]
+  [
+    event.status,
+    event.error,
+    event.result === undefined ? undefined : formatValue(event.result),
+    failureLine(event.failure as Failure | undefined),
+    agentFailuresLine(event.agentFailures as Failure[] | undefined),
+  ]
     .filter((part) => part !== undefined)
     .join('  ')
 

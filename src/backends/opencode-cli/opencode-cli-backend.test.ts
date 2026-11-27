@@ -340,6 +340,33 @@ describe('OpencodeCliBackend', () => {
     )
   })
 
+  const failureReasonOf = (outcome: Promise<unknown>) =>
+    outcome.then(
+      () => undefined,
+      (error: BackendError) => error.details.failureReason,
+    )
+
+  test('names a missing binary, an invalid key, an HTTP error and a limit it gave up on by their reasons', async () => {
+    const serverError = {
+      events: [{ type: 'error', sessionID: SESSION, error: { type: 'provider.error', message: 'boom', status: 500 } }],
+      exitCode: 1,
+    }
+    const cwd = makeTempDir()
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', 'a.jsonl')
+    const reasons = [
+      await failureReasonOf(
+        backend([recordedTurn('text')], { binary: join(makeTempDir(), 'missing') }).run({ prompt: 'uno', cwd }),
+      ),
+      await failureReasonOf(backend([recordedTurn('invalid-key', 1)]).run({ prompt: 'uno', cwd })),
+      await failureReasonOf(backend([serverError]).run({ prompt: 'uno', cwd, unclassifiedPath })),
+      await failureReasonOf(backend([limited('max 5 simultaneous requests')]).run({ prompt: 'uno', cwd })),
+      await failureReasonOf(backend([recordedTurn('model-unavailable', 1)]).run({ prompt: 'uno', cwd })),
+    ]
+
+    assert.deepEqual(reasons, ['binary-not-found', 'not-authenticated', 'api-error', 'api-error', 'unclassified'])
+    assert.match(readFileSync(unclassifiedPath, 'utf8'), /provider\.error/)
+  })
+
   test('kills the process and rejects with the abort reason when the agent is cancelled', async () => {
     const controller = new AbortController()
     const outcome = backend([{ ...opencodeTurn(SESSION, 'tarde'), delayMs: 5000 }]).run({

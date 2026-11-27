@@ -13,6 +13,7 @@ import { resolveWorkflow } from '../loader/resolve-workflow.ts'
 import { loadRoutes } from '../routes/routes.ts'
 import { executeRun, headMovedWarning, resumeRun, runRepo } from '../runtime/execute-run.ts'
 import { cleanupRunProcessGroups, stopProcess } from '../runtime/process-groups.ts'
+import type { RunFailureReason } from '../runtime/run-workflow.ts'
 import { listWorkflows } from './list.ts'
 import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
@@ -40,6 +41,25 @@ const version = () =>
       version: string
     }
   ).version
+
+// A failure before the run starts, with no journal to say why: main prints its reason after its error.
+class StartFailure {
+  readonly reason: RunFailureReason
+  readonly error: unknown
+
+  constructor(reason: RunFailureReason, error: unknown) {
+    this.reason = reason
+    this.error = error
+  }
+}
+
+const beforeStart = async <T>(reason: RunFailureReason, step: () => T | Promise<T>) => {
+  try {
+    return await step()
+  } catch (error) {
+    throw new StartFailure(reason, error)
+  }
+}
 
 const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
 
@@ -146,10 +166,13 @@ const routes = (values: ConfigFlagValues, repo: string) =>
   loadRoutes({ flag: values.routes, cwd: repo, home: stateDir() }, BACKEND_NAMES)
 
 const run = async (file: string, repo: string, values: RunFlags) => {
-  const effectiveConfig = config(values)
-  const runRoutes = routes(values, repo)
-  const budget = values.budget === undefined ? null : parseBudget(values.budget)
-  const workflow = await loadWorkflow(resolveWorkflow(file, repo).path)
+  const effectiveConfig = await beforeStart('invalid-config', () => config(values))
+  const runRoutes = await beforeStart('invalid-config', () => routes(values, repo))
+  const budget = await beforeStart('invalid-config', () =>
+    values.budget === undefined ? null : parseBudget(values.budget),
+  )
+  const path = await beforeStart('workflow-not-found', () => resolveWorkflow(file, repo).path)
+  const workflow = await beforeStart('invalid-workflow', () => loadWorkflow(path))
   if (!values.foreground) {
     const runId = makeRunId(String(workflow.meta.name), new Date())
     return detach(runId, ['run', workflow.filename, '--run-id', runId, '--cwd', repo, ...forwardedFlags(values)])
@@ -170,8 +193,9 @@ const run = async (file: string, repo: string, values: RunFlags) => {
 const warn = (message: string) => process.stderr.write(`perigeo: warning: ${message}\n`)
 
 const resume = async (runId: string, values: ResumeFlags) => {
-  const effectiveConfig = config(values)
-  const runRoutes = routes(values, runRepo(stateDir(), runId))
+  const effectiveConfig = await beforeStart('invalid-config', () => config(values))
+  const repo = runRepo(stateDir(), runId)
+  const runRoutes = await beforeStart('invalid-config', () => routes(values, repo))
   if (!values.foreground) {
     headMovedWarning(stateDir(), runId).forEach(warn)
     return detach(runId, [
@@ -228,6 +252,8 @@ const main = async (argv: string[]) => {
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {
-  process.stderr.write(`perigeo: ${String(error)}\n`)
+  const failure = error instanceof StartFailure ? error : undefined
+  process.stderr.write(`perigeo: ${String(failure ? failure.error : error)}\n`)
+  if (failure) process.stderr.write(`perigeo: failure: ${failure.reason}\n`)
   process.exitCode = 1
 })

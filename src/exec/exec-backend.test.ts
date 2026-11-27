@@ -117,6 +117,23 @@ describe('the exec backend', () => {
     )
   })
 
+  const failureReasonOf = (outcome: Promise<unknown>) =>
+    outcome.then(
+      () => undefined,
+      (error: BackendError) => error.details.failureReason,
+    )
+
+  test('names a non-zero exit and a too long stdout command-failed, and a killed block killed', async () => {
+    assert.deepEqual(
+      [
+        await failureReasonOf(exec(sh('exit 3'))),
+        await failureReasonOf(exec(sh('yes 0123456789'))),
+        await failureReasonOf(exec(sh('kill -KILL $$'))),
+      ],
+      ['command-failed', 'command-failed', 'killed'],
+    )
+  })
+
   test('a non-zero exit gives only the tail of a long stderr', async () => {
     const error = await exec(sh('i=0; while [ $i -lt 500 ]; do echo "line $i" >&2; i=$((i+1)); done; exit 1')).catch(
       (caught: Error) => caught,
@@ -216,6 +233,7 @@ describe('the exec backend', () => {
     })
 
     await assert.rejects(exec(sh('echo a')), failure('spawn-failed', /^sh could not start: /))
+    assert.equal(await failureReasonOf(exec(sh('echo a'))), 'binary-not-found')
   })
 
   test('takes no backend slot and is named exec', () => {

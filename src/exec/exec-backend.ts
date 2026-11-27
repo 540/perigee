@@ -1,5 +1,12 @@
 import { spawn } from 'node:child_process'
-import { type AgentRequest, type AgentResult, type Backend, BackendError, NO_TOKENS } from '../backends/backend.ts'
+import {
+  type AgentRequest,
+  type AgentResult,
+  type Backend,
+  BackendError,
+  NO_TOKENS,
+  startFailureReason,
+} from '../backends/backend.ts'
 import { schemaProblem } from '../backends/structured-output.ts'
 import { groupAlive } from '../runtime/process-groups.ts'
 import { shellBlock } from './shell-block.ts'
@@ -43,7 +50,12 @@ const runShell = (block: string, request: AgentRequest) =>
       settled = true
       if (drainTimer) clearTimeout(drainTimer)
       request.signal?.removeEventListener('abort', kill)
-      if (startError) reject(new BackendError('spawn-failed', `sh could not start: ${startError.message}`))
+      if (startError)
+        reject(
+          new BackendError('spawn-failed', `sh could not start: ${startError.message}`, {
+            failureReason: startFailureReason(startError),
+          }),
+        )
       else if (request.signal?.aborted) reject(request.signal.reason)
       else resolve({ stdout, stderr, code, signal, overflow })
     }
@@ -97,10 +109,14 @@ export class ExecBackend implements Backend {
     if (block === undefined) throw new BackendError('error', `${this.#rule}: the prompt has no fenced sh or bash block`)
     const exit = await runShell(block, request)
     if (exit.overflow)
-      throw new BackendError('error', `${this.#rule}: the sh block printed more than ${MAX_STDOUT_CHARS} characters`)
+      throw new BackendError('error', `${this.#rule}: the sh block printed more than ${MAX_STDOUT_CHARS} characters`, {
+        failureReason: 'command-failed',
+      })
     if (exit.code !== 0) {
       const ending = exit.code === null ? `was killed by ${exit.signal}` : `exited with code ${exit.code}`
-      throw new BackendError('error', withStderr(`${this.#rule}: the sh block ${ending}`, exit.stderr))
+      throw new BackendError('error', withStderr(`${this.#rule}: the sh block ${ending}`, exit.stderr), {
+        failureReason: exit.code === null ? 'killed' : 'command-failed',
+      })
     }
     const stdout = exit.stdout.trim()
     return { output: request.schema ? this.#structured(stdout, request.schema, exit.stderr) : stdout, usage: NO_USAGE }

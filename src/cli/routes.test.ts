@@ -125,7 +125,7 @@ describe('routes file through the CLI', () => {
     assert.equal(child.status, 1)
     assert.equal(
       child.stderr,
-      `perigeo: Error: invalid routes ${repoRoutes}: /implement/0/backend must be one of claude-cli, codex-cli, opencode-cli\n`,
+      `perigeo: Error: invalid routes ${repoRoutes}: /implement/0/backend must be one of claude-cli, codex-cli, opencode-cli\nperigeo: failure: invalid-config\n`,
     )
     assert.equal(child.created(), false)
   })
