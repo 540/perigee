@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
+import { SETTING_SOURCES } from '../backends/claude-cli/claude-cli-backend.ts'
 import { BACKEND_NAMES, configuredRunOptions, loadConfig, PERMISSION_MODES } from '../config/config.ts'
 import { makeRunId, readJournal } from '../journal/run-directory.ts'
 import { loadWorkflow } from '../loader/load-workflow.ts'
@@ -19,7 +20,7 @@ import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--dangerously-skip-permissions] [--routes FILE]'
+  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]'
 
 type ConfigFlagValues = {
   concurrency?: string
@@ -27,6 +28,7 @@ type ConfigFlagValues = {
   model?: string
   'permission-mode'?: string
   'disallowed-tools'?: string[]
+  'setting-sources'?: string
   'dangerously-skip-permissions'?: boolean
   routes?: string
 }
@@ -114,9 +116,9 @@ const waitForStart = async (runId: string, pid: number, before: number) => {
 }
 
 const forwardedFlags = (values: RunFlags) => [
-  ...(['args', 'budget', 'concurrency', 'agent-timeout', 'model', 'permission-mode'] as const).flatMap((flag) =>
-    values[flag] === undefined ? [] : [`--${flag}`, values[flag]],
-  ),
+  ...(
+    ['args', 'budget', 'concurrency', 'agent-timeout', 'model', 'permission-mode', 'setting-sources'] as const
+  ).flatMap((flag) => (values[flag] === undefined ? [] : [`--${flag}`, values[flag]])),
   ...(values['disallowed-tools'] ?? []).flatMap((rule) => ['--disallowed-tools', rule]),
   ...(values['dangerously-skip-permissions'] ? ['--dangerously-skip-permissions'] : []),
   ...(values.routes === undefined ? [] : ['--routes', resolve(values.routes)]),
@@ -152,6 +154,14 @@ const parsePermissionMode = (value: string | undefined) => {
   return value
 }
 
+const parseSettingSources = (value: string | undefined) => {
+  if (value === undefined) return undefined
+  const sources = value.split(',')
+  if (sources.some((source) => !SETTING_SOURCES.includes(source)))
+    throw new Error(`--setting-sources expects a comma-separated list of ${SETTING_SOURCES.join(', ')}: ${value}`)
+  return sources
+}
+
 const config = (values: ConfigFlagValues) =>
   loadConfig(stateDir(), {
     concurrency: parsePositive('concurrency', values.concurrency, (n) => Number.isInteger(n) && n > 0),
@@ -160,6 +170,7 @@ const config = (values: ConfigFlagValues) =>
     skipPermissions: values['dangerously-skip-permissions'],
     permissionMode: parsePermissionMode(values['permission-mode']),
     disallowedTools: values['disallowed-tools'],
+    settingSources: parseSettingSources(values['setting-sources']),
   })
 
 const routes = (values: ConfigFlagValues, repo: string) =>
@@ -232,6 +243,7 @@ const main = async (argv: string[]) => {
       model: { type: 'string' },
       'permission-mode': { type: 'string' },
       'disallowed-tools': { type: 'string', multiple: true },
+      'setting-sources': { type: 'string' },
       'dangerously-skip-permissions': { type: 'boolean' },
       routes: { type: 'string' },
     },

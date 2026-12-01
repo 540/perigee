@@ -155,6 +155,34 @@ describe('configuration', () => {
     assert.deepEqual(argv.slice(argv.indexOf('--disallowedTools') + 1, argv.indexOf('--model')), rules)
   })
 
+  test('--setting-sources reaches claude and wins over the file', () => {
+    const child = perigeo({
+      config: claudeConfig({ settingSources: ['user', 'project'] }),
+      flags: ['--setting-sources', 'project,local'],
+    })
+
+    assert.equal(child.status, 0, child.stderr)
+    const claude = child.effective().backends['claude-cli']
+    assert.deepEqual(claude.settingSources, ['project', 'local'])
+    const { argv } = child.calls()[0]
+    assert.equal(argv[argv.indexOf('--setting-sources') + 1], 'project,local')
+  })
+
+  test('without settingSources claude reads every source of settings', () => {
+    const child = perigeo({})
+
+    const { argv } = child.calls()[0]
+    assert.ok(!argv.includes('--setting-sources'))
+  })
+
+  test('--setting-sources with an unknown source exits 1 before launching any agent', () => {
+    const child = perigeo({ flags: ['--setting-sources', 'project,global'] })
+
+    assert.equal(child.status, 1)
+    assert.match(child.stderr, /--setting-sources expects/)
+    assert.equal(child.launched(), false)
+  })
+
   for (const c of configErrors.cases) {
     test(`${c.id}: config file ${c.fileContent} exits ${c.exitCode} before launching any agent`, () => {
       const child = perigeo({ config: c.fileContent === 'missing-file' ? undefined : c.fileContent })
@@ -178,6 +206,7 @@ describe('configuration', () => {
           concurrency: 6,
           permissionMode: 'acceptEdits',
           disallowedTools: FORBIDDEN,
+          settingSources: null,
           model: null,
         },
         'codex-cli': CODEX_DEFAULTS,
@@ -200,6 +229,7 @@ describe('configuration', () => {
             concurrency: 2,
             permissionMode: 'plan',
             disallowedTools: ['Bash', 'Workflow'],
+            settingSources: ['project'],
             model: 'sonnet',
           },
         },
@@ -219,6 +249,7 @@ describe('configuration', () => {
           concurrency: 2,
           permissionMode: 'plan',
           disallowedTools: [...FORBIDDEN, 'Bash'],
+          settingSources: ['project'],
           model: 'sonnet',
         },
         'codex-cli': CODEX_DEFAULTS,

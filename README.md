@@ -33,9 +33,11 @@ perigeo resume <runId>                          # reanudar reutilizando los agen
 
 `run` deja la ejecución en segundo plano: cerrar la vista con Ctrl+C no la para. Con `--foreground` se queda en primer plano.
 
-Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--routes FILE` y `--dangerously-skip-permissions`.
+Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--setting-sources LIST`, `--routes FILE` y `--dangerously-skip-permissions`.
 
 `--permission-mode` cambia el modo de permisos de `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` o `plan`) y gana al de `config.json`. `--disallowed-tools` se repite, una regla por flag, y cada regla se suma a las herramientas prohibidas por defecto y a las de `config.json`. Los dos solo afectan al backend `claude-cli`.
+
+`--setting-sources` (o `settingSources` en `config.json`) es la lista, separada por comas, de las fuentes de ajustes que lee `claude -p`: `user`, `project` y `local`. Con `project,local`, un agente no carga los plugins, hooks, skills, `CLAUDE.md` ni servidores MCP del usuario, y su contexto por turno baja a la mitad; el `.mcp.json` y el `.claude/settings.json` del repo siguen valiendo. Sin la opción, `claude -p` lee todas, como hasta ahora. Solo afecta al backend `claude-cli`.
 
 Claude Code puede arrancar en otro modo sin avisar: con `auto` pedido y el modo auto desactivado (`disableAutoMode`), arranca en `default`, y en `-p` nadie aprueba nada. perigeo lee el modo del evento `init`, lo guarda como `effectivePermissionMode` en el `agent-end` y, si no es el pedido (`manual` cuenta como `default`), corta el agente nada más arrancar y falla la ejecución con un error que nombra los dos modos. El `agent-end` también guarda `permissionDenials`: cuántas veces Claude Code denegó cada herramienta, sin el contenido de la acción.
 

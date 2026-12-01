@@ -44,6 +44,7 @@ export type ClaudeCliSettings = {
   concurrency: number
   permissionMode: string
   disallowedTools: string[]
+  settingSources: string[] | null
 }
 
 export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
@@ -52,7 +53,10 @@ export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
   concurrency: 6,
   permissionMode: 'acceptEdits',
   disallowedTools: ['Workflow', 'ScheduleWakeup', 'CronCreate', 'CronDelete', 'RemoteTrigger'],
+  settingSources: null,
 }
+
+export const SETTING_SOURCES = ['user', 'project', 'local']
 
 const API_KEY_VARIABLES = ['ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN']
 
@@ -78,6 +82,7 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   '--no-session-persistence',
   '--settings',
   JSON.stringify({ outputStyle: 'default' }),
+  ...(settings.settingSources ? ['--setting-sources', settings.settingSources.join(',')] : []),
   '--disallowedTools',
   ...settings.disallowedTools,
   ...(request.schema ? ['--json-schema', JSON.stringify(request.schema)] : []),

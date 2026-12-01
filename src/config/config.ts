@@ -6,6 +6,7 @@ import {
   CLAUDE_CLI_DEFAULTS,
   ClaudeCliBackend,
   type ClaudeCliSettings,
+  SETTING_SOURCES,
 } from '../backends/claude-cli/claude-cli-backend.ts'
 import { CODEX_CLI_DEFAULTS, CodexCliBackend, type CodexCliSettings } from '../backends/codex-cli/codex-cli-backend.ts'
 import {
@@ -38,6 +39,7 @@ export type ConfigFlags = {
   skipPermissions?: boolean
   permissionMode?: string
   disallowedTools?: string[]
+  settingSources?: string[]
 }
 
 export const PERMISSION_MODES = ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan']
@@ -72,6 +74,7 @@ const SCHEMA = {
             concurrency: count,
             permissionMode: { enum: PERMISSION_MODES },
             disallowedTools: { type: 'array', items: { type: 'string' } },
+            settingSources: { type: 'array', items: { enum: SETTING_SOURCES }, minItems: 1, uniqueItems: true },
             model: { type: 'string', minLength: 1 },
           },
         },
@@ -140,6 +143,7 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
             ...(flags.disallowedTools ?? []),
           ]),
         ],
+        settingSources: flags.settingSources ?? claude.settingSources,
         model: flags.model ?? claude.model,
       },
       'codex-cli': {
