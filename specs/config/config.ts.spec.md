@@ -9,9 +9,9 @@ predictable: spec
 <!-- predictable:module-summary=Loads and validates the project configuration, including per-backend settings for the Claude, Codex, and Opencode CLI backends, that governs how workflow runs behave. -->
 **Areas:** Config
 
-`BACKEND_NAMES` lists the backends a config and a routes file can name (`claude-cli`, `codex-cli`, `opencode-cli`). `configuredRunOptions(config, routes)` builds one backend per configured backend in `backendsFor` and returns them as `backends`, each with the `model` of that backend as its default model. The default backend of a run is always `claude-cli`: the default route is the `claude-cli` entry, so an agent that a rule routes to `claude-cli` shares its instance and its concurrency limit. A routes file is the only way to choose a backend or to map a model; the config has no default backend and no model alias map, and the schema rejects `defaultBackend` and a `models` key of a backend as unknown keys. It passes the loaded `routes` to the run unchanged, and records the path of the routes file (or `null`) in `effectiveConfig.routes`.
-
 `config.ts` — Config. Checks: “`loadConfig` throws `Error` unless `validate`(`file`) returns true.” and 1 more. 2 requirements: 2 verified. 1 stated failure.
+
+`loadConfig(stateDir, flags)` reads `config.json` of `stateDir` (no file is an empty config) and fails with `invalid config <path>: …` when it does not match the schema. The `settingSources` of `claude-cli` must be a non-empty list of distinct names from `SETTING_SOURCES` (`user`, `project`, `local`); `flags.settingSources`, when given, replaces the one of the file, and with neither the effective value is `null`.
 
 ### Declarations
 
@@ -49,7 +49,7 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:subject=config.loadConfig -->
 
-- **Code locations:** [src/config/config.ts:117-160](../../src/config/config.ts#L117-L160)
+- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/REQ-0001.md -->
 
@@ -70,7 +70,7 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:canonical=`config.loadConfig` only works when `validate`(`file`) returns true. -->
 
-- **Code locations:** [src/config/config.ts:117-160](../../src/config/config.ts#L117-L160)
+- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0055.md -->
 
@@ -87,6 +87,6 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:canonical=`config.loadConfig` only works when it is not the case that (`validate`(`file`) returns true and the `auth` of `claude` is equal to "api-key" and the `ANTHROPIC_API_KEY` of the `env` of `process` is missing, empty, zero or false). -->
 
-- **Code locations:** [src/config/config.ts:117-160](../../src/config/config.ts#L117-L160)
+- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0056.md -->

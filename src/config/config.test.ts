@@ -183,6 +183,16 @@ describe('configuration', () => {
     assert.equal(child.launched(), false)
   })
 
+  for (const settingSources of [['global'], [], ['project', 'project']]) {
+    test(`config file settingSources ${JSON.stringify(settingSources)} exits 1 before launching any agent`, () => {
+      const child = perigeo({ config: claudeConfig({ settingSources }) })
+
+      assert.equal(child.status, 1)
+      assert.match(child.stderr, /invalid config .*\/backends\/claude-cli\/settingSources/)
+      assert.equal(child.launched(), false)
+    })
+  }
+
   for (const c of configErrors.cases) {
     test(`${c.id}: config file ${c.fileContent} exits ${c.exitCode} before launching any agent`, () => {
       const child = perigeo({ config: c.fileContent === 'missing-file' ? undefined : c.fileContent })

@@ -11,8 +11,7 @@ predictable: spec
 
 `run` and `resume` load the routes file before any agent, with `loadRoutes` and the names in `BACKEND_NAMES`. `run` looks from the directory of the run; `resume` looks from the `repo` that `run.json` records, so it finds the same files as the run. `run` loads the file before it detaches, so an invalid file fails in the parent process, and it forwards `--routes` as an absolute path to the child. A foreground `run` or `resume` writes one line `perigeo: warning: route <section>[<index>] <match as JSON> matched no agent` to stderr for each rule that matched no agent; stdout keeps only the result.
 
-`main.ts` — Main. Can fail: “`main` can fail with the error "usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
-CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]".” 1 requirement: 1 violated. 24 stated failures.
+`--setting-sources LIST` takes a comma-separated list of `user`, `project` and `local`; any other name fails with `--setting-sources expects a comma-separated list of user, project, local: <value>` and exit 1 before any agent starts. The list reaches the config as `settingSources`, so it wins over the config file, and a detached `run` forwards `--setting-sources` to its child.
 
 ### Declarations
 
@@ -33,7 +32,7 @@ CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permissio
 - `parsePositive`(`flag`, `value`, `valid`) — internal; can fail with the error "--"
 - `parsePermissionMode`(`value`) — internal; can fail with the error "--permission-mode expects one of"
 - `config`(`values`) — internal; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition
-- `routes`(`values`, `repo`) — internal; can fail with the error "routes file not found:" and the error "invalid routes" — it delegates to `loadRoutes`, which enforces that precondition
+- `routes`(`values`, `repo`) — internal, no requirement inferred
 - `run`(`file`, `repo`, `values`) — internal; can be rejected with the error "--budget expects a number of output tokens, optionally with a k suffix:" — it delegates to `parseBudget`, which enforces that precondition; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
 - `warn`(`message`) — internal, no requirement inferred
 - `resume`(`runId`, `values`) — internal; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
@@ -65,7 +64,7 @@ CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permissio
 
 <!-- predictable:subject=main.main -->
 
-- **Code locations:** [src/cli/main.ts:180-213](../../src/cli/main.ts#L180-L213)
+- **Code locations:** [src/cli/main.ts:229-264](../../src/cli/main.ts#L229-L264)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0001.md -->
 
@@ -76,7 +75,7 @@ Calling `main` can be rejected with the error "--budget expects a number of outp
 
 <!-- predictable:subject=main.main -->
 
-- **Code locations:** [src/cli/main.ts:180-213](../../src/cli/main.ts#L180-L213)
+- **Code locations:** [src/cli/main.ts:229-264](../../src/cli/main.ts#L229-L264)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0014.md -->
 
@@ -87,7 +86,7 @@ Calling `main` can be rejected with the error "--" — it delegates to `parsePos
 
 <!-- predictable:subject=main.main -->
 
-- **Code locations:** [src/cli/main.ts:180-213](../../src/cli/main.ts#L180-L213)
+- **Code locations:** [src/cli/main.ts:229-264](../../src/cli/main.ts#L229-L264)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0015.md -->
 
@@ -98,7 +97,7 @@ Calling `main` can be rejected with the error "--permission-mode expects one of"
 
 <!-- predictable:subject=main.main -->
 
-- **Code locations:** [src/cli/main.ts:180-213](../../src/cli/main.ts#L180-L213)
+- **Code locations:** [src/cli/main.ts:229-264](../../src/cli/main.ts#L229-L264)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0016.md -->
 
@@ -109,7 +108,7 @@ Calling `main` can be rejected with the error "run" — it delegates to `waitFor
 
 <!-- predictable:subject=main.main -->
 
-- **Code locations:** [src/cli/main.ts:180-213](../../src/cli/main.ts#L180-L213)
+- **Code locations:** [src/cli/main.ts:229-264](../../src/cli/main.ts#L229-L264)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0017.md -->
 
@@ -122,7 +121,7 @@ When `parseBudget` is called, if `the match equals null` then the call is reject
 
 <!-- predictable:subject=main.parseBudget -->
 
-- **Code locations:** [src/cli/main.ts:109-113](../../src/cli/main.ts#L109-L113)
+- **Code locations:** [src/cli/main.ts:139-143](../../src/cli/main.ts#L139-L143)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0002.md -->
 
@@ -135,7 +134,7 @@ Calling `parsePermissionMode` can fail with the error "--permission-mode expects
 
 <!-- predictable:subject=main.parsePermissionMode -->
 
-- **Code locations:** [src/cli/main.ts:121-125](../../src/cli/main.ts#L121-L125)
+- **Code locations:** [src/cli/main.ts:151-155](../../src/cli/main.ts#L151-L155)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0003.md -->
 
@@ -148,7 +147,7 @@ Calling `parsePositive` can fail with the error "--".
 
 <!-- predictable:subject=main.parsePositive -->
 
-- **Code locations:** [src/cli/main.ts:115-119](../../src/cli/main.ts#L115-L119)
+- **Code locations:** [src/cli/main.ts:145-149](../../src/cli/main.ts#L145-L149)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0004.md -->
 
@@ -161,7 +160,7 @@ Calling `waitForStart` can fail with the error `run`.
 
 <!-- predictable:subject=main.waitForStart -->
 
-- **Code locations:** [src/cli/main.ts:82-87](../../src/cli/main.ts#L82-L87)
+- **Code locations:** [src/cli/main.ts:111-116](../../src/cli/main.ts#L111-L116)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0005.md -->
 
@@ -175,7 +174,7 @@ CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permissio
 
 <!-- predictable:subject=main.__moduleInit__ -->
 
-- **Code locations:** [src/cli/main.ts:215-218](../../src/cli/main.ts#L215-L218)
+- **Code locations:** [src/cli/main.ts:266-271](../../src/cli/main.ts#L266-L271)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0006.md -->
 
@@ -186,7 +185,7 @@ Calling `__moduleInit__` can be rejected with the error "--budget expects a numb
 
 <!-- predictable:subject=main.__moduleInit__ -->
 
-- **Code locations:** [src/cli/main.ts:215-218](../../src/cli/main.ts#L215-L218)
+- **Code locations:** [src/cli/main.ts:266-271](../../src/cli/main.ts#L266-L271)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0007.md -->
 
@@ -197,7 +196,7 @@ Calling `__moduleInit__` can be rejected with the error "--" — it delegates to
 
 <!-- predictable:subject=main.__moduleInit__ -->
 
-- **Code locations:** [src/cli/main.ts:215-218](../../src/cli/main.ts#L215-L218)
+- **Code locations:** [src/cli/main.ts:266-271](../../src/cli/main.ts#L266-L271)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0008.md -->
 
@@ -208,7 +207,7 @@ Calling `__moduleInit__` can be rejected with the error "--permission-mode expec
 
 <!-- predictable:subject=main.__moduleInit__ -->
 
-- **Code locations:** [src/cli/main.ts:215-218](../../src/cli/main.ts#L215-L218)
+- **Code locations:** [src/cli/main.ts:266-271](../../src/cli/main.ts#L266-L271)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0009.md -->
 
@@ -219,7 +218,7 @@ Calling `__moduleInit__` can be rejected with the error "run" — it delegates t
 
 <!-- predictable:subject=main.__moduleInit__ -->
 
-- **Code locations:** [src/cli/main.ts:215-218](../../src/cli/main.ts#L215-L218)
+- **Code locations:** [src/cli/main.ts:266-271](../../src/cli/main.ts#L266-L271)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0010.md -->
 
@@ -232,7 +231,7 @@ Calling `config` can be rejected with the error "--" — it delegates to `parseP
 
 <!-- predictable:subject=main.config -->
 
-- **Code locations:** [src/cli/main.ts:127-135](../../src/cli/main.ts#L127-L135)
+- **Code locations:** [src/cli/main.ts:165-174](../../src/cli/main.ts#L165-L174)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0011.md -->
 
@@ -243,7 +242,7 @@ Calling `config` can be rejected with the error "--permission-mode expects one o
 
 <!-- predictable:subject=main.config -->
 
-- **Code locations:** [src/cli/main.ts:127-135](../../src/cli/main.ts#L127-L135)
+- **Code locations:** [src/cli/main.ts:165-174](../../src/cli/main.ts#L165-L174)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0012.md -->
 
@@ -256,7 +255,7 @@ Calling `detach` can be rejected with the error "run" — it delegates to `waitF
 
 <!-- predictable:subject=main.detach -->
 
-- **Code locations:** [src/cli/main.ts:97-107](../../src/cli/main.ts#L97-L107)
+- **Code locations:** [src/cli/main.ts:127-137](../../src/cli/main.ts#L127-L137)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0013.md -->
 
@@ -269,7 +268,7 @@ Calling `resume` can be rejected with the error "--" — it delegates to `parseP
 
 <!-- predictable:subject=main.resume -->
 
-- **Code locations:** [src/cli/main.ts:159-178](../../src/cli/main.ts#L159-L178)
+- **Code locations:** [src/cli/main.ts:206-227](../../src/cli/main.ts#L206-L227)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0018.md -->
 
@@ -280,7 +279,7 @@ Calling `resume` can be rejected with the error "--permission-mode expects one o
 
 <!-- predictable:subject=main.resume -->
 
-- **Code locations:** [src/cli/main.ts:159-178](../../src/cli/main.ts#L159-L178)
+- **Code locations:** [src/cli/main.ts:206-227](../../src/cli/main.ts#L206-L227)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0019.md -->
 
@@ -291,7 +290,7 @@ Calling `resume` can be rejected with the error "run" — it delegates to `waitF
 
 <!-- predictable:subject=main.resume -->
 
-- **Code locations:** [src/cli/main.ts:159-178](../../src/cli/main.ts#L159-L178)
+- **Code locations:** [src/cli/main.ts:206-227](../../src/cli/main.ts#L206-L227)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0020.md -->
 
@@ -304,7 +303,7 @@ Calling `run` can be rejected with the error "--budget expects a number of outpu
 
 <!-- predictable:subject=main.run -->
 
-- **Code locations:** [src/cli/main.ts:137-155](../../src/cli/main.ts#L137-L155)
+- **Code locations:** [src/cli/main.ts:179-202](../../src/cli/main.ts#L179-L202)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0021.md -->
 
@@ -315,7 +314,7 @@ Calling `run` can be rejected with the error "--" — it delegates to `parsePosi
 
 <!-- predictable:subject=main.run -->
 
-- **Code locations:** [src/cli/main.ts:137-155](../../src/cli/main.ts#L137-L155)
+- **Code locations:** [src/cli/main.ts:179-202](../../src/cli/main.ts#L179-L202)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0022.md -->
 
@@ -326,7 +325,7 @@ Calling `run` can be rejected with the error "--permission-mode expects one of" 
 
 <!-- predictable:subject=main.run -->
 
-- **Code locations:** [src/cli/main.ts:137-155](../../src/cli/main.ts#L137-L155)
+- **Code locations:** [src/cli/main.ts:179-202](../../src/cli/main.ts#L179-L202)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0023.md -->
 
@@ -337,7 +336,7 @@ Calling `run` can be rejected with the error "run" — it delegates to `waitForS
 
 <!-- predictable:subject=main.run -->
 
-- **Code locations:** [src/cli/main.ts:137-155](../../src/cli/main.ts#L137-L155)
+- **Code locations:** [src/cli/main.ts:179-202](../../src/cli/main.ts#L179-L202)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/REQ-0024.md -->
 
@@ -354,6 +353,6 @@ Calling `run` can be rejected with the error "run" — it delegates to `waitForS
 
 <!-- predictable:vc=site.payload-shape-assumed.JSON-parse---.8522f176 -->
 
-- **Code locations:** [src/cli/main.ts:34-39](../../src/cli/main.ts#L34-L39)
+- **Code locations:** [src/cli/main.ts:40-45](../../src/cli/main.ts#L40-L45)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-056/BEH-0002.md -->

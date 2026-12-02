@@ -135,6 +135,23 @@ describe('perigeo run', () => {
     assert.equal(code, 0)
   })
 
+  test('hands --setting-sources to the detached run', async () => {
+    const repo = makeTempDir()
+    const stateDir = makeTempDir()
+    writeFileSync(join(repo, 'wf.mjs'), `${SCRIPT.split('\n')[0]}\nreturn 1\n`)
+
+    const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--setting-sources', 'project,local'], {
+      cwd: repo,
+      env: { ...process.env, PERIGEO_HOME: stateDir },
+    })
+    const { stdout, code } = await exited(child)
+
+    assert.equal(code, 0)
+    const runId = stdout.split('\n')[0]
+    const run = JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8'))
+    assert.deepEqual(run.effectiveConfig.backends['claude-cli'].settingSources, ['project', 'local'])
+  })
+
   test('leaves the --budget of a detached run in its run-start', async () => {
     const repo = makeTempDir()
     const stateDir = makeTempDir()

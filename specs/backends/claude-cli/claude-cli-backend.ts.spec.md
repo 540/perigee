@@ -9,9 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=This module implements the Claude CLI backend, adapting the Claude Code command-line tool as a runtime backend for executing workflow agents and parsing its structured result and usage events. -->
 **Areas:** Claude CLI Backend
 
-**Areas:** Claude CLI Backend
-
-`ClaudeCliBackend` implements `Backend` with the name `claude-cli` and the `maxConcurrency` of its settings (`concurrency`; `CLAUDE_CLI_DEFAULTS` gives `claude`, `subscription`, 6, `acceptEdits` and the disallowed tools `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger`). `run(request)` starts the configured binary as `claude -p --output-format stream-json --verbose` with the permission mode, `--no-session-persistence`, the disallowed tools and the flags the request asks for (schema, model, effort, agent type), in `request.cwd`, in a process group of its own, with `PERIGEO_RUN_PID` set to the pid of the process that runs the agents and, with `subscription` auth, without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. It writes the prompt to stdin, never to the arguments, gives the pid of the group to `request.onProcessGroup`, and appends every chunk of stdout to `request.transcriptPath` when there is one.
+`ClaudeCliBackend` implements `Backend` with the name `claude-cli` and the `maxConcurrency` of its settings (`concurrency`; `CLAUDE_CLI_DEFAULTS` gives `claude`, `subscription`, 6, `acceptEdits`, the disallowed tools `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger`, and `null` setting sources). `SETTING_SOURCES` lists the sources of settings claude can read: `user`, `project` and `local`. `run(request)` starts the configured binary as `claude -p --output-format stream-json --verbose` with the permission mode, `--no-session-persistence`, `--setting-sources` with the setting sources joined by commas when they are not `null` (with `null` it passes no `--setting-sources`, so claude reads every source), the disallowed tools and the flags the request asks for (schema, model, effort, agent type), in `request.cwd`, in a process group of its own, with `PERIGEO_RUN_PID` set to the pid of the process that runs the agents and, with `subscription` auth, without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. It writes the prompt to stdin, never to the arguments, gives the pid of the group to `request.onProcessGroup`, and appends every chunk of stdout to `request.transcriptPath` when there is one.
 
 When the `init` event reports a permission mode other than the requested one (`manual` is reported as `default`), it kills claude at once and fails with `spawn-failed` and `claude started in permission mode "<effective>" instead of "<requested>"`, with a hint about `disableAutoMode` when `auto` was requested; an `init` event with no `permissionMode` skips the check. A successful result, and every failure after the `init`, carry the mode claude reports in `effectivePermissionMode`.
 
@@ -77,6 +75,8 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=il1.null-dereference -->
 
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:324-327](../../../src/backends/claude-cli/claude-cli-backend.ts#L324-L327)
+
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0038.md -->
 
 #### ClaudeCliBackend.run <!-- predictable:group -->
@@ -90,6 +90,8 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=il2.null-dereference -->
 
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-474](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L474)
+
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0039.md -->
 
 ##### ANL-0040 [implemented, verified]
@@ -100,6 +102,8 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 <!-- predictable:subject=ClaudeCliBackend.run -->
 
 <!-- predictable:vc=il1.null-dereference -->
+
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-474](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L474)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0040.md -->
 
