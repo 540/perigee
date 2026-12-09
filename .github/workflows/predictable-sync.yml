@@ -22,7 +22,9 @@
 # it describes and who asked, and `<branch>/.predictable-code/` holds the datasets. It never commits
 # to your code's branches and opens no pull request for an analysis. A fix, an authored spec or its
 # documentation is a change to your code, so each of those is proposed as a pull request on its
-# own branch. An analysis asks no model and is never handed a model key of yours: only a fix, a
+# own branch. Where the repository agent merges approved pull requests in a TRAIN (v105), the train
+# is one more such branch, `predictable/merge-train/<run>`, which merges those pull requests' approved
+# heads; their own branches are never pushed to. An analysis asks no model and is never handed a model key of yours: only a fix, a
 # spec whose requirements a model writes, or a run that writes the specs' missing descriptions —
 # each one started by a person — reads the key of the agent engine you chose: an `ANTHROPIC_API_KEY`
 # secret for Claude Code, `OPENAI_API_KEY` for Codex, `COPILOT_GITHUB_TOKEN` for GitHub Copilot
@@ -35,7 +37,7 @@
 # The stamp below is how the Control Center knows whether this repository is running a
 # current copy. It is compared as a NUMBER, never as a diff, so your own edits to this
 # file — a bigger `runner:`, a different `heap_mb` — are yours and are left alone.
-# predictable-workflow-version: 102
+# predictable-workflow-version: 109
 name: Predictable Code
 # EACH RUN NAMES ITS TARGET (v94, #2917), so the Control Center finds the run a dispatch started
 # among several started together — a crew's agents dispatch side by side (`RUN_TITLE_PREFIX`).
@@ -1482,7 +1484,11 @@ jobs:
           fi
           rm -rf "$pc_home"
 
+      # NOT FOR A DESCRIPTION RUN (v106): `spec-fill-descriptions` reads the published analysis and
+      # asks a model; it analyses nothing and builds no Lean, so restoring and keeping the analysis's
+      # reuse store and the Lean workspaces cost it about two minutes of a thirteen-minute run.
       - name: Restore what the last analysis can reuse
+        if: inputs.command != 'spec-fill-descriptions'
         uses: actions/cache/restore@v5
         with:
           path: |
@@ -1521,6 +1527,7 @@ jobs:
       # subdirectory has its `.lake/` below the workspace's root.
       - name: Restore the Lean workspaces
         id: leanws
+        if: inputs.command != 'spec-fill-descriptions'
         uses: actions/cache/restore@v5
         with:
           path: |
@@ -1533,6 +1540,7 @@ jobs:
 
       - name: Restore the Lean dependencies
         id: leanpkgs
+        if: inputs.command != 'spec-fill-descriptions'
         uses: actions/cache/restore@v5
         with:
           path: ${{ runner.temp }}/predictable-lean-workspaces/**/.lake/packages
@@ -1540,6 +1548,27 @@ jobs:
           restore-keys: |
             predictable-lean-pkgs-${{ hashFiles('**/lake-manifest.json', '**/lean-toolchain', '!.predictable-code/**', '!**/node_modules/**') }}-
             predictable-lean-pkgs-
+
+      # THE AGENT'S CONNECTORS' SECRETS (v108, #3549), in a step of their own that runs nothing else:
+      # the workflow cannot read a secret by a name it learns at run time except through
+      # `toJSON(secrets)`, so this step alone sees them all, keeps the `PC_MCP_*` ones in an
+      # owner-only file of the job's temp directory, masks each, and ends. The Run step reads only
+      # that file, and only the names the Control Center's answer names (`pc_connectors`).
+      - name: Keep the agent's connector secrets
+        if: inputs.command == 'agent'
+        env:
+          PC_CONNECTOR_SECRETS: ${{ toJSON(secrets) }}
+        run: |
+          set -euo pipefail
+          held="${RUNNER_TEMP:-/tmp}/pc-connector-held.json"
+          ( umask 077
+            printf '%s' "$PC_CONNECTOR_SECRETS" \
+              | jq -c 'with_entries(select(.key | startswith("PC_MCP_")))' > "$held" )
+          unset PC_CONNECTOR_SECRETS
+          while IFS= read -r pc_value; do
+            [ -n "$pc_value" ] && echo "::add-mask::${pc_value}"
+          done < <(jq -r '.[]' "$held")
+          echo "PC_CONNECTOR_HELD=${held}" >> "$GITHUB_ENV"
 
       - name: Run
         id: analyse
@@ -2719,6 +2748,51 @@ jobs:
               unset PC_ORG_TOKEN
               PC_ORG_ARGS=(--org-checkouts "$PC_ORG_DIR")
             fi
+            # THE AGENT'S CONNECTORS (v108, #3549). The previous step kept the `PC_MCP_*` secrets in an
+            # owner-only file (`PC_CONNECTOR_HELD`). The CONTROL CENTER decides what the session is
+            # given — never this request, which lives on a branch others can push to: from this job's
+            # OIDC token, for this run alone, it answers the connectors held to its seal, each with the
+            # tools the server lists NOW less those not allowed, and mints each OAuth connector's
+            # access token from the refresh secret handed to it (a rotated one written back). The list
+            # goes to the driver as a FILE of the job's temp directory, never argv, every value masked;
+            # the driver writes it in the engine's own form (`AgentEngine.lean`) and withholds one with
+            # a credential missing.
+            PC_CONNECTOR_ARGS=()
+            PC_CONNECTORS_FILE=""
+            pc_held="${PC_CONNECTOR_HELD:-}"
+            if [ -n "$pc_held" ] && [ -f "$pc_held" ] \
+                && jq -e '(.connectors // []) | length > 0' "$AGENT_REQUEST" >/dev/null 2>&1 \
+                && [ -n "${CONTROL_PLANE:-}" ] && [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
+              pc_answer="${RUNNER_TEMP:-/tmp}/pc-connector-answer-$$.json"
+              PC_CONNECTORS_FILE="${RUNNER_TEMP:-/tmp}/pc-connectors-$$.json"
+              pc_oidc=$(curl -sS -m 20 \
+                -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}" \
+                "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${CONTROL_PLANE}" | jq -r '.value // empty') || pc_oidc=""
+              if [ -n "$pc_oidc" ]; then
+                ( umask 077
+                  jq -c --slurpfile h "$pc_held" --arg run "${PC_TARGET}" \
+                    '{run: $run, refresh: ([.connectors[]? | select(.auth == "oauth")
+                       | {key: .id, value: ($h[0][(.secrets // {}).TOKEN // ""] // "")}] | from_entries)}' \
+                    "$AGENT_REQUEST" \
+                    | curl -sS -m 90 -X POST -H "Authorization: Bearer ${pc_oidc}" \
+                        -H 'content-type: application/json' --data-binary @- \
+                        "${CONTROL_PLANE}/api/cloud/agent-connectors" > "$pc_answer" ) || echo '{}' > "$pc_answer"
+                while IFS= read -r pc_value; do
+                  [ -n "$pc_value" ] && echo "::add-mask::${pc_value}"
+                done < <(jq -r '(.tokens // {}) | to_entries[] | .value' "$pc_answer" 2>/dev/null || true)
+                jq -r '(.failed // {}) | to_entries[] | "::warning::connector \(.key) is not given to this session: \(.value)"' "$pc_answer" 2>/dev/null || true
+                ( umask 077
+                  jq --slurpfile h "$pc_held" \
+                    '(.tokens // {}) as $t | [(.connectors // [])[] | . as $c | $c + {credentials:
+                       ((($c.secrets // {}) | to_entries | map({key: .key, value: ($h[0][.value] // "")}) | from_entries)
+                        + (if $c.auth == "oauth" then {TOKEN: ($t[$c.id] // "")} else {} end))}]' \
+                    "$pc_answer" > "$PC_CONNECTORS_FILE" ) || echo '[]' > "$PC_CONNECTORS_FILE"
+                PC_CONNECTOR_ARGS=(--connectors "$PC_CONNECTORS_FILE")
+              fi
+              unset pc_oidc
+              rm -f "$pc_answer"
+            fi
+            [ -n "$pc_held" ] && rm -f "$pc_held"
             # THE SESSION'S GITHUB TOKEN (v97, `pc_gh_token` above): `gh` reads `GH_TOKEN`, and git
             # reads the same token as its github.com credential through `GIT_CONFIG_*` — never written
             # to a configuration file — so `gh`, `git fetch` and a partial clone's lazy reads all work
@@ -2740,14 +2814,17 @@ jobs:
             (
               unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_RUNTIME_TOKEN \
                 PC_AGENT_PUSH_TOKEN GH_TOKEN GITHUB_TOKEN PC_ORG_TOKEN PC_PUSH_TOKEN PC_PUSH_HEADER \
-                PC_GH_TOKEN PC_GH_OIDC
+                PC_GH_TOKEN PC_GH_OIDC PC_CONNECTOR_HELD
               if [ -n "$PC_SESSION_GH_TOKEN" ]; then
                 export GH_TOKEN="$PC_SESSION_GH_TOKEN" GH_REPO="${GITHUB_REPOSITORY}" GH_PROMPT_DISABLED=1 \
                   GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader" \
                   GIT_CONFIG_VALUE_0="$PC_SESSION_GH_HEADER"
               fi
               unset PC_SESSION_GH_TOKEN PC_SESSION_GH_HEADER
-              predictable agent run "${PC_ORG_ARGS[@]}" \
+              # `${A[@]+"${A[@]}"}`, never `"${A[@]}"`: an EMPTY array is unbound under `set -u` in
+              # the bash 3.2 a macOS runner ships, and every repository session on one died here (v104).
+              predictable agent run ${PC_ORG_ARGS[@]+"${PC_ORG_ARGS[@]}"} \
+                ${PC_CONNECTOR_ARGS[@]+"${PC_CONNECTOR_ARGS[@]}"} \
                 --request "$AGENT_REQUEST" \
                 --pinned \
                 --permission-mode bypassPermissions \
@@ -3840,7 +3917,7 @@ jobs:
       # Kept whatever the run's outcome: a store holds only entries keyed by what they were made
       # from, so what a failed run wrote is as right as what a green one did.
       - name: Keep what this analysis can reuse
-        if: always()
+        if: always() && inputs.command != 'spec-fill-descriptions'
         uses: actions/cache/save@v5
         with:
           path: |
@@ -3861,7 +3938,7 @@ jobs:
       # kept here that is several gigabytes of this repository's cache budget for nothing.
       - name: Name the Lean workspaces
         id: leankey
-        if: always()
+        if: always() && inputs.command != 'spec-fill-descriptions'
         env:
           REF: ${{ env.PC_BRANCH }}
           PREDICTABLE_LEAN_WORKSPACES: ${{ env.PREDICTABLE_LEAN_WORKSPACES }}
@@ -4174,14 +4251,19 @@ jobs:
             PUSHES=$(jq -r '.pushes | length' "$AGENT_FILE" | tr -cd '0-9')
             # A PUSH ONLY FOR A PULL REQUEST OF THIS REPOSITORY, onto its own head — opened, a comment
             # mentioning the agent, the agent's own one left conflicting (#2685), or one whose review
-            # owes tests (#3019) — never the
+            # owes tests (#3019), the approved one being merged one at a time (v109, #3593), or one of
+            # the agent's own whose check failed (v107, #3535) — never the
             # default branch (#2599 review). The event's kind is read from the run's id, which the
             # Control Center dispatched as `target`, and the default branch from the dispatch: neither
             # from anything the agent's session could have written.
             PC_MAY_PUSH=no
             case "${PC_TARGET}" in
-              [0-9]*-pull-request-opened-*|[0-9]*-pull-request-comment-*|[0-9]*-pull-request-conflict-*|[0-9]*-pull-request-tests-*)
+              [0-9]*-pull-request-opened-*|[0-9]*-pull-request-comment-*|[0-9]*-pull-request-conflict-*|[0-9]*-pull-request-tests-*|[0-9]*-pull-request-merge-*)
                 [ -n "${PC_DEFAULT_BRANCH}" ] && [ "${PC_BRANCH}" != "${PC_DEFAULT_BRANCH}" ] && PC_MAY_PUSH=yes
+                ;;
+              [0-9]*-ci-failed-[0-9]*-*)
+                # Only onto one of the agent's own pull requests (v107, #3535), never a person's.
+                case "${PC_BRANCH}" in predictable/agent/*) PC_MAY_PUSH=yes ;; esac
                 ;;
             esac
             if [ "${PUSHES:-0}" -gt 0 ] && [ "$PC_MAY_PUSH" != yes ]; then
@@ -4202,6 +4284,41 @@ jobs:
                 echo "the push to ${BRANCH} failed" >> "${RUNNER_TEMP}/pc-agent-notes.txt"
               fi
             fi
+            # THE MERGE TRAIN (v105, #3464): the train `predictable agent train open` recorded is this
+            # run's OWN branch, `predictable/merge-train/<run>` and nothing else, pushed with the
+            # plane's push token and opened through the ONE opener onto the default branch, never
+            # the branch this ran on. Its members' own branches are never pushed here: a new commit
+            # there would void the approval the train carries. Drops and merges are forwarded as the
+            # driver held them; the plane comments on what was dropped or left out and merges a green
+            # train itself, with a merge commit.
+            : > "${RUNNER_TEMP}/pc-agent-train-opened.json"
+            if [ "$(jq -r '.train.opened.branch // ""' "$AGENT_FILE")" != "" ]; then
+              BRANCH=$(jq -r '.train.opened.branch' "$AGENT_FILE")
+              TITLE=$(jq -r '.train.opened.title // "Merge train"' "$AGENT_FILE")
+              if [ "$BRANCH" != "predictable/merge-train/${PC_TARGET}" ]; then
+                echo "the train ${BRANCH} is not predictable/merge-train/${PC_TARGET}" >> "${RUNNER_TEMP}/pc-agent-notes.txt"
+              elif ! git rev-parse --verify --quiet "refs/heads/${BRANCH}" >/dev/null; then
+                echo "the train ${BRANCH} was recorded but never committed" >> "${RUNNER_TEMP}/pc-agent-notes.txt"
+              elif ! push_or_explain; then
+                echo "the train ${BRANCH} could not be pushed" >> "${RUNNER_TEMP}/pc-agent-notes.txt"
+              else
+                jq -r '.train.opened.body // ""' "$AGENT_FILE" > "${RUNNER_TEMP}/pc-agent-train-body.md"
+                PC_TRAIN_OPENED=$(open_pull_request "$BRANCH" "$TITLE" "${RUNNER_TEMP}/pc-agent-train-body.md" \
+                  "" "" "${PC_DEFAULT_BRANCH:-${PC_BRANCH}}" || true)
+                printf '%s\n' "$PC_TRAIN_OPENED"
+                PC_TRAIN_URL=$(printf '%s\n' "$PC_TRAIN_OPENED" | grep -o 'https://[^ ]*/pull/[0-9][0-9]*' | tail -n 1 || true)
+                PC_TRAIN_NUMBER=$(printf '%s' "$PC_TRAIN_URL" | sed -n 's|.*/pull/\([0-9][0-9]*\)$|\1|p')
+                if [ -z "$PC_TRAIN_NUMBER" ]; then
+                  echo "the train ${BRANCH} was pushed and its pull request could not be opened" >> "${RUNNER_TEMP}/pc-agent-notes.txt"
+                else
+                  jq -c --arg number "$PC_TRAIN_NUMBER" --arg url "$PC_TRAIN_URL" \
+                    '.train.opened | {number: ($number | tonumber), url: $url, branch, members: (.members // []),
+                      leftOut: (.leftOut // []), resolved: (.resolved // []), rebuilds: (.rebuilds // null)}' \
+                    "$AGENT_FILE" > "${RUNNER_TEMP}/pc-agent-train-opened.json"
+                fi
+              fi
+            fi
+            [ -s "${RUNNER_TEMP}/pc-agent-train-opened.json" ] || echo 'null' > "${RUNNER_TEMP}/pc-agent-train-opened.json"
             # ENGINE REPORTS (v84): a mistake of Predictable's own the session met, recorded with
             # `predictable report` as an anonymised reproduction project the agent wrote — never this
             # repository's code — and held by the driver. Forwarded as they are; the Control Center
@@ -4210,12 +4327,15 @@ jobs:
             jq -n --slurpfile agent "$AGENT_FILE" \
               --slurpfile opened "${RUNNER_TEMP}/pc-agent-opened.ndjson" \
               --slurpfile pushed "${RUNNER_TEMP}/pc-agent-pushed.ndjson" \
+              --slurpfile trainOpened "${RUNNER_TEMP}/pc-agent-train-opened.json" \
               --rawfile notes "${RUNNER_TEMP}/pc-agent-notes.txt" \
               --arg run "${PC_TARGET}" \
               '($agent[0]) as $a |
                ([$a.refused[]?] + ($notes | split("\n") | map(select(. != "")))) as $left |
+               (if ($a.train // null) == null and $trainOpened[0] == null then null
+                else {opened: $trainOpened[0], dropped: ($a.train.dropped // []), merged: ($a.train.merged // [])} end) as $train |
                {run: $run, result: {
-                 outcome: (if $a.outcome == "acted" and ($a.comments | length) == 0 and ($a.labels | length) == 0 and (($a.issues // []) | length) == 0 and (($a.engineReports // []) | length) == 0 and ($opened | length) == 0 and ($pushed | length) == 0 and ($a.avatarSvg == null) and (($a.crew // []) | length) == 0 and (($a.merges // []) | length) == 0 then "nothing" else $a.outcome end),
+                 outcome: (if $a.outcome == "acted" and ($a.comments | length) == 0 and ($a.labels | length) == 0 and (($a.issues // []) | length) == 0 and (($a.engineReports // []) | length) == 0 and ($opened | length) == 0 and ($pushed | length) == 0 and ($a.avatarSvg == null) and (($a.crew // []) | length) == 0 and (($a.merges // []) | length) == 0 and (($a.closes // []) | length) == 0 and ($train == null or ($train.opened == null and ($train.dropped | length) == 0 and ($train.merged | length) == 0)) then "nothing" else $a.outcome end),
                  title: ($a.title // null),
                  summary: ($a.summary // ""),
                  reason: (if ($left | length) > 0 then ((if $a.reason then $a.reason + "; " else "" end) + "left out: " + ($left | join("; "))) else $a.reason end),
@@ -4228,6 +4348,12 @@ jobs:
                  # THE MERGES OF A MERGE SESSION (v99, #3088): the pull requests a person handed it that
                  # `predictable agent merge` merged, already on GitHub; the plane records them.
                  merges: ($a.merges // []),
+                 # THE CLOSES (v107, #3535): issues and pull requests of its own it closed on
+                 # evidence, held by the driver; the plane checks the evidence, comments and closes.
+                 closes: ($a.closes // []),
+                 # THE MERGE TRAIN (v105, #3464): the train this run opened (pushed and opened above), the
+                 # members it dropped from a red train, and the trains it merged.
+                 train: $train,
                  timedOut: ($a.timedOut // false),
                  pullRequests: $opened, pushes: $pushed}}' \
               > "${RUNNER_TEMP}/pc-agent-report.json"
@@ -4950,6 +5076,18 @@ jobs:
                 echo "### Continuing in a new run"
                 echo
                 echo "The fix for \`${PC_TARGET}\` is not verified yet and this run's time is up. Its work so far is on \`${BRANCH}\` (no pull request is opened for it), and the next run of this fix continues from there."
+              } >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            # NOT A DEFECT (v103, #3360): the agent showed the finding cannot happen and reported it
+            # to Predictable — the DRIVER decided it, from the report's acceptance and an analysis of
+            # code left as it was. Nothing is proposed, rightly, and the run SUCCEEDS: the Control
+            # Center that dispatched it records the judgment and files a report the fix carried.
+            if [ "$FIX_OUTCOME" = "false-positive" ]; then
+              {
+                echo "### Not a defect — reported to Predictable"
+                echo
+                echo "The agent showed \`${PC_TARGET}\` is not a defect and reported it to Predictable, so the code was left as it was and nothing is proposed."
               } >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
