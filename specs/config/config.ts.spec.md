@@ -13,6 +13,8 @@ predictable: spec
 
 `loadConfig(stateDir, flags)` reads `config.json` of `stateDir` (no file is an empty config) and fails with `invalid config <path>: …` when it does not match the schema. The `settingSources` of `claude-cli` must be a non-empty list of distinct names from `SETTING_SOURCES` (`user`, `project`, `local`); `flags.settingSources`, when given, replaces the one of the file, and with neither the effective value is `null`.
 
+The `antigravity-cli` entry takes `binary`, `concurrency`, `mode` (`accept-edits`, `auto` or `plan`), `skipPermissions` and `model`; `--dangerously-skip-permissions` sets its `skipPermissions`, as it sets `bypassPermissions` for `claude-cli`, `danger-full-access` for `codex-cli` and `autoApprove` for `opencode-cli`. `BACKEND_NAMES`, and with it the backends a route can name, includes `antigravity-cli`.
+
 ### Declarations
 
 `config` — Declares 4 functions:

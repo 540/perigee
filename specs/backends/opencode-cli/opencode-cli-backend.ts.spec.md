@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Implements the Opencode CLI backend, running workflow agents through the Opencode command line tool and translating its events and errors, including dedicated handling for rate-limit conditions. -->
 **Areas:** Opencode CLI Backend
 
-`modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model.
+`modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `opencode` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigeo does not crash.
 
 `opencode-cli-backend.ts` — Opencode-cli-backend. REFUTED: “`OpencodeCliBackend.constructor` only works when `settings` is not null.” 5 requirements: 1 violated, 4 verified. 15 stated failures.
 

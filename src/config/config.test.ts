@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { readJournal } from '../journal/run-directory.ts'
+import { FAKE_AGY, fakeAgy, recordedTurn } from '../testing/fake-agy.ts'
 import { fakeClaude, makeTempDir } from '../testing/fake-claude.ts'
 import { FAKE_OPENCODE, fakeOpencode, opencodeTurn } from '../testing/fake-opencode.ts'
 import { MAIN } from '../testing/prepared-runs.ts'
@@ -25,6 +26,13 @@ const OPENCODE_DEFAULTS = {
   concurrency: 6,
   autoApprove: false,
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
+  model: null,
+}
+const ANTIGRAVITY_DEFAULTS = {
+  binary: 'agy',
+  concurrency: 6,
+  mode: 'accept-edits',
+  skipPermissions: false,
   model: null,
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
@@ -221,6 +229,7 @@ describe('configuration', () => {
         },
         'codex-cli': CODEX_DEFAULTS,
         'opencode-cli': OPENCODE_DEFAULTS,
+        'antigravity-cli': ANTIGRAVITY_DEFAULTS,
       },
       maxConcurrency: 16,
       maxAgents: 1000,
@@ -264,6 +273,7 @@ describe('configuration', () => {
         },
         'codex-cli': CODEX_DEFAULTS,
         'opencode-cli': OPENCODE_DEFAULTS,
+        'antigravity-cli': ANTIGRAVITY_DEFAULTS,
       },
       maxConcurrency: 3,
       maxAgents: 5,
@@ -407,6 +417,7 @@ describe('configuration', () => {
     ['/defaultBackend', { defaultBackend: 'codex-cli' }],
     ['/backends/codex-cli/models', { backends: { 'codex-cli': { models: { haiku: 'gpt-6-luna' } } } }],
     ['/backends/opencode-cli/models', { backends: { 'opencode-cli': { models: { haiku: 'helmcode/qwen3.6' } } } }],
+    ['/backends/antigravity-cli/sandbox', { backends: { 'antigravity-cli': { sandbox: true } } }],
   ] as const) {
     test(`rejects ${key} as an unknown key before launching any agent`, () => {
       const child = perigeo({ config: JSON.stringify(config) })
@@ -446,5 +457,48 @@ describe('configuration', () => {
     const { argv } = fake.calls()[0]
     assert.equal(argAfter(argv, '--model'), 'helmcode/deepseek-v4-flash')
     assert.ok(argv.includes('--auto'))
+  })
+
+  test('rejects an antigravity-cli mode that agy does not have before launching any agent', () => {
+    const child = perigeo({ config: JSON.stringify({ backends: { 'antigravity-cli': { mode: 'yolo' } } }) })
+
+    assert.equal(child.status, 1)
+    assert.match(
+      child.stderr,
+      /invalid config .*\/backends\/antigravity-cli\/mode must be one of accept-edits, auto, plan/,
+    )
+    assert.equal(child.launched(), false)
+  })
+
+  test('a match-all rule of the routes file runs every agent through agy', () => {
+    const home = makeTempDir()
+    writeFileSync(
+      join(home, 'config.json'),
+      JSON.stringify({ backends: { 'antigravity-cli': { binary: FAKE_AGY, mode: 'auto' } } }),
+    )
+    writeFileSync(
+      join(home, 'routes.json'),
+      JSON.stringify({ '*': [{ match: {}, backend: 'antigravity-cli', model: 'gemini-4-carbon' }] }),
+    )
+    const cwd = makeTempDir()
+    writeFileSync(join(cwd, 'wf.mjs'), `${META}return await agent('hola', { model: 'haiku' })`)
+    const fake = fakeAgy([recordedTurn('text')])
+
+    const run = (flags: string[]) =>
+      spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', ...flags], {
+        cwd,
+        env: { ...fake.env, PERIGEO_HOME: home },
+        encoding: 'utf8',
+      })
+    const plain = run([])
+    const skipping = run(['--dangerously-skip-permissions'])
+
+    assert.equal(plain.status, 0, plain.stderr)
+    assert.equal(skipping.status, 0, skipping.stderr)
+    const [first, second] = fake.calls()
+    assert.equal(argAfter(first.argv, '--model'), 'gemini-4-carbon')
+    assert.equal(argAfter(first.argv, '--mode'), 'auto')
+    assert.ok(second.argv.includes('--dangerously-skip-permissions'))
+    assert.equal(second.argv.includes('--mode'), false)
   })
 })

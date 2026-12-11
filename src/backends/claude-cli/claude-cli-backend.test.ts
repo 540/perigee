@@ -439,6 +439,15 @@ describe('ClaudeCliBackend', () => {
     })
   })
 
+  test('fails a claude that exits before it reads a long prompt as error, with no crash', async () => {
+    const error = await new ClaudeCliBackend({ ...CLAUDE_CLI_DEFAULTS, binary: 'true' })
+      .run({ prompt: 'x'.repeat(1 << 20), cwd: makeTempDir() })
+      .catch((caught: unknown) => caught)
+
+    assert.ok(error instanceof BackendError)
+    assert.equal(error.reason, 'error')
+  })
+
   test('names a start in another permission mode permission-mode-mismatch, from the permissionMode of init', async () => {
     useFake({ FAKE_CLAUDE_FIXTURE: withInit({ permissionMode: 'default' }), FAKE_CLAUDE_KEEP_MODE: '1' })
 

@@ -237,6 +237,15 @@ describe('CodexCliBackend', () => {
     assert.deepEqual([error.reason, error.details.failureReason], ['spawn-failed', 'binary-not-found'])
   })
 
+  test('fails a codex that exits before it reads a long prompt as error, with no crash', async () => {
+    const error = await backend([], { binary: 'true' })
+      .run({ prompt: 'x'.repeat(1 << 20), cwd: makeTempDir() })
+      .catch((caught: unknown) => caught)
+
+    assert.ok(error instanceof BackendError)
+    assert.equal(error.reason, 'error')
+  })
+
   test('fails without a formatting turn when the work turn fails', async () => {
     const failed = { events: [{ type: 'turn.failed', error: { message: 'stream disconnected' } }], exitCode: 1 }
 

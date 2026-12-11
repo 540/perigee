@@ -372,6 +372,8 @@ export class OpencodeCliBackend implements Backend {
         }
         resolve({ stdout, stderr, code })
       })
+      // A opencode that exits before it reads stdin closes the pipe: the close handler names that failure.
+      child.stdin.on('error', () => {})
       // opencode run waits for stdin to end before it starts, so stdin must always be closed.
       child.stdin.end(prompt)
     })

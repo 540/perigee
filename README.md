@@ -6,6 +6,7 @@ Ejecuta workflows de Claude Code (los scripts `.mjs` de la herramienta `Workflow
 
 - Node 24 o superior.
 - Claude Code instalado (`claude` en el `PATH`) y con sesión iniciada con tu suscripción (`claude` y después `/login`). Por defecto perigeo quita `ANTHROPIC_API_KEY` y `ANTHROPIC_AUTH_TOKEN` del entorno de los agentes para que usen la suscripción.
+- Para el backend `antigravity-cli`, Antigravity CLI (`agy` en el `PATH`) con sesión iniciada (`agy` y el login de Google).
 - Los plugins y agentes que use el workflow, instalados en tu Claude Code igual que si lo lanzaras con la herramienta `Workflow`.
 
 ## Instalación
@@ -47,18 +48,18 @@ Un agente que falla termina con un `agent-end` con `output: null`, `reason` (el 
 
 | `failureReason` | `reason` | De dónde sale |
 | --- | --- | --- |
-| `binary-not-found` | `spawn-failed` | el `ENOENT` al lanzar el binario (`claude`, `codex`, `opencode` o `sh`) |
+| `binary-not-found` | `spawn-failed` | el `ENOENT` al lanzar el binario (`claude`, `codex`, `opencode`, `agy` o `sh`) |
 | `spawn-failed` | `spawn-failed` | cualquier otro error al lanzar el binario |
 | `permission-mode-mismatch` | `spawn-failed` | el `permissionMode` del evento `init` de `claude` no es el pedido |
-| `not-authenticated` | `spawn-failed` | `claude`: un `result` con `api_error_status: 401`, o un mensaje `assistant` del propio agente (no de un subagente) con `error: "authentication_failed"` y sin estado HTTP o con 401 (sin sesión, sesión caducada, clave inválida); `opencode`: HTTP 401 o `provider.auth` |
-| `usage-limit` | `usage-limit` | `claude`: un `rate_limit_event` con `status: "rejected"`; `codex` y `opencode`: el texto del error |
-| `api-error` | `error` | `claude`: un `result` con `terminal_reason: "api_error"`, o un `authentication_failed` con otro estado HTTP (Claude Code marca así, por ejemplo, un 403 de un proxy); `opencode`: un error con estado HTTP, que deja su salida en `unclassified/`, o un 429 que sigue tras los reintentos |
+| `not-authenticated` | `spawn-failed` | `claude`: un `result` con `api_error_status: 401`, o un mensaje `assistant` del propio agente (no de un subagente) con `error: "authentication_failed"` y sin estado HTTP o con 401 (sin sesión, sesión caducada, clave inválida); `opencode`: HTTP 401 o `provider.auth`; `agy`: un `AGY_ERROR` con `UNAUTHENTICATED` o `authentication failed`/`required` en el error |
+| `usage-limit` | `usage-limit` | `claude`: un `rate_limit_event` con `status: "rejected"`; `codex` y `opencode`: el texto del error; `agy`: un turno fallido con un `AGY_ERROR` con `RESOURCE_EXHAUSTED`, o con `429`, `rate limit` o `quota` en el error |
+| `api-error` | `error` | `claude`: un `result` con `terminal_reason: "api_error"`, o un `authentication_failed` con otro estado HTTP (Claude Code marca así, por ejemplo, un 403 de un proxy); `opencode`: un error con estado HTTP, que deja su salida en `unclassified/`, o un 429 que sigue tras los reintentos; `agy`: un fallo con línea `AGY_ERROR` en stderr |
 | `timeout` | `timeout` | el agente pasó de `--agent-timeout` |
-| `killed` | `error` | `claude` y `exec`: el proceso terminó por una señal que no mandó perigeo. `codex` y `opencode` no miran la señal: dan `unclassified` |
+| `killed` | `error` | `claude`, `agy` y `exec`: el proceso terminó por una señal que no mandó perigeo. `codex` y `opencode` no miran la señal: dan `unclassified` |
 | `schema-mismatch` | `schema-mismatch` | la salida no cumple el schema |
 | `command-failed` | `error` | un agente `exec` salió con código distinto de 0 o escribió demasiado |
 | `cancelled` | `cancelled` | perigeo paró al agente: la ejecución se paró, o el script terminó, falló o lo abortó un `spawn-failed` mientras el agente seguía en marcha |
-| `unclassified` | `error` | lo demás; la salida de `claude -p`, `codex` u `opencode` queda en `unclassified/<label>.jsonl` |
+| `unclassified` | `error` | lo demás; la salida de `claude -p`, `codex`, `opencode` o `agy` queda en `unclassified/<label>.jsonl` |
 
 Con `usage-limit`, el `agent-end` lleva `retryAt` (ISO) cuando `claude` dice cuándo se reinicia el límite: el `resetsAt` más tardío de las ventanas rechazadas del `rate_limit_event`. Un `not-authenticated` hace fallar la ejecución entera, como un binario que no está, porque fallaría igual en todos los agentes. `claude` sin sesión respeta `--permission-mode`, pero con el modo auto desactivado en sus settings arranca en `default`: perigeo lo corta igualmente en el `init`, antes de que llame al modelo, y como `claude` ya ha escrito su `authentication_failed` sin llamar a nada, el motivo es `not-authenticated` y no `permission-mode-mismatch`.
 
@@ -86,9 +87,9 @@ Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un 
 - `match` acepta `label`, `phase`, `model` y `agentType`, y todos los que aparecen tienen que coincidir. `match: {}` coincide con todos los agentes.
 - Un valor admite el comodín `*` y ninguna otra sintaxis. Un agente sin valor para un selector no coincide con él.
 - `model` es la opción `model` tal como la escribe la llamada a `agent()`. `phase` es la fase que el journal registra para el agente.
-- Una regla da `backend` (`claude-cli`, `codex-cli` u `opencode-cli`), `model` o los dos. Sin `backend`, el agente va a `claude-cli`.
+- Una regla da `backend` (`claude-cli`, `codex-cli`, `opencode-cli` o `antigravity-cli`), `model` o los dos. Sin `backend`, el agente va a `claude-cli`.
 - El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va en `config.json`.
-- perigeo no traduce nombres de modelo: el backend recibe el modelo tal cual. Si una regla manda a `codex-cli` o a `opencode-cli` una llamada con `model: 'haiku'` y no da `model`, el backend recibe `haiku` y falla con su error normal de modelo desconocido, y `agent()` devuelve `null`. Para traducir un modelo de Claude, la regla da el `model` del otro backend.
+- perigeo no traduce nombres de modelo: el backend recibe el modelo tal cual. Si una regla manda a `codex-cli`, `opencode-cli` o `antigravity-cli` una llamada con `model: 'haiku'` y no da `model`, el backend recibe `haiku` y falla con su error normal de modelo desconocido, y `agent()` devuelve `null`. Para traducir un modelo de Claude, la regla da el `model` del otro backend.
 - Un agente sin regla corre como sin fichero.
 - Una regla `"exec": true` no arranca ningún modelo: perigeo ejecuta con `sh -c` el primer bloque de código del prompt con lenguaje `sh` o `bash`, en el directorio de la ejecución y con el entorno de perigeo. En Claude Code, un agente con `Bash` lee el mismo prompt y ejecuta el mismo bloque, así que el script no cambia. Una regla `exec` no admite `backend` ni `model`.
 - Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. Un comando en segundo plano no bloquea al agente `exec` aunque no redirija `stdout`/`stderr`, y al terminar, fallar o pararse la ejecución perigeo mata los grupos de procesos registrados de sus agentes (`SIGTERM`, 5 s de gracia y `SIGKILL`).
@@ -113,6 +114,8 @@ Al terminar, el journal registra un evento `unmatched-route` por cada regla de `
 Con apogee, solo un `.perigeo/routes.json` incluido en el repositorio llega al worktree del job. El fichero de `PERIGEO_HOME` aplica a todos los jobs de ese host cuyo repositorio no tiene uno.
 
 Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración de cada backend (binario, concurrencia, modo de permisos, modelo por defecto…). `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
+
+El backend `antigravity-cli` lanza `agy` con el prompt por stdin (`--input-format stream-json`). En `config.json` admite `binary`, `concurrency`, `model` y `mode` (`accept-edits` por defecto, `auto` o `plan`); `--dangerously-skip-permissions` pone su `skipPermissions` y pasa `--dangerously-skip-permissions` a `agy`. La effort de `agent()` va a `--effort` tal cual. `agy` no da coste: el uso del agente lleva tokens y `costUsd: null`. En `accept-edits`, `agy` deniega en modo headless los comandos que no puede preguntar y termina bien: el `agent-end` lo cuenta en `permissionDenials`. `agy` recibe el entorno de perigeo tal cual: con `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` o `ANTIGRAVITY_APP_DATA_DIR` definidas (por ejemplo, al lanzar perigeo desde una sesión de Antigravity o de T3 Code), `agy` busca la sesión allí y no en `~/.gemini`, y sin sesión el agente falla con `not-authenticated`. Para usar el login habitual, lanza perigeo sin esas variables.
 
 ## Desarrollo
 

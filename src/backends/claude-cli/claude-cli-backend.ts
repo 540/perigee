@@ -469,6 +469,8 @@ export class ClaudeCliBackend implements Backend {
           ...mode,
         })
       })
+      // A claude that exits before it reads stdin closes the pipe: the close handler names that failure.
+      child.stdin.on('error', () => {})
       child.stdin.end(request.prompt)
     })
   }

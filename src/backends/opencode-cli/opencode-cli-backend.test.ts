@@ -340,6 +340,10 @@ describe('OpencodeCliBackend', () => {
     )
   })
 
+  test('fails an opencode that exits before it reads a long prompt as error, with no crash', async () => {
+    await rejectsWith(backend([], { binary: 'true' }).run({ prompt: 'x'.repeat(1 << 20), cwd: makeTempDir() }), 'error')
+  })
+
   const failureReasonOf = (outcome: Promise<unknown>) =>
     outcome.then(
       () => undefined,

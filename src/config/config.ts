@@ -1,6 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Ajv, type ErrorObject } from 'ajv'
+import {
+  AGY_MODES,
+  ANTIGRAVITY_CLI_DEFAULTS,
+  AntigravityCliBackend,
+  type AntigravityCliSettings,
+} from '../backends/antigravity-cli/antigravity-cli-backend.ts'
 import type { Backend } from '../backends/backend.ts'
 import {
   CLAUDE_CLI_DEFAULTS,
@@ -20,13 +26,19 @@ import type { BackendRoute } from '../runtime/route-agent.ts'
 export type ClaudeCliConfig = ClaudeCliSettings & { model: string | null }
 export type CodexCliConfig = CodexCliSettings & { model: string | null }
 export type OpencodeCliConfig = OpencodeCliSettings & { model: string | null }
+export type AntigravityCliConfig = AntigravityCliSettings & { model: string | null }
 
-export const BACKEND_NAMES = ['claude-cli', 'codex-cli', 'opencode-cli'] as const
+export const BACKEND_NAMES = ['claude-cli', 'codex-cli', 'opencode-cli', 'antigravity-cli'] as const
 
 export type BackendName = (typeof BACKEND_NAMES)[number]
 
 export type Config = {
-  backends: { 'claude-cli': ClaudeCliConfig; 'codex-cli': CodexCliConfig; 'opencode-cli': OpencodeCliConfig }
+  backends: {
+    'claude-cli': ClaudeCliConfig
+    'codex-cli': CodexCliConfig
+    'opencode-cli': OpencodeCliConfig
+    'antigravity-cli': AntigravityCliConfig
+  }
   maxConcurrency: number
   maxAgents: number
   agentTimeoutMinutes: number
@@ -49,6 +61,7 @@ const DEFAULTS: Config = {
     'claude-cli': { ...CLAUDE_CLI_DEFAULTS, model: null },
     'codex-cli': { ...CODEX_CLI_DEFAULTS, model: null },
     'opencode-cli': { ...OPENCODE_CLI_DEFAULTS, model: null },
+    'antigravity-cli': { ...ANTIGRAVITY_CLI_DEFAULTS, model: null },
   },
   maxConcurrency: 16,
   maxAgents: 1000,
@@ -100,6 +113,17 @@ const SCHEMA = {
             model: { type: 'string', minLength: 1 },
           },
         },
+        'antigravity-cli': {
+          type: 'object',
+          additionalProperties: false,
+          properties: {
+            binary: { type: 'string', minLength: 1 },
+            concurrency: count,
+            mode: { enum: AGY_MODES },
+            skipPermissions: { type: 'boolean' },
+            model: { type: 'string', minLength: 1 },
+          },
+        },
       },
     },
     maxConcurrency: count,
@@ -124,6 +148,7 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
   const claude = { ...DEFAULTS.backends['claude-cli'], ...file.backends?.['claude-cli'] }
   const codex = { ...DEFAULTS.backends['codex-cli'], ...file.backends?.['codex-cli'] }
   const opencode = { ...DEFAULTS.backends['opencode-cli'], ...file.backends?.['opencode-cli'] }
+  const antigravity = { ...DEFAULTS.backends['antigravity-cli'], ...file.backends?.['antigravity-cli'] }
   if (claude.auth === 'api-key' && !process.env.ANTHROPIC_API_KEY)
     throw new Error(
       `invalid config ${path}: /backends/claude-cli/auth api-key requires ANTHROPIC_API_KEY in the environment`,
@@ -158,6 +183,12 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
         autoApprove: flags.skipPermissions ? true : opencode.autoApprove,
         model: flags.model ?? opencode.model,
       },
+      'antigravity-cli': {
+        ...antigravity,
+        concurrency: flags.concurrency ?? antigravity.concurrency,
+        skipPermissions: flags.skipPermissions ? true : antigravity.skipPermissions,
+        model: flags.model ?? antigravity.model,
+      },
     },
     agentTimeoutMinutes: flags.agentTimeoutMinutes ?? file.agentTimeoutMinutes ?? DEFAULTS.agentTimeoutMinutes,
   }
@@ -172,6 +203,7 @@ const backendsFor = (config: Config): Record<BackendName, BackendRoute> => {
     'claude-cli': route('claude-cli', new ClaudeCliBackend(config.backends['claude-cli'])),
     'codex-cli': route('codex-cli', new CodexCliBackend(config.backends['codex-cli'])),
     'opencode-cli': route('opencode-cli', new OpencodeCliBackend(config.backends['opencode-cli'])),
+    'antigravity-cli': route('antigravity-cli', new AntigravityCliBackend(config.backends['antigravity-cli'])),
   }
 }
 

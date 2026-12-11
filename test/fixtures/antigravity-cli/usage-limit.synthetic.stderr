@@ -1,0 +1,2 @@
+error: quota exceeded for model gemini-4-carbon (NON_RETRYABLE_QUOTA_EXCEEDED)
+AGY_ERROR: {"short_error":"quota exceeded for model gemini-4-carbon (NON_RETRYABLE_QUOTA_EXCEEDED)","status":"RESOURCE_EXHAUSTED","retryable":false,"reason":"NON_RETRYABLE_QUOTA_EXCEEDED"}

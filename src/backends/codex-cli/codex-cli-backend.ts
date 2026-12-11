@@ -325,6 +325,8 @@ export class CodexCliBackend implements Backend {
         }
         resolve({ stdout, stderr, code, timedOut })
       })
+      // A codex that exits before it reads stdin closes the pipe: the close handler names that failure.
+      child.stdin.on('error', () => {})
       child.stdin.end(prompt)
     })
   }

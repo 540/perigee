@@ -62,6 +62,7 @@ npm run mutate               # mutación de tablas: cada celda de salida de los 
 npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku, y test/smoke/resume.mjs reanudado desde la caché (cuesta céntimos)
 npm run differential        # test/differential/reference.mjs por la herramienta Workflow de claude -p y por perigeo, con resume, y tabla de diferencias (cuesta céntimos); -- --record regraba test/fixtures/differential/
 scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el claude real y Haiku
+scripts/record-agy-fixtures.sh  # regraba test/fixtures/antigravity-cli/ con el agy real y gemini-4-carbon (salvo usage-limit.synthetic)
 ```
 
 - **No se cierra un bead con `npm run check` en rojo.** El hook de pre-commit (`.beads/hooks/pre-commit`, vía `core.hooksPath`) lanza `npm run check` y rechaza el commit si falla.

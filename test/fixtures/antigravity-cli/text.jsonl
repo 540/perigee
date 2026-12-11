@@ -1,0 +1,6 @@
+{"event":"init","conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","init":{"model":"gemini-4-carbon","cwd":"/srv/repo","tools":[],"permission_mode":"request-review"}}
+{"event":"step_update","step_update":{"conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","step_index":1,"state":"DONE","step_type":"system_message","duration_seconds":0.000034}}
+{"event":"step_update","step_update":{"conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"pong"}}
+{"event":"step_update","step_update":{"conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"\n","duration_seconds":5.82773,"usage":{"input_tokens":33422,"output_tokens":2,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":33424}}}
+{"event":"result","result":{"conversation_id":"fe6c3882-6138-4695-b077-73328e715e1b","status":"SUCCESS","response":"pong\n","duration_seconds":14.350904,"num_turns":1,"usage":{"input_tokens":33422,"output_tokens":2,"thinking_tokens":0,"cache_read_tokens":0,"total_tokens":33424}}}
