@@ -1,0 +1,27 @@
+perigeo
+Copyright 2026 540 Tech Consulting S.L.
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The license covers the source code and the documentation in this repository.
+
+THE 540 NAME
+
+"540" is the trade name of 540 Tech Consulting S.L. Section 6 of the Apache
+License grants no permission to use the 540 name or its logos. You may say
+that your project uses or derives from perigeo. You may not suggest that 540
+endorses, sponsors or maintains your work.
+
+THIRD-PARTY PRODUCTS
+
+perigeo is an independent project. It is not affiliated with, endorsed by or
+sponsored by the makers of the tools it runs. Claude Code, Codex, OpenCode and
+Antigravity are names and trademarks of their respective owners. They are used
+only to say which command line tools perigeo starts.
+
+The files in test/fixtures are recordings of the output of those tools. They
+are kept only to test perigeo.
+
+THIRD-PARTY SOFTWARE
+
+perigeo does not bundle third-party software. npm installs its dependencies,
+each under its own license.

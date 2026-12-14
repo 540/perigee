@@ -7,3 +7,10 @@ node_modules/
 dist/
 .beads/
 .claude/settings.json
+
+# Secrets and local credentials: never commit them
+.env
+.env.*
+!.env.example
+*.pem
+*.key

@@ -5,18 +5,23 @@ Ejecuta workflows de Claude Code (los scripts `.mjs` de la herramienta `Workflow
 ## Requisitos
 
 - Node 24 o superior.
-- Claude Code instalado (`claude` en el `PATH`) y con sesión iniciada con tu suscripción (`claude` y después `/login`). Por defecto perigeo quita `ANTHROPIC_API_KEY` y `ANTHROPIC_AUTH_TOKEN` del entorno de los agentes para que usen la suscripción.
-- Para el backend `antigravity-cli`, Antigravity CLI (`agy` en el `PATH`) con sesión iniciada (`agy` y el login de Google).
+- El CLI de cada backend que use la ejecución, en el `PATH` y con sesión iniciada. Sin fichero de rutas, todos los agentes van a `claude-cli`. No hace falta instalar los demás.
+  - `claude-cli`: Claude Code (`claude`), con sesión iniciada con tu suscripción (`claude` y después `/login`). Por defecto perigeo quita `ANTHROPIC_API_KEY` y `ANTHROPIC_AUTH_TOKEN` del entorno de los agentes para que usen la suscripción.
+  - `codex-cli`: Codex CLI (`codex`).
+  - `opencode-cli`: OpenCode (`opencode`).
+  - `antigravity-cli`: Antigravity CLI (`agy`), con el login de Google.
 - Los plugins y agentes que use el workflow, instalados en tu Claude Code igual que si lo lanzaras con la herramienta `Workflow`.
 
 ## Instalación
 
 ```bash
-git clone git@github.com:540/perigee.git
+git clone https://github.com/540/perigee.git
 cd perigee
 npm install   # instala dependencias y compila a dist/
 npm link      # deja el comando perigeo en el PATH
 ```
+
+El repositorio se llama `perigee`. El comando y el paquete se llaman `perigeo`.
 
 ## Uso
 
@@ -111,12 +116,35 @@ Sin fichero, perigeo no cambia nada y no avisa. perigeo valida el fichero al emp
 
 Al terminar, el journal registra un evento `unmatched-route` por cada regla de `*` o del workflow que no coincidió con ningún agente, y `watch` lo muestra. `resume` vuelve a buscar el fichero con el mismo orden desde el directorio de la ejecución, y `run.json` guarda la ruta del fichero usado en `effectiveConfig.routes`.
 
-Con apogee, solo un `.perigeo/routes.json` incluido en el repositorio llega al worktree del job. El fichero de `PERIGEO_HOME` aplica a todos los jobs de ese host cuyo repositorio no tiene uno.
+Si un orquestador lanza perigeo en un worktree del repositorio, solo un `.perigeo/routes.json` incluido en el repositorio llega a ese worktree. El fichero de `PERIGEO_HOME` aplica a todas las ejecuciones de esa máquina cuyo repositorio no tiene uno.
 
 Las ejecuciones se guardan en `~/.perigeo/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEO_HOME` cambia esa carpeta, y `~/.perigeo/config.json` guarda la configuración de cada backend (binario, concurrencia, modo de permisos, modelo por defecto…). `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
 
 El backend `antigravity-cli` lanza `agy` con el prompt por stdin (`--input-format stream-json`). En `config.json` admite `binary`, `concurrency`, `model` y `mode` (`accept-edits` por defecto, `auto` o `plan`); `--dangerously-skip-permissions` pone su `skipPermissions` y pasa `--dangerously-skip-permissions` a `agy`. La effort de `agent()` va a `--effort` tal cual. `agy` no da coste: el uso del agente lleva tokens y `costUsd: null`. En `accept-edits`, `agy` deniega en modo headless los comandos que no puede preguntar y termina bien: el `agent-end` lo cuenta en `permissionDenials`. `agy` recibe el entorno de perigeo tal cual: con `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` o `ANTIGRAVITY_APP_DATA_DIR` definidas (por ejemplo, al lanzar perigeo desde una sesión de Antigravity o de T3 Code), `agy` busca la sesión allí y no en `~/.gemini`, y sin sesión el agente falla con `not-authenticated`. Para usar el login habitual, lanza perigeo sin esas variables.
 
+## Límites
+
+perigeo no admite todavía dos funciones de la herramienta `Workflow`. Un script que las usa falla con el error `… is not supported in this version of perigeo`:
+
+- `isolation: 'worktree'` en una llamada a `agent()`.
+- `workflow()`, que lanza otro workflow como subpaso.
+
+[docs/workflows.md](docs/workflows.md) marca con «Con perigeo» las demás diferencias con la herramienta `Workflow`.
+
 ## Desarrollo
 
 Ver [CLAUDE.md](CLAUDE.md) para los comandos de comprobación (`npm run check`, `smoke`, `mutate`, `differential`) y [docs/workflows.md](docs/workflows.md) para las funciones de los workflows.
+
+## Contribuciones
+
+Las aportaciones son bienvenidas.
+
+- Si encuentras un error o echas en falta una función, abre un issue. Los [límites](#límites) de arriba son un buen punto de partida.
+- Antes de una pull request grande, cuenta en un issue qué quieres cambiar.
+- Una pull request tiene que pasar `npm run check`. El CI lo lanza en cada una.
+
+Para avisar de un problema de seguridad, sigue [SECURITY.md](SECURITY.md).
+
+## Licencia
+
+El código y la documentación están bajo [Apache License 2.0](LICENSE). El nombre de 540 queda fuera de esa licencia, y perigeo no tiene relación con los fabricantes de las herramientas que lanza (ver [NOTICE](NOTICE)).

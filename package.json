@@ -1,6 +1,12 @@
 {
   "name": "perigeo",
   "version": "0.6.0",
+  "description": "Ejecuta workflows de Claude Code fuera de una sesión de Claude Code, con Claude Code, Codex, OpenCode o Antigravity como backend.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/540/perigee.git"
+  },
   "private": true,
   "type": "module",
   "engines": {
