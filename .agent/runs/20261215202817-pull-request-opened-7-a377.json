@@ -1,0 +1,30 @@
+{
+  "id": "20261215202817-pull-request-opened-7-a377",
+  "event": {
+    "kind": "pull-request-opened",
+    "number": 7,
+    "title": "docs: README for the four backends, reference in docs/ and a guide to add a backend",
+    "author": "gorkma",
+    "url": "https://github.com/540/perigee/pull/7",
+    "ref": "docs/readme-and-backends",
+    "sha": "b3ea8456219c3c7f376e0b0e3d3debc2afb4c788",
+    "body": "## Summary\n\nThe README described a tool that runs `claude -p`. Perigee now has four backends, and two reference sections took 1,700 of the README's 2,400 words. This PR makes the README an entry point and moves the reference to `docs/`.\n\n```diff\n perigee/\n ├── README.md            # 150 -> 96 lines: what it is, requirements, install, use, Backends table, docs index\n └── docs/\n+    ├── backends.md      # config.json keys per backend, shared options, how to add a backend\n+    ├── routes.md        # the routes file (moved from the README, text unchanged)\n+    ├── failures.md      # why an agent or a run failed (moved from the README, text unchanged)\n     └── workflows.md     # only the name changes\n```\n\n- **Name.** The project is \"Perigee\" in titles and prose. `perigeo` stays as the command, the package, the paths and the error strings. `CLAUDE.md`, `SECURITY.md` and `NOTICE` follow the same rule.\n- **Introduction.** It names the four CLIs instead of saying that every `agent()` runs as `claude -p`.\n- **How to add a backend.** New. It was not written anywhere. The steps come from the `Backend` interface in `src/backends/backend.ts` and from the commit that added `antigravity-cli`.\n- **Per-backend keys.** New tables for `claude-cli`, `codex-cli` and `opencode-cli`, read from their `*_DEFAULTS` and from the schema in `src/config/config.ts`.\n\nNo file under `src/` changes.\n\n## Evidence\n\n- **Before:** `grep -c -i 'add.*backend\\|añadir un backend' README.md CLAUDE.md docs/*` → 0 everywhere.\n  **After:** `docs/backends.md` has the section \"Cómo añadir un backend\", linked from the README twice.\n- The `config.json` example of `docs/backends.md` loads with `loadConfig` without errors.\n- `npm run check`: 580 tests, 580 pass.\n\n## Merge Danger\n\n**Door:** two-way\n\nText files only. A revert restores the previous README.\n\n**Blast Radius:** docs\n\n- Links to the old README anchors `#rutas-de-agentes` and `#por-qué-falla-un-agente-o-una-ejecución` stop working. The content is in `docs/routes.md` and `docs/failures.md`.\n- The project name in prose changes from \"perigeo\" to \"Perigee\". The specs under `specs/` still say \"perigeo\": Predictable Code writes them.\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request opened is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-15T20:28:17.484Z",
+  "updatedAt": "2026-12-15T20:28:17.484Z"
+}
