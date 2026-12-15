@@ -175,6 +175,34 @@
       "detail": "cd …/work/perigee/perigee; grep -h -A4 \"^export const\" src/*/__…",
       "tool": "toolu_014YbTB94CxqAkJkYvCWxPmX",
       "description": "Confirm the shape every generated case table shares"
+    },
+    {
+      "at": "2026-12-15T20:40:37.754Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rhoE \"test\\(\\`[^\\`]*\\\\\\$\\{[a-z…",
+      "tool": "toolu_01AweLXVSoRK2tddtCXiZ54e",
+      "description": "Check that tests name each table row by its id"
+    },
+    {
+      "at": "2026-12-15T20:40:40.928Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01MTAfmg3HAh6h9pdugFDtF7",
+      "description": "Add a capability for the generated case tables and record their folders"
+    },
+    {
+      "at": "2026-12-15T20:40:50.486Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn -A2 -E \"for \\(const \\w+ of …",
+      "tool": "toolu_019xEZFJWwJqFSGDoAyzRjGi",
+      "description": "Find any table test whose name does not start with the row id"
+    },
+    {
+      "at": "2026-12-15T20:40:53.673Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn -A2 -E \"of \\w+\\.cases",
+      "tool": "toolu_018aqsnbYy9HZTTfFnf4ubc8",
+      "description": "Count table tests named by row id and tables with empty equivalents"
     }
   ],
   "messages": [],
@@ -193,5 +221,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:37:51.446Z",
-  "updatedAt": "2026-12-15T20:40:35.319Z"
+  "updatedAt": "2026-12-15T20:40:54.481Z"
 }
