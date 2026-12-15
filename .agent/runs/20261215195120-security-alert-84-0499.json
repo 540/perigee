@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:52:14.229Z",
       "text": "Reviewing alert #84: throw in nestedWorkflow"
+    },
+    {
+      "at": "2026-12-15T19:54:01.595Z",
+      "text": "Alert #84 is a false positive: intentional refusal stub, caught by runWorkflow; reporting it"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:51:21.193Z",
-  "updatedAt": "2026-12-15T20:03:11.017Z",
   "steps": [
     {
       "at": "2026-12-15T19:52:07.260Z",
@@ -88,9 +79,9 @@
       "at": "2026-12-15T19:53:24.260Z",
       "verb": "Ran",
       "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "failed": true,
       "tool": "toolu_01N75WCFS9uwhkD8NG4t4vyx",
-      "description": "Extract the nestedWorkflow finding from the sync output",
-      "failed": true
+      "description": "Extract the nestedWorkflow finding from the sync output"
     },
     {
       "at": "2026-12-15T19:53:27.362Z",
@@ -190,5 +181,18 @@
       "tool": "toolu_016otubN71rYdy2r8AA8LxP8",
       "description": "Check time and look at the existing runtime tests' structure"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:51:21.193Z",
+  "updatedAt": "2026-12-15T20:05:19.470Z"
 }
