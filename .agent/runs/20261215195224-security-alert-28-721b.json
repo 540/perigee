@@ -29,20 +29,12 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:52:25.058Z",
-  "updatedAt": "2026-12-15T20:04:11.526Z",
+  "notices": [
+    {
+      "at": "2026-12-15T19:53:38.691Z",
+      "text": "Alert #28: intended BackendError on opencode non-zero exit, caught by runtime — reporting false positive"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-15T19:53:19.800Z",
@@ -156,5 +148,18 @@
       "tool": "toolu_01QYXrqcqWQCYAqALpCpQF3L",
       "description": "Inspect a by-design defect record to learn the descriptor format"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:52:25.058Z",
+  "updatedAt": "2026-12-15T20:04:14.917Z"
 }
