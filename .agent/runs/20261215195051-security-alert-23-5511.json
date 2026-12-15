@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:51:49.178Z",
       "text": "Reviewing alert #23: possible throw in OpencodeCliBackend.#read"
+    },
+    {
+      "at": "2026-12-15T19:53:55.355Z",
+      "text": "Alert #23: real defect (null JSON line crashes the run); fix unverified by fix-check, so opened an issue with the patch"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:50:51.786Z",
-  "updatedAt": "2026-12-15T20:02:59.213Z",
   "steps": [
     {
       "at": "2026-12-15T19:51:41.534Z",
@@ -196,5 +187,18 @@
       "tool": "toolu_01EcxP2zBz9EGog2rFv85A9P",
       "description": "Notify the outcome and write the reply"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:50:51.786Z",
+  "updatedAt": "2026-12-15T20:04:53.128Z"
 }
