@@ -41,7 +41,12 @@
       ]
     }
   ],
-  "notices": [],
+  "notices": [
+    {
+      "at": "2026-12-15T20:47:40.693Z",
+      "text": "Hunt found 5 defects; reported 4 to Predictable, opening an issue instead of fixing (Maintainer role)"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-15T20:42:21.429Z",
@@ -436,5 +441,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:41:30.137Z",
-  "updatedAt": "2026-12-15T20:47:41.584Z"
+  "updatedAt": "2026-12-15T20:47:44.024Z"
 }
