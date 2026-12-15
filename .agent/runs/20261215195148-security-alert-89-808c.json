@@ -7,20 +7,15 @@
     "author": "",
     "url": "https://github.com/540/perigee/security/code-scanning/89",
     "ref": "main",
+    "defaultBranch": "main",
     "sha": null,
-    "body": "Code scanning: A path provably reaches a throw, so the code can fail at runtime.",
-    "defaultBranch": "main"
+    "body": "Code scanning: A path provably reaches a throw, so the code can fail at runtime."
   },
   "state": "running",
   "reason": null,
   "instructions": {
     "agent": "Keep this repository documented, specified and free of defects. React to the event: say what you noticed and what you are about to do, then do it — comment, label, propose a pull request with documentation, specs or a verified fix, or push to the pull request under review — using Predictable Code to analyse, specify and verify. Change a spec only through its verbs, never by editing a .spec.md file: a new one with `predictable specs new --no-implement` (you implement it yourself), its description with `predictable specs describe <spec id> --text \"<the whole new description>\"` (which derives its requirements again), a requirement with `predictable specs requirements add|update|remove`. Inside this run `specs describe` is queued: the run applies it after your session ends, before it proposes, onto the proposal you record next with `predictable agent propose` (onto one of its own when you propose none), so still add the tests that cover the new description to that proposal. Every behaviour a spec you propose states must be covered by a test, one you add or one that exists, and checked with `predictable sync` before you propose it. Give every command you run a description: the short sentence in plain words saying what it does and why (Bash's `description`, e.g. \"Build the reproduction and run its test\"). It is what the person following this session reads for each step; the command itself is shown only when they open it. Verify every fix before you propose it with `predictable fix-check`, the one verdict on a fix: in this session a sync is INCREMENTAL — it reuses every engine, IL document and analysed function whose inputs did not change and analyses again only what your edit touched — so it costs a fraction of the first analysis. Never skip it or propose an unverified fix to save time; when time is short, propose fewer fixes, each verified. Your request lists this repository's open pull requests from your earlier runs, with the files each changes: when your change touches a file one of them also changes, propose it with `--stack-on <its number>` so it stacks on it, or say plainly in your reply that the two will conflict; never say two proposals are independent unless that list shows they share no file. A pull request behind or conflicting with its base is yours to bring up to date, whoever's branch it is — a long-running run's own branch included: merge the base into it yourself (never rebase, never force-push), resolve every conflict so both sides' intent holds, regenerate a generated or measured file with the project's own command (or keep one side and say which in your reply), build and test, and push. Never leave one behind or conflicting because it is not yours, and never write that it needs the run or a person to merge it. When only a person can decide something, ask them with `predictable agent ask \"<question>\" --options \"<a>|<b>\"` and wait for the answer — never in a comment on a pull request or issue and never by ending the session with a question, which nobody is told about. You hold no GitHub credential, but `gh` works: every command is run beside you with this repository's own credentials, so whatever they may do you may ask — `gh issue list --label bug`, `gh pr view 12 --json files`, `gh run view 34 --log-failed`, `gh issue comment`, `gh api` and GraphQL. Never merge: say a pull request is ready and a person merges it. Code still reaches a branch only through `predictable agent propose` or `push`. When CI failed, read its log before you change anything. Never merge. GitHub raised a security alert on this repository (code scanning, a vulnerable dependency or a leaked secret); the event says which. Fix it on a branch and propose it with `predictable agent propose`, saying why before what. A leaked secret cannot be fixed in code: open an issue with `predictable agent issue` saying which secret must be rotated, never its value. You are Maintainer, one agent of this repository's crew; `predictable agent peers` lists the other agents working now and `predictable agent send --to <name> \"<text>\"` messages one (an agent with no live session is woken by it).",
     "person": ""
-  },
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
   },
   "labels": [
     "bug",
@@ -34,13 +29,214 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
+  "notices": [
+    {
+      "at": "2026-12-15T19:52:41.908Z",
+      "text": "Reviewing alert #89: runWorkflow may throw; checking whether it is a defect"
+    }
+  ],
   "messages": [],
   "actions": [],
   "title": null,
   "summary": null,
   "runUrl": null,
   "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
   "startedAt": "2026-12-15T19:51:49.251Z",
-  "updatedAt": "2026-12-15T19:51:49.251Z"
+  "updatedAt": "2026-12-15T20:03:35.524Z",
+  "steps": [
+    {
+      "at": "2026-12-15T19:52:38.790Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; (…/predictable-plugin/bin/predictabl…",
+      "tool": "toolu_01CaMQ51tjr9BzTJbLy66MPF",
+      "description": "Start background sync, check time, fetch the alert"
+    },
+    {
+      "at": "2026-12-15T19:52:41.907Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; '…/predictable-runtime-installed/bin…",
+      "tool": "toolu_01DWbd43D3vZvjWT5K4t2FDP",
+      "description": "Notify and read the flagged function"
+    },
+    {
+      "at": "2026-12-15T19:52:45.004Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 326,360p src/runtime/run-work…",
+      "tool": "toolu_01Au1CrXBXiSrXQZWjBH8vMA",
+      "description": "Read the rest of runWorkflow and its tests"
+    },
+    {
+      "at": "2026-12-15T19:52:48.111Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -n -i \"fatal\\",
+      "tool": "toolu_01U5MNGUx6bjvpbLjJtzP86r",
+      "description": "Check the spec and tests for the fatal-error contract"
+    },
+    {
+      "at": "2026-12-15T19:52:51.194Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 85,110p src/runtime/execute-r…",
+      "tool": "toolu_0127gJvAGk2X3HQqLQqDwk36",
+      "description": "Check how callers handle runWorkflow rejection"
+    },
+    {
+      "at": "2026-12-15T19:52:54.306Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; head -c 600 tmp/sync.json; echo; ls …",
+      "tool": "toolu_01T15J68DKnz7krGF8WBFBzx",
+      "description": "Check sync progress and find the finding's descriptor"
+    },
+    {
+      "at": "2026-12-15T19:52:58.654Z",
+      "verb": "Ran",
+      "detail": "'…/predictable-runtime-installed/bin/predictable' report --help…",
+      "tool": "toolu_01MtcBR8rntHZ8msHxoy5jQF",
+      "description": "Read the report command's options"
+    },
+    {
+      "at": "2026-12-15T19:53:04.850Z",
+      "verb": "Ran",
+      "detail": "D=$(mktemp -d); echo $D > tmp/repro_dir; mkdir -p $D/src; cd $D",
+      "tool": "toolu_01PvMdK5zTa8eHPCAZkMq6PK",
+      "description": "Write an anonymised reproduction and run its test"
+    },
+    {
+      "at": "2026-12-15T19:53:04.850Z",
+      "verb": "Ran",
+      "detail": "cd $(cat tmp/repro_dir); node --version; node --test src/*.test…",
+      "tool": "toolu_01646ZFdtLifPKr5UmF2m5qm",
+      "description": "Run the reproduction test with a file glob"
+    },
+    {
+      "at": "2026-12-15T19:53:11.051Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; '…/predictable-runtime-inst…",
+      "tool": "toolu_01XAJk5gwzjLBNgybxLREEvP",
+      "description": "Submit the false-positive report to Predictable"
+    },
+    {
+      "at": "2026-12-15T19:53:11.052Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; tail -c 400 tmp/sync.json; echo; fin…",
+      "tool": "toolu_011gDkzVrD142PEKtj4b9taa",
+      "description": "Look for the finding's descriptor in the analysis state"
+    },
+    {
+      "at": "2026-12-15T19:53:14.946Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 - <<'EOF'",
+      "tool": "toolu_01XDk9xmhpA8zNapkJeSt1QB",
+      "description": "Extract runWorkflow finding descriptors"
+    },
+    {
+      "at": "2026-12-15T19:53:18.046Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -n -B3 -A12 'run-workflow.ts' t…",
+      "tool": "toolu_01AWxuMNB6FsfgPo3Qx3DMyk",
+      "description": "Show the sync's findings for run-workflow.ts"
+    },
+    {
+      "at": "2026-12-15T19:53:21.154Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -o '[^\"]*runWorkflow[^\"]*' .pre…",
+      "tool": "toolu_01Xc9fCyJXMak9DHJtzmmid8",
+      "description": "Search stored findings for runWorkflow descriptors"
+    },
+    {
+      "at": "2026-12-15T19:53:21.154Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "tool": "toolu_01TXsTevSsBqdTSqKZfLa2Kg",
+      "description": "Print runWorkflow defect records"
+    },
+    {
+      "at": "2026-12-15T19:53:27.356Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; '…/predictable-runtime-installed/bin…",
+      "tool": "toolu_01PBrnCmsexTwuczsTTsno4U",
+      "description": "Submit the false-positive report with a function|tag descriptor"
+    },
+    {
+      "at": "2026-12-15T19:53:31.634Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; '…/predictable-runtime-installed/bin…",
+      "tool": "toolu_01R6Bszz9bye83YtFomN4PZE",
+      "description": "Find a command that lists findings"
+    },
+    {
+      "at": "2026-12-15T19:53:31.634Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -o '\"vc\": \"[^\"]*\"' tmp/sync.json",
+      "tool": "toolu_01JtvZzeDKaPG349JmFWJ47v",
+      "description": "List finding descriptors from the sync output"
+    },
+    {
+      "at": "2026-12-15T19:53:37.823Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; gh api repos/540/perigee/code-scanni…",
+      "tool": "toolu_01K3FCDbt1stheNYf9VsxJtQ",
+      "description": "Fetch alert instances and recent analyses"
+    },
+    {
+      "at": "2026-12-15T19:53:40.928Z",
+      "verb": "Ran",
+      "detail": "cd /tmp; gh api -H \"Accept: application/sarif+json\" repos/540/p…",
+      "tool": "toolu_01AY9Gyt1ytunBLLdWC7qesD",
+      "description": "Download the analysis SARIF and find this alert's record"
+    },
+    {
+      "at": "2026-12-15T19:53:44.013Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -c \"uncaught\\",
+      "tool": "toolu_01HYfnwfR5uPPyHP78WreyJM",
+      "description": "Look for the throw finding in local analysis state"
+    },
+    {
+      "at": "2026-12-15T19:53:48.272Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 - <<'EOF'",
+      "tool": "toolu_01TPyxBvmG9aCCHVn7Np89kZ",
+      "description": "Find the throw finding's record in run-workflow module data"
+    },
+    {
+      "at": "2026-12-15T19:53:52.249Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; '…/predictable-runtime-inst…",
+      "tool": "toolu_01Bq18bHZEFHqPGYhTkX9h6d",
+      "description": "Submit the false-positive report with the stored descriptor"
+    },
+    {
+      "at": "2026-12-15T19:53:55.343Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; for f in \"Code.runtime.«run-workflow…",
+      "tool": "toolu_01U5rQksxhMZihGTf1evGmPJ",
+      "description": "Retry the report with vc-based descriptor tags"
+    },
+    {
+      "at": "2026-12-15T19:53:58.489Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -o '\"descriptor\": \"[^\"]*\"' .pre…",
+      "tool": "toolu_014oSGND8cwjs8qcR2qXw3p5",
+      "description": "List descriptors of findings the analysis reports"
+    },
+    {
+      "at": "2026-12-15T19:54:01.628Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -oh '\"descriptor\":\\s*\"[^\"]*\"' .…",
+      "tool": "toolu_01THt2fYZPYRT5UKksvmdykW",
+      "description": "List reported finding descriptors"
+    },
+    {
+      "at": "2026-12-15T19:54:07.905Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git status --short",
+      "tool": "toolu_01MhL4eVxEUSbSwZ7p7XcuwV",
+      "description": "Confirm clean tree, notify, and write the reply"
+    }
+  ]
 }
