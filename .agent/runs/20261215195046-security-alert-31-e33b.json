@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:51:40.693Z",
       "text": "Reviewing code-scanning alert #31 in opencode-cli backend #turn"
+    },
+    {
+      "at": "2026-12-15T19:53:21.151Z",
+      "text": "Alert #31 is a false positive (guarded by signal?.aborted); reporting to Predictable"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:50:46.738Z",
-  "updatedAt": "2026-12-15T20:02:51.398Z",
   "steps": [
     {
       "at": "2026-12-15T19:51:34.497Z",
@@ -88,9 +79,9 @@
       "at": "2026-12-15T19:52:51.162Z",
       "verb": "Ran",
       "detail": "python3 -c \"",
+      "failed": true,
       "tool": "toolu_01PuNA2FPy4WjQ43vfzrNjBJ",
-      "description": "Extract the sync findings for the opencode #turn method",
-      "failed": true
+      "description": "Extract the sync findings for the opencode #turn method"
     },
     {
       "at": "2026-12-15T19:52:54.262Z",
@@ -110,9 +101,9 @@
       "at": "2026-12-15T19:53:01.761Z",
       "verb": "Ran",
       "detail": "grep -rl \"#turn\" .predictable-code --include=*.json 2>/dev/null",
+      "failed": true,
       "tool": "toolu_017XHLTQA2XGSRvfXVTUJcVq",
-      "description": "Find the stored defect record for the #turn finding",
-      "failed": true
+      "description": "Find the stored defect record for the #turn finding"
     },
     {
       "at": "2026-12-15T19:53:01.761Z",
@@ -198,5 +189,18 @@
       "tool": "toolu_01Ndt4PwCD3mwjpHJBQngoDT",
       "description": "Confirm the working tree is unchanged and write the reply file"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:50:46.738Z",
+  "updatedAt": "2026-12-15T20:03:48.034Z"
 }
