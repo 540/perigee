@@ -42,20 +42,6 @@
     }
   ],
   "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "hunts": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T20:41:30.137Z",
-  "updatedAt": "2026-12-15T20:42:40.737Z",
   "steps": [
     {
       "at": "2026-12-15T20:42:21.429Z",
@@ -91,6 +77,55 @@
       "detail": "cat -n src/cli/main.ts src/backends/backend.ts",
       "tool": "toolu_01X1f7ZwEhKuCpF6DZXuswkm",
       "description": "Read CLI entry point and backend types"
+    },
+    {
+      "at": "2026-12-15T20:42:55.559Z",
+      "verb": "Ran",
+      "detail": "cat -n src/routes/routes.ts; grep -rn -i \"budget\" docs/*.md spe…",
+      "tool": "toolu_01CyKJcKK7U3N2n6yR6LPBb3",
+      "description": "Read routes and check documented budget-on-resume behaviour"
+    },
+    {
+      "at": "2026-12-15T20:42:58.657Z",
+      "verb": "Ran",
+      "detail": "grep -rn -i \"presupuesto\\",
+      "tool": "toolu_01BfAHv9XYRbeBRhb1J1VrE6",
+      "description": "Read budget docs and process-group cleanup"
+    },
+    {
+      "at": "2026-12-15T20:43:04.853Z",
+      "verb": "Ran",
+      "detail": "grep -n -i \"budget\\",
+      "tool": "toolu_01A2tXrsn4J4YySiGoFuEpA6",
+      "description": "Check budget-on-resume tests and timer uses"
+    },
+    {
+      "at": "2026-12-15T20:43:07.959Z",
+      "verb": "Ran",
+      "detail": "sed -n 285,320p src/backends/codex-cli/codex-cli-backend.ts; gr…",
+      "tool": "toolu_01X6xYYTjTDoYUe2oQNubjuf",
+      "description": "Inspect codex format timeout timer"
+    },
+    {
+      "at": "2026-12-15T20:43:11.065Z",
+      "verb": "Ran",
+      "detail": "date -u; cd …/work/perigee/perigee && cat -n src/exec/exec-back…",
+      "tool": "toolu_01HqPxedN9kSRiFf5guvz8co",
+      "description": "Read the exec backend and shell-block parser"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "hunts": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T20:41:30.137Z",
+  "updatedAt": "2026-12-15T20:43:11.863Z"
 }
