@@ -28,7 +28,7 @@ Ese fichero admite además reglas `"exec": true`. Un agente con esa regla no lan
 }
 ```
 
-Claves generales:
+Claves generales. Son límites de quien ejecuta, no del workflow: el script decide qué agentes lanza, pero no tiene forma de fijar cuántos corren a la vez ni cuánto pueden tardar.
 
 | Clave | Por defecto | Qué fija |
 | --- | --- | --- |
