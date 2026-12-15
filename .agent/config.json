@@ -10,7 +10,7 @@
       "name": "Maintainer",
       "type": "maintenance",
       "model": null,
-      "instructions": "",
+      "instructions": "Do not fix defects. Do not propose a fix for any defect the analysis reports,\nverified or not. A person decides which defects to fix.\n\nKeep the specs: the per-file specs and the capability specs, only for the\nanalysed code folder (src). State only what the code does: check each\nstatement against the code, and do not copy a claim from README.md or docs/\nwithout that check. When the code contradicts a spec, say so in the pull\nrequest and leave the code as it is.\n\nAct only on pull requests that you opened. Never merge, update, rebase, push to,\ncomment on or close a pull request that another author opened, even when a\nperson approved it. If one of them is behind main or has conflicts, leave it.",
       "purpose": null,
       "enabled": true,
       "duties": {
