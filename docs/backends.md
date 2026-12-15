@@ -9,7 +9,9 @@ Un backend lanza el CLI de un agente por cada `agent()` del workflow y traduce s
 | `opencode-cli` | OpenCode | `opencode` |
 | `antigravity-cli` | Antigravity CLI | `agy` |
 
-Por defecto todos los agentes van a `claude-cli`. El [fichero de rutas](routes.md) manda un agente a otro backend. Sus reglas `"exec": true` usan un backend aparte, `exec`, que no arranca ningún modelo.
+Por defecto todos los agentes van a `claude-cli`. El [fichero de rutas](routes.md) manda un agente a otro backend.
+
+Ese fichero admite además reglas `"exec": true`. Un agente con esa regla no lanza ningún CLI ni gasta tokens: Perigee ejecuta directamente, con `sh -c`, el bloque de código `sh` que lleva su prompt. Sirve para pasos que no necesitan un modelo, como lanzar los tests. El journal y `watch` lo muestran con el backend `exec`.
 
 ## Configuración
 
