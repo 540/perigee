@@ -2,7 +2,7 @@
 
 Fuente: la referencia oficial del motor (skill `workflow-authoring` y la descripción de la herramienta `Workflow`). Los ejemplos son genéricos.
 
-Lo que no esté en esa documentación (funciones no documentadas del motor) no está aquí. perigeo ejecuta estos mismos scripts: cada diferencia con la herramienta `Workflow` va marcada con «Con perigeo».
+Lo que no esté en esa documentación (funciones no documentadas del motor) no está aquí. Perigee ejecuta estos mismos scripts: cada diferencia con la herramienta `Workflow` va marcada con «Con Perigee».
 
 ## 1. Qué es un workflow
 
@@ -41,7 +41,7 @@ const res = await agent(prompt, {
   schema: ANALYSIS_SCHEMA,     // salida estructurada y validada
   model: 'opus', effort: 'medium',
   agentType: 'code-reader',    // subagente personalizado (.claude/agents/*.md)
-  isolation: 'worktree',       // worktree git propio (perigeo no lo admite: ver la sección 10)
+  isolation: 'worktree',       // worktree git propio (Perigee no lo admite: ver la sección 10)
 })
 ```
 
@@ -50,7 +50,7 @@ const res = await agent(prompt, {
 - Devuelve **`null`** si el usuario salta el agente o si muere por un error de API tras los reintentos. Siempre hay que tenerlo en cuenta.
 - Los subagentes reciben los mismos `CLAUDE.md` que la sesión, salvo algunos tipos integrados como `Explore` y `Plan`. Pueden usar los MCP de la sesión vía ToolSearch.
 - `model` y `effort` (`low`, `medium`, `high`, `xhigh`, `max`): si se omiten, heredan los de la sesión.
-- Con perigeo, un fichero de rutas (`.perigeo/routes.json` o `~/.perigeo/routes.json`) puede mandar un `agent()` a otro backend, cambiarle el modelo o ejecutar sin modelo el bloque `sh` de su prompt (`"exec": true`) según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
+- Con Perigee, un fichero de rutas (`.perigeo/routes.json` o `~/.perigeo/routes.json`) puede mandar un `agent()` a otro backend, cambiarle el modelo o ejecutar sin modelo el bloque `sh` de su prompt (`"exec": true`) según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
 
 ### `agentType`
 
@@ -127,7 +127,7 @@ La barrera está justificada cuando el resultado de la ronda necesita todo a la 
 - En la herramienta `Workflow`, como mucho min(16, CPUs − 2) agentes a la vez por workflow; el resto se encola.
 - 1000 agentes en total por ejecución.
 - 4096 items por llamada a `parallel` o `pipeline`.
-- Con perigeo, el máximo no depende de las CPUs: `maxConcurrency` limita a todos los agentes juntos (16 por defecto) y cada backend tiene su `concurrency` (6 por defecto). `--concurrency` cambia el de los backends y `config.json` cambia los dos.
+- Con Perigee, el máximo no depende de las CPUs: `maxConcurrency` limita a todos los agentes juntos (16 por defecto) y cada backend tiene su `concurrency` (6 por defecto). `--concurrency` cambia el de los backends y `config.json` cambia los dos.
 
 ## 7. Control de flujo determinista
 
@@ -148,7 +148,7 @@ La barrera está justificada cuando el resultado de la ronda necesita todo a la 
 
 `args` llega tal cual como variable global; los arrays y objetos se pasan como JSON real, no como string. Conviene normalizarlo al principio del script, para aceptar también un string JSON, y dar a cada campo su valor por defecto.
 
-Con opciones como `baseBranch` o `skipPr`, el mismo script sirve para lanzarlo a mano, para un orquestador y para benchmarks. Con perigeo, `args` es el JSON de `--args`.
+Con opciones como `baseBranch` o `skipPr`, el mismo script sirve para lanzarlo a mano, para un orquestador y para benchmarks. Con Perigee, `args` es el JSON de `--args`.
 
 ## 9. `return`: el resultado
 
@@ -156,16 +156,16 @@ Lo que devuelve el script es lo que recibe quien lo lanzó. Conviene devolver un
 
 ## 10. Otras capacidades
 
-- **`isolation: 'worktree'`**: worktree propio por agente, autoeliminado si no cambia nada. Solo cuando varios agentes **editan en paralelo**; es caro. Con perigeo: no está admitido todavía y `agent()` lanza un error.
-- **`workflow(name | { scriptPath }, args)`**: ejecuta otro workflow como subpaso y devuelve su resultado. Un solo nivel de anidamiento; comparte límites, contador de agentes, cancelación y presupuesto con el padre. Con perigeo: no está admitido todavía y la llamada lanza un error.
-- **`budget`**: `budget.total`, `spent()` y `remaining()` según una directiva tipo "+500k". Tope **duro**: al alcanzarlo, `agent()` lanza error. Con `budget.total` nulo, `remaining()` es `Infinity`, así que los bucles deben comprobar `budget.total`. Con perigeo, `--budget` fija el total.
+- **`isolation: 'worktree'`**: worktree propio por agente, autoeliminado si no cambia nada. Solo cuando varios agentes **editan en paralelo**; es caro. Con Perigee: no está admitido todavía y `agent()` lanza un error.
+- **`workflow(name | { scriptPath }, args)`**: ejecuta otro workflow como subpaso y devuelve su resultado. Un solo nivel de anidamiento; comparte límites, contador de agentes, cancelación y presupuesto con el padre. Con Perigee: no está admitido todavía y la llamada lanza un error.
+- **`budget`**: `budget.total`, `spent()` y `remaining()` según una directiva tipo "+500k". Tope **duro**: al alcanzarlo, `agent()` lanza error. Con `budget.total` nulo, `remaining()` es `Infinity`, así que los bucles deben comprobar `budget.total`. Con Perigee, `--budget` fija el total.
 
 ## 11. Resume y reproducibilidad
 
 - Se relanza con `{ scriptPath, resumeFromRunId }`. Las llamadas a `agent()` del principio que no han cambiado devuelven el resultado cacheado al instante; desde la primera modificada se ejecuta en vivo. Mismo script y mismos args: 100 % de caché.
 - Por eso **están prohibidos `Date.now()`, `Math.random()` y `new Date()` sin argumentos**. Las marcas de tiempo se pasan por `args`; la variedad se consigue variando prompt o label por índice.
 - `journal.jsonl`, en el directorio de la transcripción, guarda lo que devolvió cada agente. Los labels lo identifican: conviene mantenerlos estables si otros programas los leen. Sin journal quedan los `agent-<id>.jsonl`.
-- Con perigeo se reanuda con `perigeo resume <runId>`, y el journal está en `~/.perigeo/runs/<runId>/journal.jsonl`.
+- Con Perigee se reanuda con `perigeo resume <runId>`, y el journal está en `~/.perigeo/runs/<runId>/journal.jsonl`.
 
 ## 12. Operativa
 
@@ -176,7 +176,7 @@ Lo que devuelve el script es lo que recibe quien lo lanzó. Conviene devolver un
 - **Opt-in**: Claude solo lanza un workflow si el usuario lo pide expresamente, si escribe `ultracode`, o si lo ordena un skill o comando. Con **ultracode** activado, Claude usa workflows por defecto para toda tarea sustancial.
 - **Tamaño orientativo**: ajuste "Dynamic workflow size" en `/config`. Por defecto *medium*: menos de 10 agentes por workflow. Es una guía; el límite duro son los 1000 agentes.
 - **MCP sin sesión interactiva**: los servidores que se autentican de forma interactiva (los de claude.ai) pueden faltar en ejecuciones sin interfaz, como cron o rutinas programadas.
-- **Con perigeo**, la operativa va por comandos: `perigeo run <nombre o ruta>` lanza, `perigeo watch <runId>` muestra el progreso, `perigeo stop <runId>` para y `perigeo runs` lista las ejecuciones. El opt-in, `ultracode` y el tamaño orientativo son de Claude Code y no aplican.
+- **Con Perigee**, la operativa va por comandos: `perigeo run <nombre o ruta>` lanza, `perigeo watch <runId>` muestra el progreso, `perigeo stop <runId>` para y `perigeo runs` lista las ejecuciones. El opt-in, `ultracode` y el tamaño orientativo son de Claude Code y no aplican.
 
 ## 13. Patrones de calidad documentados
 

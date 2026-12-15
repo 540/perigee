@@ -35,7 +35,7 @@ scripts/record-agy-fixtures.sh  # regraba test/fixtures/antigravity-cli/ con el 
 
 ## Arquitectura
 
-perigeo carga un script de workflow, ejecuta su código y lanza cada `agent()` como un proceso de un CLI de agentes. Cada carpeta de `src/` es una pieza:
+Perigee carga un script de workflow, ejecuta su código y lanza cada `agent()` como un proceso de un CLI de agentes. Cada carpeta de `src/` es una pieza:
 
 - `cli/`: los comandos (`run`, `resume`, `watch`, `runs`, `stop`, `list`) y sus opciones.
 - `loader/`: encuentra el workflow por nombre o por ruta, lo analiza y valida su `meta`.
@@ -45,7 +45,7 @@ perigeo carga un script de workflow, ejecuta su código y lanza cada `agent()` c
 - `backends/`: un backend por CLI (`claude-cli`, `codex-cli`, `opencode-cli`, `antigravity-cli`). Lanza el binario y traduce su salida.
 - `exec/`: el backend sin modelo de las reglas `"exec": true`.
 - `journal/`: el directorio de cada ejecución, con su `journal.jsonl` y su `run.json`.
-- `differential/`: compara una ejecución de perigeo con la misma en la herramienta `Workflow`.
+- `differential/`: compara una ejecución de Perigee con la misma en la herramienta `Workflow`.
 - `testing/`: binarios falsos y utilidades de los tests.
 
 `specs/` tiene una página por fichero de `src/`. `docs/workflows.md` explica las funciones de los workflows.
