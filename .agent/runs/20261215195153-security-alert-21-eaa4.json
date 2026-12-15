@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:53:02.283Z",
       "text": "Reviewing alert #21: throw in OpencodeCliBackend.run"
+    },
+    {
+      "at": "2026-12-15T19:53:24.309Z",
+      "text": "Alert #21 is a false positive: intended schema-mismatch rejection, caught by runtime; reporting it"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:51:54.330Z",
-  "updatedAt": "2026-12-15T20:03:38.456Z",
   "steps": [
     {
       "at": "2026-12-15T19:52:56.019Z",
@@ -126,5 +117,18 @@
       "tool": "toolu_012PqHanrPwZY9v7W6FkAMfc",
       "description": "Check the background sync progress and locate defect files"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:51:54.330Z",
+  "updatedAt": "2026-12-15T20:03:55.754Z"
 }
