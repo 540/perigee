@@ -147,6 +147,34 @@
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
       "tool": "toolu_01SiNdky5z8rr2SnwsfKNBWZ",
       "description": "Tidy the description and read a case table and the antigravity constants"
+    },
+    {
+      "at": "2026-12-15T20:40:18.546Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 45,62p src/backends/claude-cl…",
+      "tool": "toolu_01GYQxsLXf2Mg44T4wiSuoZN",
+      "description": "Read each backend's default settings and the config constants"
+    },
+    {
+      "at": "2026-12-15T20:40:24.950Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; P='…/predictable-runtime-in…",
+      "tool": "toolu_01PQCREoCtaDuy3Z7PJGwpW4",
+      "description": "Create the backend-defaults capability and check NO_TOKENS"
+    },
+    {
+      "at": "2026-12-15T20:40:28.151Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01Cwc6eGkeh7U5V1phtkiSKG",
+      "description": "Describe the defaults capability, record its constants and list what is still undocumented"
+    },
+    {
+      "at": "2026-12-15T20:40:34.568Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -h -A4 \"^export const\" src/*/__…",
+      "tool": "toolu_014YbTB94CxqAkJkYvCWxPmX",
+      "description": "Confirm the shape every generated case table shares"
     }
   ],
   "messages": [],
@@ -165,5 +193,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:37:51.446Z",
-  "updatedAt": "2026-12-15T20:40:16.154Z"
+  "updatedAt": "2026-12-15T20:40:35.319Z"
 }
