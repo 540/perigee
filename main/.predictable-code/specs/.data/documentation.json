@@ -1,0 +1,10 @@
+{"withoutAreas": [],
+ "version": 1,
+ "undescribed":
+ [{"specId": "SPEC-107",
+   "name": "backends/antigravity-cli/antigravity-cli-backend.ts",
+   "key": "specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"}],
+ "newlyUndescribed":
+ ["specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"],
+ "lastSyncUndescribed":
+ ["specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"]}

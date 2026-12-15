@@ -1,0 +1,142 @@
+{"version": 1,
+ "rows":
+ [{"key":
+   "backends/antigravity-cli/antigravity-cli-backend.ts|AntigravityCliBackend.constructor|il1.null-dereference",
+   "id": "ANL-0001"},
+  {"key":
+   "backends/antigravity-cli/antigravity-cli-backend.ts|AntigravityCliBackend.run|il1.null-dereference",
+   "id": "ANL-0002"},
+  {"key":
+   "backends/antigravity-cli/antigravity-cli-backend.ts|AntigravityCliBackend.run|il3.null-dereference",
+   "id": "ANL-0003"},
+  {"key":
+   "backends/antigravity-cli/antigravity-cli-backend.ts|AntigravityCliBackend.run|il5.null-dereference",
+   "id": "ANL-0004"},
+  {"key":
+   "backends/antigravity-cli/antigravity-cli-backend.ts|antigravity-cli-backend.promptOf|il1.domain-guard",
+   "id": "ANL-0005"},
+  {"key": "backends/backend.ts|BackendError.constructor|il1.null-dereference",
+   "id": "ANL-0006"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|ClaudeCliBackend.constructor|il1.null-dereference",
+   "id": "ANL-0007"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|ClaudeCliBackend.run|il2.null-dereference",
+   "id": "ANL-0008"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|ClaudeCliBackend.run|il1.null-dereference",
+   "id": "ANL-0009"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|ClaudeCliBackend.run|il4.null-dereference",
+   "id": "ANL-0010"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|claude-cli-backend.buildArgs|il1.null-dereference",
+   "id": "ANL-0011"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|claude-cli-backend.isNotAuthenticated|il1.null-dereference",
+   "id": "ANL-0012"},
+  {"key":
+   "backends/claude-cli/claude-cli-backend.ts|claude-cli-backend.usageOf|il1.null-dereference",
+   "id": "ANL-0013"},
+  {"key":
+   "backends/codex-cli/codex-cli-backend.ts|CodexCliBackend.constructor|il1.null-dereference",
+   "id": "ANL-0014"},
+  {"key":
+   "backends/codex-cli/codex-cli-backend.ts|CodexCliBackend.run|il1.domain-guard",
+   "id": "ANL-0015"},
+  {"key":
+   "backends/codex-cli/codex-cli-backend.ts|CodexCliBackend.run|il2.domain-guard",
+   "id": "ANL-0016"},
+  {"key":
+   "backends/codex-cli/strict-schema.ts|strict-schema.strictSchema|il1.recursion",
+   "id": "ANL-0017"},
+  {"key":
+   "backends/fake-backend.ts|FakeBackend.constructor|il1.null-dereference",
+   "id": "ANL-0018"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|OpencodeCliBackend.constructor|il1.null-dereference",
+   "id": "ANL-0019"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|OpencodeCliBackend.run|il1.domain-guard",
+   "id": "ANL-0020"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|OpencodeCliBackend.run|il2.domain-guard",
+   "id": "ANL-0021"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.configContent|il1.domain-guard",
+   "id": "ANL-0022"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.retryAfterMs|il1.null-dereference",
+   "id": "ANL-0023"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.sleep|il1.null-dereference",
+   "id": "ANL-0024"},
+  {"key": "cli/runs.ts|runs.inspectRun|il1.null-dereference", "id": "ANL-0025"},
+  {"key": "cli/watch.ts|watch.watchRun|il1.domain-guard", "id": "ANL-0026"},
+  {"key": "config/config.ts|config.configuredRunOptions|il1.null-dereference",
+   "id": "ANL-0027"},
+  {"key": "config/config.ts|config.loadConfig|il1.null-dereference",
+   "id": "ANL-0028"},
+  {"key": "config/config.ts|config.loadConfig|il2.domain-guard",
+   "id": "ANL-0029"},
+  {"key": "config/config.ts|config.loadConfig|il3.domain-guard",
+   "id": "ANL-0030"},
+  {"key":
+   "differential/compare.ts|compare.locateClaudeCodeRun|il1.domain-guard",
+   "id": "ANL-0031"},
+  {"key":
+   "differential/compare.ts|compare.locateClaudeCodeRun|il2.domain-guard",
+   "id": "ANL-0032"},
+  {"key":
+   "differential/compare.ts|compare.locateClaudeCodeRun|il3.domain-guard",
+   "id": "ANL-0033"},
+  {"key": "exec/exec-backend.ts|ExecBackend.run|il1.domain-guard",
+   "id": "ANL-0034"},
+  {"key": "exec/exec-backend.ts|ExecBackend.run|il2.domain-guard",
+   "id": "ANL-0035"},
+  {"key": "exec/exec-backend.ts|ExecBackend.run|il3.domain-guard",
+   "id": "ANL-0036"},
+  {"key": "loader/load-workflow.ts|literalValue.lambda_22_31|il1.self-guard",
+   "id": "ANL-0037"},
+  {"key": "loader/load-workflow.ts|literalValue.lambda_22_31|il2.domain-guard",
+   "id": "ANL-0038"},
+  {"key":
+   "loader/resolve-workflow.ts|resolve-workflow.installedPlugins|il1.null-dereference",
+   "id": "ANL-0039"},
+  {"key":
+   "loader/resolve-workflow.ts|resolve-workflow.resolveWorkflow|il1.domain-guard",
+   "id": "ANL-0040"},
+  {"key":
+   "loader/resolve-workflow.ts|resolve-workflow.resolveWorkflow|il2.null-dereference",
+   "id": "ANL-0041"},
+  {"key": "routes/routes.ts|routes.loadRoutes|il1.domain-guard",
+   "id": "ANL-0042"},
+  {"key": "runtime/route-agent.ts|route-agent.routeAgent|il6.domain-guard",
+   "id": "ANL-0043"},
+  {"key": "runtime/route-agent.ts|route-agent.routeAgent|il1.null-dereference",
+   "id": "ANL-0044"},
+  {"key": "runtime/run-workflow.ts|run-workflow.runWorkflow|il1.domain-guard",
+   "id": "ANL-0045"},
+  {"key": "runtime/run-workflow.ts|run-workflow.runWorkflow|il5.domain-guard",
+   "id": "ANL-0046"},
+  {"key": "runtime/run-workflow.ts|run-workflow.runWorkflow|il6.domain-guard",
+   "id": "ANL-0047"},
+  {"key":
+   "runtime/run-workflow.ts|run-workflow.runWorkflow|il2.null-dereference",
+   "id": "ANL-0048"},
+  {"key": "runtime/run-workflow.ts|call.lambda_213_15|il1.domain-guard",
+   "id": "ANL-0049"},
+  {"key": "runtime/run-workflow.ts|call.lambda_213_15|il2.domain-guard",
+   "id": "ANL-0050"},
+  {"key": "runtime/run-workflow.ts|call.lambda_213_15|il3.domain-guard",
+   "id": "ANL-0051"},
+  {"key": "runtime/run-workflow.ts|call.lambda_213_15|il4.domain-guard",
+   "id": "ANL-0052"},
+  {"key": "runtime/run-workflow.ts|result.lambda_328_40|il1.domain-guard",
+   "id": "ANL-0053"},
+  {"key":
+   "runtime/run-workflow.ts|runWithTimeout.lambda_182_25|il1.domain-guard",
+   "id": "ANL-0054"},
+  {"key": "testing/fake-codex.ts|fake-codex.codexTurn|il1.null-dereference",
+   "id": "ANL-0055"}],
+ "next": 56}

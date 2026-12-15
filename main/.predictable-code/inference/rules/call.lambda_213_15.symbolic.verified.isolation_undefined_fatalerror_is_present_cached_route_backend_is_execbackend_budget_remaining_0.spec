@@ -1,0 +1,9 @@
+rule "call_lambda_213_15_ensures_isolation_undefined_fatalerror_is_present_cached_route_backend_is_execbackend_budget_remaining_0"
+  tier: pure
+  effect: pure
+  given:
+  when: call precondition "isolation != undefined || fatalError is present || (!(!(cached) && !(route.backend is ExecBackend) && budget.remaining() == 0))"
+  then:
+  contracts:
+    pre: call ensures "isolation != undefined || fatalError is present || (!(!(cached) && !(route.backend is ExecBackend) && budget.remaining() == 0))"
+  examples:
