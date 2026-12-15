@@ -33,6 +33,10 @@
     {
       "at": "2026-12-15T20:39:11.262Z",
       "text": "Docs-only push on main; checking specs coverage and open issues"
+    },
+    {
+      "at": "2026-12-15T20:41:16.064Z",
+      "text": "Proposing capability specs for testing fakes, backend defaults and case tables"
     }
   ],
   "steps": [
@@ -256,5 +260,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:37:51.446Z",
-  "updatedAt": "2026-12-15T20:41:16.812Z"
+  "updatedAt": "2026-12-15T20:41:19.688Z"
 }
