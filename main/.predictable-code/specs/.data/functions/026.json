@@ -1,0 +1,1 @@
+[{"calleePage":[{"callees":0,"callers":1,"danglingCalls":0,"fqn":"Code.testing.git.withoutGit","isEntryPoint":false,"module":"testing.git","reachable":true}],"callees":1,"callerPage":[],"callers":0,"danglingCalls":0,"fqn":"Code.testing.git.git","isEntryPoint":true,"isolated":false,"module":"testing.git","reachable":true}]

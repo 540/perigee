@@ -1,0 +1,1 @@
+[{"calleePage":[],"callees":0,"callerPage":[{"callees":4,"callers":1,"danglingCalls":0,"fqn":"Code.runtime.«process-groups».killProcessGroups","isEntryPoint":false,"module":"","reachable":true}],"callers":1,"danglingCalls":0,"fqn":"Code.runtime.«process-groups».waitUntilGroupsDead","isEntryPoint":false,"isolated":false,"module":"","reachable":true}]

@@ -1,0 +1,1 @@
+{"page":0,"pageSize":100,"rows":[{"defects":3,"folder":"runtime"},{"defects":2,"folder":"backends/codex-cli"},{"defects":2,"folder":"cli"},{"defects":1,"folder":"backends/claude-cli"},{"defects":1,"folder":"config"},{"defects":1,"folder":"differential"},{"defects":1,"folder":"exec"}],"total":7}

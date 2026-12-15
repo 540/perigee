@@ -1,0 +1,17 @@
+{"sourceExtensions": ["ts"],
+ "sandbox": null,
+ "runtime": null,
+ "name": "perigee",
+ "mode": "yolo",
+ "maxRegenerateIterations": null,
+ "maxReconcileIterations": 3,
+ "guidelines": [],
+ "excludePaths": null,
+ "docPaths": ["docs", "."],
+ "docExtensions": ["md"],
+ "defaultSpecsDir": null,
+ "codePaths": ["src"],
+ "aiProvider":
+ {"model": "claude-sonnet-5",
+  "fastModel": "claude-haiku-4-5",
+  "engine": "claudeCode"}}

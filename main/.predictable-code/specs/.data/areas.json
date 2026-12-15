@@ -1,0 +1,93 @@
+{"version": 1,
+ "pageState": "read",
+ "page": "specs/_areas.md",
+ "areas":
+ [{"parent": null,
+   "name": "Workflow Loader",
+   "description":
+   "Finds, parses, and resolves a Claude Code workflow script and its configuration before it runs."},
+  {"parent": "Workflow Loader",
+   "name": "Config",
+   "description":
+   "Reads and validates the project and workflow settings that control how runs behave."},
+  {"parent": "Workflow Loader",
+   "name": "Workflow Resolution",
+   "description":
+   "Figures out the concrete steps, agents, and files a workflow refers to before execution starts."},
+  {"parent": null,
+   "name": "Runtime",
+   "description":
+   "Runs a loaded workflow end to end, driving agents through its steps."},
+  {"parent": "Runtime",
+   "name": "Execution",
+   "description":
+   "Carries out a single run of a workflow from start to finish."},
+  {"parent": "Runtime",
+   "name": "Concurrency and Budget",
+   "description":
+   "Limits how many agents run at once and how much work or spend a run is allowed to use."},
+  {"parent": "Runtime",
+   "name": "Agent Routes",
+   "description":
+   "Loads the routes file and picks the backend and the model of each agent from its rules."},
+  {"parent": "Runtime",
+   "name": "Failure Handling",
+   "description": "Decides what happens to a run when a step or agent fails."},
+  {"parent": null,
+   "name": "Backends",
+   "description":
+   "Connects the runtime to the actual coding agent tools that do the work."},
+  {"parent": "Backends",
+   "name": "Claude CLI Backend",
+   "description":
+   "Runs workflow agents through the Claude Code command line tool."},
+  {"parent": "Backends",
+   "name": "Codex CLI Backend",
+   "description": "Runs workflow agents through the Codex command line tool."},
+  {"parent": "Backends",
+   "name": "Opencode CLI Backend",
+   "description":
+   "Runs workflow agents through the Opencode command line tool, including handling rate limits."},
+  {"parent": "Backends",
+   "name": "Exec Backend",
+   "description":
+   "Runs the sh block of a prompt directly, with no model, for an agent that an exec rule of the routes file matches."},
+  {"parent": "Backends",
+   "name": "Agent Definitions",
+   "description":
+   "Describes what an agent is and what it is allowed to do within a workflow run."},
+  {"parent": null,
+   "name": "Journal",
+   "description":
+   "Records what happened during a run so it can be inspected or picked up again later."},
+  {"parent": "Journal",
+   "name": "Run Directory",
+   "description":
+   "Stores each run's files, logs, and state on disk in its own folder."},
+  {"parent": "Journal",
+   "name": "Resume",
+   "description":
+   "Lets an interrupted or past run continue from where its journal left off."},
+  {"parent": null,
+   "name": "Differential",
+   "description":
+   "Compares two runs or outputs to show what changed between them."},
+  {"parent": null,
+   "name": "Command Line Interface",
+   "description":
+   "The commands a person types to start, list, watch, and inspect workflow runs."},
+  {"parent": "Command Line Interface",
+   "name": "Run Launcher",
+   "description":
+   "The main command that kicks off a workflow run from the terminal."},
+  {"parent": "Command Line Interface",
+   "name": "Run Listing",
+   "description":
+   "Shows the runs that have been started and their current status."},
+  {"parent": "Command Line Interface",
+   "name": "Run Watching",
+   "description": "Follows a run's progress live as it executes."},
+  {"parent": null,
+   "name": "Testing Fakes",
+   "description":
+   "Stand-in versions of Claude, Codex, Opencode, and git used to test workflows without calling the real tools."}]}

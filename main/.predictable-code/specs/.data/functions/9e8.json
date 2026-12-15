@@ -1,0 +1,1 @@
+[{"calleePage":[],"callees":0,"callerPage":[{"callees":2,"callers":1,"danglingCalls":0,"fqn":"Code.differential.compare.locateClaudeCodeRun","isEntryPoint":false,"module":"differential.compare","reachable":true}],"callers":1,"danglingCalls":0,"fqn":"Code.differential.compare.contentOf","isEntryPoint":false,"isolated":false,"module":"differential.compare","reachable":true}]

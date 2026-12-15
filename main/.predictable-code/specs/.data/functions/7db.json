@@ -1,0 +1,1 @@
+[{"calleePage":[],"callees":0,"callerPage":[{"callees":4,"callers":1,"danglingCalls":0,"fqn":"Code.routes.routes.loadRoutes","isEntryPoint":false,"module":"routes.routes","reachable":true}],"callers":1,"danglingCalls":0,"fqn":"Code.routes.routes.routesPath","isEntryPoint":false,"isolated":false,"module":"routes.routes","reachable":true}]

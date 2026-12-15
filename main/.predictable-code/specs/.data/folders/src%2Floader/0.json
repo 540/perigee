@@ -1,0 +1,1 @@
+{"defects":0,"dir":"src/loader","others":1,"page":0,"pageSize":50,"rows":[{"defects":0,"defectsByLanguage":{},"findings":[{"claim":"by-design","key":"Code.loader.«load-workflow».literalValue.lambda_22_31|il2.domain-guard"}],"kind":"file","name":"load-workflow.ts","others":1,"path":"src/loader/load-workflow.ts"}],"total":1}

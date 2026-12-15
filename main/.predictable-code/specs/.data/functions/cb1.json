@@ -1,0 +1,1 @@
+[{"calleePage":[{"callees":8,"callers":1,"danglingCalls":0,"fqn":"Code.cli.main.main","isEntryPoint":false,"module":"cli.main","reachable":true}],"callees":1,"callerPage":[],"callers":0,"danglingCalls":0,"fqn":"Code.cli.main.__moduleInit__","isEntryPoint":true,"isolated":false,"module":"cli.main","reachable":true}]

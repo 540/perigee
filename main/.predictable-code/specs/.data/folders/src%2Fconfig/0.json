@@ -1,0 +1,1 @@
+{"defects":1,"dir":"src/config","others":0,"page":0,"pageSize":50,"rows":[{"defects":1,"defectsByLanguage":{"typescript":1},"findings":[{"claim":"defect","key":"Code.config.config.loadConfig|il1.null-dereference"}],"kind":"file","name":"config.ts","others":0,"path":"src/config/config.ts"}],"total":1}

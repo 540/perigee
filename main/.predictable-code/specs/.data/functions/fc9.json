@@ -1,0 +1,1 @@
+[{"calleePage":[],"callees":0,"callerPage":[{"callees":3,"callers":1,"danglingCalls":0,"fqn":"Code.backends.«claude-cli».«claude-cli-backend».followCommands","isEntryPoint":false,"module":"","reachable":true}],"callers":1,"danglingCalls":0,"fqn":"Code.backends.«claude-cli».«claude-cli-backend».endsTask","isEntryPoint":false,"isolated":false,"module":"","reachable":true}]

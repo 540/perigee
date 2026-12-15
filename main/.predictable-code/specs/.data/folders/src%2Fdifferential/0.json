@@ -1,0 +1,1 @@
+{"defects":1,"dir":"src/differential","others":0,"page":0,"pageSize":50,"rows":[{"defects":1,"defectsByLanguage":{"typescript":1},"findings":[{"claim":"defect","key":"differential.differential.differential|site.payload-shape-assumed.JSON-parse---.8522f176"}],"kind":"file","name":"differential.ts","others":0,"path":"src/differential/differential.ts"}],"total":1}

@@ -1,0 +1,1 @@
+[{"calleePage":[],"callees":0,"callerPage":[{"callees":2,"callers":2,"danglingCalls":0,"fqn":"Code.loader.«resolve-workflow».installedPlugins","isEntryPoint":false,"module":"","reachable":true}],"callers":1,"danglingCalls":0,"fqn":"Code.loader.«resolve-workflow».isRecord","isEntryPoint":false,"isolated":false,"module":"","reachable":true}]
