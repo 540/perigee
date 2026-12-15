@@ -112,6 +112,20 @@
       "detail": "date -u; cd …/work/perigee/perigee && cat -n src/exec/exec-back…",
       "tool": "toolu_01HqPxedN9kSRiFf5guvz8co",
       "description": "Read the exec backend and shell-block parser"
+    },
+    {
+      "at": "2026-12-15T20:43:14.168Z",
+      "verb": "Ran",
+      "detail": "cat -n src/differential/compare.ts src/loader/load-workflow.ts …",
+      "tool": "toolu_01QHMfwfQfkgr6sbZoaRNsMJ",
+      "description": "Read differential compare and workflow loader"
+    },
+    {
+      "at": "2026-12-15T20:43:29.663Z",
+      "verb": "Ran",
+      "detail": "cd /tmp && node -e \"",
+      "tool": "toolu_01Y6XwfnxhPJE957jj3RGHZh",
+      "description": "Check parseArgs with dash-leading run ids and setTimeout overflow"
     }
   ],
   "messages": [],
@@ -127,5 +141,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:41:30.137Z",
-  "updatedAt": "2026-12-15T20:43:11.863Z"
+  "updatedAt": "2026-12-15T20:43:30.364Z"
 }
