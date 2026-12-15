@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:53:39.140Z",
       "text": "Reviewing alert #98: possible throw in runWorkflow callback"
+    },
+    {
+      "at": "2026-12-15T19:53:55.394Z",
+      "text": "Alert #98 looks like a false positive (intentional guard throws, caught by run); reporting it"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:52:30.197Z",
-  "updatedAt": "2026-12-15T20:04:17.672Z",
   "steps": [
     {
       "at": "2026-12-15T19:53:32.842Z",
@@ -112,5 +103,18 @@
       "tool": "toolu_01MkJgjQ99CegfV2BZ6huMiV",
       "description": "Check sync state and the report command's finding option"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:52:30.197Z",
+  "updatedAt": "2026-12-15T20:04:55.973Z"
 }
