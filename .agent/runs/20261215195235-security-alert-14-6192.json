@@ -33,21 +33,12 @@
     {
       "at": "2026-12-15T19:53:40.747Z",
       "text": "Code scanning #14: reviewing CodexCliBackend.#format throw"
+    },
+    {
+      "at": "2026-12-15T19:54:01.842Z",
+      "text": "#14 looks like a false positive (intentional, caught BackendError); reporting it"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:52:35.535Z",
-  "updatedAt": "2026-12-15T20:04:20.511Z",
   "steps": [
     {
       "at": "2026-12-15T19:53:34.486Z",
@@ -98,5 +89,18 @@
       "tool": "toolu_01JFWRKEAJ1JcstMLgr8SFq9",
       "description": "See why the reproduction test fails"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:52:35.535Z",
+  "updatedAt": "2026-12-15T20:05:22.843Z"
 }
