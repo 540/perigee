@@ -29,20 +29,12 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:51:10.833Z",
-  "updatedAt": "2026-12-15T20:03:19.924Z",
+  "notices": [
+    {
+      "at": "2026-12-15T19:52:36.554Z",
+      "text": "Reviewing alert #78 (stopProcess rethrow) to see if it is a real defect"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-15T19:52:17.694Z",
@@ -132,9 +124,9 @@
       "at": "2026-12-15T19:53:08.048Z",
       "verb": "Ran",
       "detail": "python3 -c \"",
+      "failed": true,
       "tool": "toolu_01Uh57yK6v5AfPJ32ejcKLRP",
-      "description": "Extract the stopProcess finding from the sync output",
-      "failed": true
+      "description": "Extract the stopProcess finding from the sync output"
     },
     {
       "at": "2026-12-15T19:53:11.175Z",
@@ -248,5 +240,18 @@
       "tool": "toolu_01Vusz3UtBZocodUVr45ttVT",
       "description": "Confirm the tree is untouched, notify, and write the reply"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:51:10.833Z",
+  "updatedAt": "2026-12-15T20:03:27.388Z"
 }
