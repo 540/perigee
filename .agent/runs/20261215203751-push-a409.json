@@ -84,6 +84,34 @@
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
       "tool": "toolu_011GyzcRnWjn2jVbwNVhPcun",
       "description": "Try recording the antigravity file on its own spec page and see what changes"
+    },
+    {
+      "at": "2026-12-15T20:39:36.856Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01Qmc2WZ3Lp37tb87nCxym3s",
+      "description": "Read the new-spec command options and size the testing fakes"
+    },
+    {
+      "at": "2026-12-15T20:39:40.077Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; for f in src/testing/*.ts; do echo \"…",
+      "tool": "toolu_01QYDfbJjStSacPFxXw16dKS",
+      "description": "Read the testing fake helpers to document them accurately"
+    },
+    {
+      "at": "2026-12-15T20:39:43.267Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn \"calls()\" src --include=*.t…",
+      "tool": "toolu_01MtpnNsKPPbSpiwFqaTfMZm",
+      "description": "Find existing tests that exercise the testing helpers' behaviours"
+    },
+    {
+      "at": "2026-12-15T20:39:56.057Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01DKtFUEjJiGsZFEUJxYGUgv",
+      "description": "Draft a capability spec documenting the existing testing fakes"
     }
   ],
   "messages": [],
@@ -102,5 +130,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:37:51.446Z",
-  "updatedAt": "2026-12-15T20:39:31.268Z"
+  "updatedAt": "2026-12-15T20:39:56.805Z"
 }
