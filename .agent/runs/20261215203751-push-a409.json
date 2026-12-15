@@ -112,6 +112,41 @@
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
       "tool": "toolu_01DKtFUEjJiGsZFEUJxYGUgv",
       "description": "Draft a capability spec documenting the existing testing fakes"
+    },
+    {
+      "at": "2026-12-15T20:39:59.277Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01V6cZqw4oMy9T68DFbst1Dm",
+      "description": "Read how blank spec creation works"
+    },
+    {
+      "at": "2026-12-15T20:39:59.277Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01KiFByzKJu2F3WW3ift7KBh",
+      "description": "Create an empty capability spec for the testing fakes"
+    },
+    {
+      "at": "2026-12-15T20:40:05.658Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01NxKUnyJ5annuVsU4zqdH8H",
+      "description": "Describe the testing-fakes capability and record src/testing as its code"
+    },
+    {
+      "at": "2026-12-15T20:40:08.906Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat specs/testing-fakes.spec.md",
+      "tool": "toolu_01DTGk3oXpCLtVaTWKiiJR28",
+      "description": "Check the recorded capability description"
+    },
+    {
+      "at": "2026-12-15T20:40:15.326Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01SiNdky5z8rr2SnwsfKNBWZ",
+      "description": "Tidy the description and read a case table and the antigravity constants"
     }
   ],
   "messages": [],
@@ -130,5 +165,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T20:37:51.446Z",
-  "updatedAt": "2026-12-15T20:39:56.805Z"
+  "updatedAt": "2026-12-15T20:40:16.154Z"
 }
