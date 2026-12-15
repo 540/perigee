@@ -29,20 +29,12 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-15T19:51:32.758Z",
-  "updatedAt": "2026-12-15T20:04:34.895Z",
+  "notices": [
+    {
+      "at": "2026-12-15T19:53:55.398Z",
+      "text": "Alert #13: null guard at codex-cli-backend.ts:323 looks like a false positive; building a reproduction to report it"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-15T19:52:35.226Z",
@@ -76,9 +68,9 @@
       "at": "2026-12-15T19:53:48.294Z",
       "verb": "Ran",
       "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "failed": true,
       "tool": "toolu_01FeNGr3MAdDNEQpqghPofri",
-      "description": "Find the finding entry for line 323 in the sync output",
-      "failed": true
+      "description": "Find the finding entry for line 323 in the sync output"
     },
     {
       "at": "2026-12-15T19:53:52.283Z",
@@ -122,5 +114,18 @@
       "tool": "toolu_016rwNWLeDGjGCFS7Bh4Aceh",
       "description": "Report the false positive again with the full descriptor"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-15T19:51:32.758Z",
+  "updatedAt": "2026-12-15T20:04:58.833Z"
 }
