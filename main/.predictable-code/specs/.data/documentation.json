@@ -4,7 +4,6 @@
  [{"specId": "SPEC-107",
    "name": "backends/antigravity-cli/antigravity-cli-backend.ts",
    "key": "specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"}],
- "newlyUndescribed":
- ["specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"],
+ "newlyUndescribed": [],
  "lastSyncUndescribed":
  ["specs/backends/antigravity-cli/antigravity-cli-backend.ts.spec.md"]}
