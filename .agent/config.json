@@ -27,7 +27,16 @@
         "requirement-tests": true,
         "implement-specs": false
       },
-      "events": {},
+      "events": {
+        "security-alert": {
+          "instructions": "",
+          "off": true
+        },
+        "discussion-opened": {
+          "instructions": "",
+          "off": true
+        }
+      },
       "avatar": null,
       "createdAt": "1970-01-01T00:00:00.000Z",
       "createdBy": null
