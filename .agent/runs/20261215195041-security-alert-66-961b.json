@@ -33,6 +33,10 @@
     {
       "at": "2026-12-15T19:52:01.701Z",
       "text": "Alert #66: loader's missing-meta throw is an intended, tested validation; checking as false positive"
+    },
+    {
+      "at": "2026-12-15T19:53:44.129Z",
+      "text": "Alert #66 is a false positive (intended, tested validation); local analysis doesn't reproduce it, code left unchanged"
     }
   ],
   "steps": [
@@ -217,5 +221,5 @@
     "model": null
   },
   "startedAt": "2026-12-15T19:50:42.032Z",
-  "updatedAt": "2026-12-15T20:03:08.162Z"
+  "updatedAt": "2026-12-15T20:04:25.956Z"
 }
