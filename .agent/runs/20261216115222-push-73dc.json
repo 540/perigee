@@ -35,6 +35,57 @@
       "text": "Push #27 (spec descriptions): checking undocumented specs and open issues"
     }
   ],
+  "steps": [
+    {
+      "at": "2026-12-16T11:53:15.133Z",
+      "verb": "Ran",
+      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
+      "tool": "toolu_01FJaqAwHPDCUF4Ki7KSs91m",
+      "description": "Start background sync, check time, read maintenance guide and last commit"
+    },
+    {
+      "at": "2026-12-16T11:53:15.133Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
+      "tool": "toolu_01TgvWojCdi5Pk3qb346Kuwv",
+      "description": "Notify, list undocumented capabilities, open issues and PRs"
+    },
+    {
+      "at": "2026-12-16T11:53:21.339Z",
+      "verb": "Ran",
+      "detail": "for n in 9 6 2 1; do echo \"=== $n\"; gh issue view $n --json bod…",
+      "tool": "toolu_0116uLtNcufqAo7U9iEDpK3S",
+      "description": "Read open bug issues and recent history for evidence of fixes"
+    },
+    {
+      "at": "2026-12-16T11:53:24.454Z",
+      "verb": "Ran",
+      "detail": "gh issue view 9 --json body,comments -q '.body, \"----\", (.comme…",
+      "tool": "toolu_01AWyYauKPqeE4GHZACNx62k",
+      "description": "Read issue 9 in full with its comment"
+    },
+    {
+      "at": "2026-12-16T11:53:27.561Z",
+      "verb": "Ran",
+      "detail": "sed -n 1,30p src/journal/run-directory.ts; grep -n \"name\" src/l…",
+      "tool": "toolu_01VYXnV6FsDfEkYrEM9L1nFi",
+      "description": "Check whether code behind open bug issues changed"
+    },
+    {
+      "at": "2026-12-16T11:53:30.651Z",
+      "verb": "Ran",
+      "detail": "sleep 120; date -u; tail -c 1500 tmp/sync.json",
+      "tool": "toolu_015ksUp6D9uLX4h5YtK3Wre6",
+      "description": "Wait for background sync and show its result"
+    },
+    {
+      "at": "2026-12-16T11:55:31.598Z",
+      "verb": "Ran",
+      "detail": "python3 -c \"",
+      "tool": "toolu_01DLrDAR8qYrczqFnGSwDs5V",
+      "description": "Summarise sync verdict and list requirements owed a test"
+    }
+  ],
   "messages": [],
   "actions": [],
   "title": null,
@@ -51,21 +102,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:52:22.362Z",
-  "updatedAt": "2026-12-16T11:53:18.957Z",
-  "steps": [
-    {
-      "at": "2026-12-16T11:53:15.133Z",
-      "verb": "Ran",
-      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
-      "tool": "toolu_01FJaqAwHPDCUF4Ki7KSs91m",
-      "description": "Start background sync, check time, read maintenance guide and last commit"
-    },
-    {
-      "at": "2026-12-16T11:53:15.133Z",
-      "verb": "Ran",
-      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
-      "tool": "toolu_01TgvWojCdi5Pk3qb346Kuwv",
-      "description": "Notify, list undocumented capabilities, open issues and PRs"
-    }
-  ]
+  "updatedAt": "2026-12-16T11:55:32.525Z"
 }
