@@ -35,6 +35,57 @@
       "text": "Push #18 on main: checking undocumented specs and open issues"
     }
   ],
+  "steps": [
+    {
+      "at": "2026-12-16T11:26:19.018Z",
+      "verb": "Ran",
+      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
+      "tool": "toolu_01VEYJWXyNzJrWCedVbdRRC2",
+      "description": "Start background analysis, check time, look for maintenance guide"
+    },
+    {
+      "at": "2026-12-16T11:26:19.018Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
+      "tool": "toolu_01YB6KRj9s34GFMAE6fHwXCa",
+      "description": "Notify, list open issues, and inspect the pushed commit"
+    },
+    {
+      "at": "2026-12-16T11:26:26.149Z",
+      "verb": "Ran",
+      "detail": "gh issue view 9 --comments; gh issue view 6 --comments",
+      "tool": "toolu_01YLV6DkCLs8ejZGyYgcvdrr",
+      "description": "Read the bug issues and their comments, and recent history"
+    },
+    {
+      "at": "2026-12-16T11:26:29.283Z",
+      "verb": "Ran",
+      "detail": "sleep 60; tail -c 600 tmp/sync.json; …/predictable-runtime-inst…",
+      "tool": "toolu_018WVot5NV1HCZnqZEmnKJAH",
+      "description": "Check sync progress and list undocumented capabilities"
+    },
+    {
+      "at": "2026-12-16T11:27:33.158Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P specs --h…",
+      "tool": "toolu_015xVBUf2kAm5zr7cYNQh2iT",
+      "description": "See spec commands and list capability specs"
+    },
+    {
+      "at": "2026-12-16T11:27:36.290Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
+      "tool": "toolu_01TxV7nQYsbqbkyUztqWxxGV",
+      "description": "Notify progress and read the three capability specs"
+    },
+    {
+      "at": "2026-12-16T11:27:36.291Z",
+      "verb": "Ran",
+      "detail": "git log --oneline -5 -- src/testing; git log --oneline -5 -- 's…",
+      "tool": "toolu_01WwuDFFxoEjbMpQHCNXU15z",
+      "description": "See when the testing helpers and case tables last changed vs their prose"
+    }
+  ],
   "messages": [],
   "actions": [],
   "title": null,
@@ -51,21 +102,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:26:19.898Z",
-  "steps": [
-    {
-      "at": "2026-12-16T11:26:19.018Z",
-      "verb": "Ran",
-      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
-      "tool": "toolu_01VEYJWXyNzJrWCedVbdRRC2",
-      "description": "Start background analysis, check time, look for maintenance guide"
-    },
-    {
-      "at": "2026-12-16T11:26:19.018Z",
-      "verb": "Ran",
-      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
-      "tool": "toolu_01YB6KRj9s34GFMAE6fHwXCa",
-      "description": "Notify, list open issues, and inspect the pushed commit"
-    }
-  ]
+  "updatedAt": "2026-12-16T11:27:37.730Z"
 }
