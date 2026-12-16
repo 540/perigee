@@ -445,6 +445,7 @@
       "description": "Write anonymised reproductions for c2, c3 and c4"
     }
   ],
+  "stepsDropped": 9,
   "messages": [],
   "actions": [],
   "title": null,
@@ -458,6 +459,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:25:29.445Z",
-  "stepsDropped": 3
+  "updatedAt": "2026-12-16T11:26:10.558Z"
 }
