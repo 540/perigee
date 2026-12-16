@@ -47,23 +47,6 @@
       "text": "Rename perigeo→perigee pushed; checking specs/docs for stale names"
     }
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "mayClose": {
-    "issues": true,
-    "ownPullRequests": true
-  },
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-16T10:30:18.795Z",
-  "updatedAt": "2026-12-16T10:31:39.674Z",
   "steps": [
     {
       "at": "2026-12-16T10:31:38.964Z",
@@ -92,6 +75,51 @@
       "detail": "cd …/work/perigee/perigee; git status --short",
       "tool": "toolu_01REuJnLR98jGPW18CriBSPk",
       "description": "Check whether the sync changed spec files, and list old names in committed specs"
+    },
+    {
+      "at": "2026-12-16T10:31:42.088Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01AaTRhJyXHhfL27aFyT2azK",
+      "description": "Get spec headers for the stale specs and list open issues and PRs"
+    },
+    {
+      "at": "2026-12-16T10:31:48.356Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn \"PERIGEE_\\",
+      "tool": "toolu_01D2uUemLrQpv5NZzRMRUDxe",
+      "description": "Confirm the new names in the source code"
+    },
+    {
+      "at": "2026-12-16T10:31:51.475Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n '1,30p' specs/routes/routes.t…",
+      "tool": "toolu_01Dr653stLJ6oqfLLw1v7Lg7",
+      "description": "Inspect a spec's layout and the describe command's options"
+    },
+    {
+      "at": "2026-12-16T10:31:57.684Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; mkdir -p /tmp/desc; cat > tmp/extrac…",
+      "tool": "toolu_0148KKTD3GX8huEPv67Uipmd",
+      "description": "Extract each stale spec description and rewrite the old names"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "mayClose": {
+    "issues": true,
+    "ownPullRequests": true
+  },
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-16T10:30:18.795Z",
+  "updatedAt": "2026-12-16T10:31:58.355Z"
 }
