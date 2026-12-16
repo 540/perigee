@@ -1,0 +1,30 @@
+{
+  "id": "20261216113502-pull-request-merged-24-292c",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 24,
+    "title": "chore(release): 1.0.1",
+    "author": "gorkma",
+    "url": "https://github.com/540/perigee/pull/24",
+    "ref": "main",
+    "sha": "7ac15c7fef0bce496efe86f5baf51eac12704c34",
+    "body": "## Summary\n\nVersion 1.0.1: the four fixes merged after 1.0.0, and the last three spec files that still said `perigeo`.\n\n```diff\n- \"version\": \"1.0.0\"\n+ \"version\": \"1.0.1\"\n```\n\n- `specs/cli/main.ts.spec.md`, `specs/differential/compare.ts.spec.md` and `specs/differential/differential.ts.spec.md`: 8 mentions of `perigeo` in the generated declarations, replaced by hand. The code already said `perigee`.\n\nFixes already on `main` that this version carries: #13, #14, #15 and #16.\n\n## Evidence\n\n- **Before:** `node dist/cli/main.js --version` → `perigee 1.0.0`\n  **After:** `perigee 1.0.1`\n- `npm run check`: 589 tests, 589 pass.\n- `git grep -i perigeo` → one line, the README sentence that names the old command.\n\n## Merge Danger\n\n**Door:** two-way\n\nA version number and three text files.\n\n**Blast Radius:** none\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T11:35:02.190Z",
+  "updatedAt": "2026-12-16T11:35:02.190Z"
+}
