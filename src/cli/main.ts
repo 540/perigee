@@ -165,7 +165,7 @@ const parseSettingSources = (value: string | undefined) => {
 const config = (values: ConfigFlagValues) =>
   loadConfig(stateDir(), {
     concurrency: parsePositive('concurrency', values.concurrency, (n) => Number.isInteger(n) && n > 0),
-    agentTimeoutMinutes: parsePositive('agent-timeout', values['agent-timeout'], (n) => n > 0),
+    agentTimeoutMinutes: parsePositive('agent-timeout', values['agent-timeout'], (n) => Number.isFinite(n) && n > 0),
     model: values.model,
     skipPermissions: values['dangerously-skip-permissions'],
     permissionMode: parsePermissionMode(values['permission-mode']),

@@ -501,4 +501,11 @@ describe('configuration', () => {
     assert.ok(second.argv.includes('--dangerously-skip-permissions'))
     assert.equal(second.argv.includes('--mode'), false)
   })
+
+  test('an --agent-timeout of Infinity does not end the agent as timeout', () => {
+    const child = perigee({ flags: ['--agent-timeout', 'Infinity'], env: { FAKE_CLAUDE_DELAY_MS: '300' } })
+
+    const ends = child.created() ? child.agentEnds() : []
+    assert.ok(!ends.some((event) => event.reason === 'timeout'), JSON.stringify(ends))
+  })
 })
