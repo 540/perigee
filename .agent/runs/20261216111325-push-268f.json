@@ -183,6 +183,20 @@
       "detail": "cd …/work/perigee/perigee; npm run check 2>&1",
       "tool": "toolu_01Sjx28v1bp4DpXMRJ36xrxv",
       "description": "Find which tests fail in the project check"
+    },
+    {
+      "at": "2026-12-16T11:16:46.296Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git stash -q; npm run check 2>&1",
+      "tool": "toolu_0159iEpf3hoEXj9wN5zufsZ6",
+      "description": "Check whether the mutate test failures exist without my change"
+    },
+    {
+      "at": "2026-12-16T11:17:42.832Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; node --test tools/mutate-cases/mutat…",
+      "tool": "toolu_01Up7rhC58HuW6yazHzcLEsT",
+      "description": "Read the mutate test error and main's recent CI runs"
     }
   ],
   "messages": [],
@@ -201,5 +215,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:13:26.220Z",
-  "updatedAt": "2026-12-16T11:16:20.298Z"
+  "updatedAt": "2026-12-16T11:17:44.241Z"
 }
