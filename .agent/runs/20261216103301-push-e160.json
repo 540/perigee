@@ -11,7 +11,7 @@
     "sha": "36c4142c023348000874e3923bad9123db0c8a9e",
     "body": "The analysis of main at 36c4142c023348000874e3923bad9123db0c8a9e has settled. Hunt for the defects it did not report."
   },
-  "state": "running",
+  "state": "acted",
   "reason": null,
   "instructions": {
     "agent": "Keep this repository documented, specified and free of defects. React to the event: say what you noticed and what you are about to do, then do it — comment, label, propose a pull request with documentation, specs or a verified fix, or push to the pull request under review — using Predictable Code to analyse, specify and verify. Change a spec only through its verbs, never by editing a .spec.md file: a new one with `predictable specs new --no-implement` (you implement it yourself), its description with `predictable specs describe <spec id> --text \"<the whole new description>\"` (which derives its requirements again), a requirement with `predictable specs requirements add|update|remove`. Inside this run `specs describe` is queued: the run applies it after your session ends, before it proposes, onto the proposal you record next with `predictable agent propose` (onto one of its own when you propose none), so still add the tests that cover the new description to that proposal. Every behaviour a spec you propose states must be covered by a test, one you add or one that exists, and checked with `predictable sync` before you propose it. Give every command you run a description: the short sentence in plain words saying what it does and why (Bash's `description`, e.g. \"Build the reproduction and run its test\"). It is what the person following this session reads for each step; the command itself is shown only when they open it. Verify every fix before you propose it with `predictable fix-check`, the one verdict on a fix: in this session a sync is INCREMENTAL — it reuses every engine, IL document and analysed function whose inputs did not change and analyses again only what your edit touched — so it costs a fraction of the first analysis. Never skip it or propose an unverified fix to save time; when time is short, propose fewer fixes, each verified. Your request lists this repository's open pull requests from your earlier runs, with the files each changes: when your change touches a file one of them also changes, propose it with `--stack-on <its number>` so it stacks on it, or say plainly in your reply that the two will conflict; never say two proposals are independent unless that list shows they share no file. A pull request behind or conflicting with its base is yours to bring up to date, whoever's branch it is — a long-running run's own branch included: merge the base into it yourself (never rebase, never force-push), resolve every conflict so both sides' intent holds, regenerate a generated or measured file with the project's own command (or keep one side and say which in your reply), build and test, and push. Never leave one behind or conflicting because it is not yours, and never write that it needs the run or a person to merge it. When only a person can decide something, ask them with `predictable agent ask \"<question>\" --options \"<a>|<b>\"` and wait for the answer — never in a comment on a pull request or issue and never by ending the session with a question, which nobody is told about. You hold no GitHub credential, but `gh` works: every command is run beside you with this repository's own credentials, so whatever they may do you may ask — `gh issue list --label bug`, `gh pr view 12 --json files`, `gh run view 34 --log-failed`, `gh issue comment`, `gh api` and GraphQL. Never merge: say a pull request is ready and a person merges it. Code still reaches a branch only through `predictable agent propose` or `push`. When CI failed, read its log before you change anything. Never merge. This push is your cue to hunt for defects the analysis did not report: read the code the analysis covers (never its tests) with the lenses the opening message names, and record each candidate as it says. A candidate is nothing until the driver has failed to refute it and its test has run red: report a proved one to Predictable as a missed defect first, then fix it in the working tree and propose the fix with its test, one pull request per candidate. Never change a finding the analysis reported, never weaken a test, and say what you left out and why. You are Maintainer, one agent of this repository's crew; `predictable agent peers` lists the other agents working now and `predictable agent send --to <name> \"<text>\"` messages one (an agent with no live session is woken by it). Your instructions as Maintainer: Do not fix defects. Do not propose a fix for any defect the analysis reports,\nverified or not. A person decides which defects to fix.\n\nKeep the specs: the per-file specs and the capability specs, only for the\nanalysed code folder (src). State only what the code does: check each\nstatement against the code, and do not copy a claim from README.md or docs/\nwithout that check. When the code contradicts a spec, say so in the pull\nrequest and leave the code as it is.\n\nAct only on pull requests that you opened. Never merge, update, rebase, push to,\ncomment on or close a pull request that another author opened, even when a\nperson approved it. If one of them is behind main or has conflicts, leave it.",
@@ -490,10 +490,200 @@
   ],
   "stepsDropped": 20,
   "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
+  "actions": [
+    {
+      "kind": "pull-request",
+      "number": 13,
+      "url": "https://github.com/540/perigee/pull/13",
+      "title": "fix(runtime): an agent timeout above 2^31-1 ms no longer fires after 1 ms"
+    },
+    {
+      "kind": "pull-request",
+      "number": 14,
+      "url": "https://github.com/540/perigee/pull/14",
+      "title": "fix(cli): --agent-timeout refuses Infinity"
+    },
+    {
+      "kind": "pull-request",
+      "number": 15,
+      "url": "https://github.com/540/perigee/pull/15",
+      "title": "fix(codex-cli): a formatTimeoutSeconds above 2^31-1 ms no longer fires after 1 ms"
+    },
+    {
+      "kind": "pull-request",
+      "number": 16,
+      "url": "https://github.com/540/perigee/pull/16",
+      "title": "fix(backends): read the frontmatter of agent files with CRLF line endings"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "setTimeout delay above 2^31-1 ms fires at once",
+      "language": "typescript",
+      "files": 3,
+      "number": 4054,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4054"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "Positive check accepts Infinity for a timer delay",
+      "language": "typescript",
+      "files": 2,
+      "number": 4055,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4055"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "Unit limit times 1000 overflows setTimeout",
+      "language": "typescript",
+      "files": 2,
+      "number": 4056,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4056"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "Closing marker matched exactly after a trimmed opening",
+      "language": "typescript",
+      "files": 2,
+      "number": 4057,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4057"
+    },
+    {
+      "kind": "hunt-lenses",
+      "lenses": [
+        {
+          "lens": "boundary",
+          "candidates": 2
+        },
+        {
+          "lens": "nullability",
+          "candidates": 0
+        },
+        {
+          "lens": "async",
+          "candidates": 1
+        },
+        {
+          "lens": "resource",
+          "candidates": 0
+        },
+        {
+          "lens": "error-shape",
+          "candidates": 0
+        },
+        {
+          "lens": "contract",
+          "candidates": 0
+        },
+        {
+          "lens": "arithmetic",
+          "candidates": 2
+        }
+      ],
+      "candidates": 4,
+      "corroborated": 1
+    },
+    {
+      "kind": "hunt-candidate",
+      "candidate": {
+        "id": "c1",
+        "file": "src/runtime/run-workflow.ts",
+        "line": 187,
+        "symbol": "runWorkflow",
+        "lens": "arithmetic",
+        "alsoFoundBy": [
+          "async"
+        ],
+        "outcome": "reported",
+        "why": null,
+        "cites": null,
+        "test": "src/runtime/run-workflow.test.ts › an agent timeout longer than 2^31 - 1 ms does not end a quick agent as timeout",
+        "report": "Closing marker matched exactly after a trimmed opening",
+        "pullRequest": null
+      },
+      "base": null
+    },
+    {
+      "kind": "hunt-candidate",
+      "candidate": {
+        "id": "c1",
+        "file": "src/runtime/run-workflow.ts",
+        "line": 187,
+        "symbol": "runWorkflow",
+        "lens": "arithmetic",
+        "alsoFoundBy": [
+          "async"
+        ],
+        "outcome": "proposed",
+        "why": null,
+        "cites": null,
+        "test": "src/runtime/run-workflow.test.ts › an agent timeout longer than 2^31 - 1 ms does not end a quick agent as timeout",
+        "report": "Closing marker matched exactly after a trimmed opening",
+        "pullRequest": 13
+      },
+      "base": "36c4142c023348000874e3923bad9123db0c8a9e"
+    },
+    {
+      "kind": "hunt-candidate",
+      "candidate": {
+        "id": "c2",
+        "file": "src/cli/main.ts",
+        "line": 168,
+        "symbol": "config",
+        "lens": "boundary",
+        "alsoFoundBy": [],
+        "outcome": "proposed",
+        "why": null,
+        "cites": null,
+        "test": "src/config/config.test.ts › an --agent-timeout of Infinity does not end the agent as timeout",
+        "report": null,
+        "pullRequest": 14
+      },
+      "base": "36c4142c023348000874e3923bad9123db0c8a9e"
+    },
+    {
+      "kind": "hunt-candidate",
+      "candidate": {
+        "id": "c3",
+        "file": "src/backends/codex-cli/codex-cli-backend.ts",
+        "line": 302,
+        "symbol": "CodexCliBackend.#exec",
+        "lens": "arithmetic",
+        "alsoFoundBy": [],
+        "outcome": "proposed",
+        "why": null,
+        "cites": null,
+        "test": "src/backends/codex-cli/codex-cli-backend.test.ts › a formatTimeoutSeconds above 2^31 - 1 ms does not stop a quick formatting turn",
+        "report": null,
+        "pullRequest": 15
+      },
+      "base": "36c4142c023348000874e3923bad9123db0c8a9e"
+    },
+    {
+      "kind": "hunt-candidate",
+      "candidate": {
+        "id": "c4",
+        "file": "src/backends/agent-definition.ts",
+        "line": 45,
+        "symbol": "parseAgent",
+        "lens": "boundary",
+        "alsoFoundBy": [],
+        "outcome": "proposed",
+        "why": null,
+        "cites": null,
+        "test": "src/backends/agent-definition.test.ts › reads the frontmatter of an agent file with CRLF line endings",
+        "report": null,
+        "pullRequest": 16
+      },
+      "base": "36c4142c023348000874e3923bad9123db0c8a9e"
+    }
+  ],
+  "title": "Fixed four hunt defects",
+  "summary": "Reported c1-c4 to Predictable as missed defects; proposed one PR each: agent-timeout-overflow (c1), agent-timeout-infinity (c2), codex-format-timeout-overflow (c3), agent-frontmatter-crlf (c4), each proved red on 36c4142 and green on its branch.",
+  "runUrl": "https://github.com/540/perigee/actions/runs/49776075118",
   "reportMistakes": true,
   "hunts": true,
   "ranAs": {
@@ -502,5 +692,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:33:03.204Z",
-  "updatedAt": "2026-12-16T10:43:33.641Z"
+  "updatedAt": "2026-12-16T10:43:57.647Z"
 }
