@@ -6,7 +6,7 @@ predictable: spec
 - **Name:** differential/differential.ts
 
 ### Description
-<!-- predictable:module-summary=A module that compares two workflow run outputs (such as Claude Code and Perigeo Journal sides) to surface what changed between them. -->
+<!-- predictable:module-summary=A module that compares two workflow run outputs (such as Claude Code and Perigee Journal sides) to surface what changed between them. -->
 **Areas:** Differential
 
 `differential.ts` — Differential. Observed: “`JSON.parse(…)` is assumed to be an object.” 1 requirement: 1 violated.
@@ -17,7 +17,7 @@ predictable: spec
 - `parseLines`(`text`) — internal, no requirement inferred
 - `orchestratorPrompt`(`work`) — internal, no requirement inferred
 - `claudeCodeSide`(`work`) — internal, no requirement inferred
-- `perigeoSide`(`work`, `home`) — internal, no requirement inferred
+- `perigeeSide`(`work`, `home`) — internal, no requirement inferred
 - `record`(`_pattern`) — internal, no requirement inferred
 - `differential`(`_pattern`) — internal; `JSON.parse(…)` is assumed to be an object
 
