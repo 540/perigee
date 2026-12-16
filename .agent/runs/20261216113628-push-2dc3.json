@@ -162,6 +162,27 @@
       "detail": "cd …/work/perigee/perigee; npm run check 2>&1",
       "tool": "toolu_01WfJZiyvQ6gDAjew1ZbxZaj",
       "description": "See which tests fail and whether they fail without my change"
+    },
+    {
+      "at": "2026-12-16T11:40:37.611Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; node --test tools/mutate-cases/mutat…",
+      "tool": "toolu_01PoSY5xoq9Zf3NddcaJfPcQ",
+      "description": "Read why the mutate tool tests fail and check main's CI"
+    },
+    {
+      "at": "2026-12-16T11:40:46.986Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01Y6fv3NJwAjsKjQyh4TeMJP",
+      "description": "Propose the run-directory spec and tests as one documentation PR"
+    },
+    {
+      "at": "2026-12-16T11:40:54.641Z",
+      "verb": "Ran",
+      "detail": "cat > tmp/tmp.XXWmuT9y/reply.json <<'EOF'",
+      "tool": "toolu_01AfNtD1MPFBH5hdgfdLLAzp",
+      "description": "Write the session reply file"
     }
   ],
   "messages": [],
@@ -180,5 +201,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:36:29.535Z",
-  "updatedAt": "2026-12-16T11:40:06.491Z"
+  "updatedAt": "2026-12-16T11:40:55.369Z"
 }
