@@ -138,5 +138,18 @@
    "runtime/run-workflow.ts|runWithTimeout.lambda_182_25|il1.domain-guard",
    "id": "ANL-0054"},
   {"key": "testing/fake-codex.ts|fake-codex.codexTurn|il1.null-dereference",
-   "id": "ANL-0055"}],
- "next": 56}
+   "id": "ANL-0055"},
+  {"key": "runtime/run-workflow.ts|call.lambda_225_15|il1.domain-guard",
+   "id": "ANL-0056"},
+  {"key": "runtime/run-workflow.ts|call.lambda_225_15|il2.domain-guard",
+   "id": "ANL-0057"},
+  {"key": "runtime/run-workflow.ts|call.lambda_225_15|il3.domain-guard",
+   "id": "ANL-0058"},
+  {"key": "runtime/run-workflow.ts|call.lambda_225_15|il4.domain-guard",
+   "id": "ANL-0059"},
+  {"key": "runtime/run-workflow.ts|result.lambda_340_40|il1.domain-guard",
+   "id": "ANL-0060"},
+  {"key":
+   "runtime/run-workflow.ts|runWithTimeout.lambda_197_25|il1.domain-guard",
+   "id": "ANL-0061"}],
+ "next": 62}
