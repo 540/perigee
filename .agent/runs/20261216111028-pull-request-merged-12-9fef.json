@@ -1,0 +1,30 @@
+{
+  "id": "20261216111028-pull-request-merged-12-9fef",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 12,
+    "title": "docs(specs): testing fakes make perigee- temp dirs",
+    "author": "predictable-code[bot]",
+    "url": "https://github.com/540/perigee/pull/12",
+    "ref": "main",
+    "sha": "b9e3a9b23104980b5b5066b559a556b8bc90c53d",
+    "body": "## Why\n\nThe Testing fakes capability spec (SPEC-131) in #8 says makeTempDir uses the prefix \"perigeo-\", but #10 changed src/testing/fake-claude.ts:27 to mkdtempSync(join(tmpdir(), 'perigee-')), so the spec no longer matches the code.\n\n## What changed\n\nRewrites the description of SPEC-131 through `predictable specs describe`, changing only the temp-dir prefix to \"perigee-\". The rest of the description is unchanged. Stacks on #8, which adds this spec.\n\n## How it was verified\n\nNot verified by the analysis: no `predictable fix-check` in this session reported a defect gone for this change. Review it as an unverified change.\n\nThis pull request is stacked on #8 (`predictable/agent/20261215203751-push-a409/capability-specs`): it carries that pull request's commits, so merge #8 first; once it is merged, only this change remains here.\n\n<!-- predictable-code:auto-merge off method=squash -->\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T11:10:28.987Z",
+  "updatedAt": "2026-12-16T11:10:28.987Z"
+}
