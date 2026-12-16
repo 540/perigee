@@ -103,6 +103,42 @@
       "detail": "cd …/work/perigee/perigee; mkdir -p /tmp/desc; cat > tmp/extrac…",
       "tool": "toolu_0148KKTD3GX8huEPv67Uipmd",
       "description": "Extract each stale spec description and rewrite the old names"
+    },
+    {
+      "at": "2026-12-16T10:32:00.795Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01E4rHjgUPPBxCGCX7x2C16k",
+      "description": "Queue the renamed descriptions for the eight specs"
+    },
+    {
+      "at": "2026-12-16T10:32:07.020Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; P='…/predictable-runtime-in…",
+      "tool": "toolu_013vb8PwzoFUNbNXyH7unswR",
+      "description": "List capabilities with stale prose or uncovered exports, and peek at the sync"
+    },
+    {
+      "at": "2026-12-16T10:32:10.148Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_015Zk551N3mQiUkbtQHWPeSy",
+      "description": "Show the top of the undocumented report and the capability specs",
+      "failed": true
+    },
+    {
+      "at": "2026-12-16T10:32:13.265Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; gh pr view 8 --json mergeable,mergeS…",
+      "tool": "toolu_01V38gxRcX9XrxeyueRuuJzV",
+      "description": "Check PR #8's merge state and whether it carries old names"
+    },
+    {
+      "at": "2026-12-16T10:32:16.377Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn \"mkdtemp\\",
+      "tool": "toolu_01Q4y66wU8jWNtTtcyZBSc8U",
+      "description": "Check the temp-dir prefix in code and PR #8's spec header and freshness"
     }
   ],
   "messages": [],
@@ -121,5 +157,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:30:18.795Z",
-  "updatedAt": "2026-12-16T10:31:58.355Z"
+  "updatedAt": "2026-12-16T10:32:17.096Z"
 }
