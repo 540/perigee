@@ -85,6 +85,48 @@
       "detail": "cd …/work/perigee/perigee; git show --stat ff7b4ae 2c5ae32 dc16…",
       "tool": "toolu_0119yqdzr4idhCwYzxBDZ8DG",
       "description": "Check which of issue #9's five items the recent commits fixed"
+    },
+    {
+      "at": "2026-12-16T11:14:46.225Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 8,20p src/journal/run-directo…",
+      "tool": "toolu_01AQCH3tuynHB8SjrANRgi6b",
+      "description": "Check whether run ids from meta.name are sanitised now"
+    },
+    {
+      "at": "2026-12-16T11:14:49.543Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01Uq1sATtCG2ffdaEmKiGFAY",
+      "description": "Comment once on issue #9 saying what is fixed and what remains"
+    },
+    {
+      "at": "2026-12-16T11:14:52.641Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git log --oneline -15; grep -n \"JSON…",
+      "tool": "toolu_01YDSLeUTQ1MmLC62Wn1dLef",
+      "description": "Check recent history against the other open bugs and sync progress"
+    },
+    {
+      "at": "2026-12-16T11:14:57.395Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; sed -n '/### Description/,/…",
+      "tool": "toolu_01ADkiVPHuq5Qu1urioT6XVk",
+      "description": "Read the two stale capability descriptions and what they cover"
+    },
+    {
+      "at": "2026-12-16T11:15:00.544Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat specs/testing-fakes.spec.md spec…",
+      "tool": "toolu_01Ns4wsgomN6QEH5iCEbuVAV",
+      "description": "Read both capability spec files fully and the covered code's history"
+    },
+    {
+      "at": "2026-12-16T11:15:07.899Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git show 36c4142 --stat -- src/testi…",
+      "tool": "toolu_01QNVrd6rqTrZrdkSntL4RQh",
+      "description": "See what the rename commit changed in the covered code and list table names"
     }
   ],
   "messages": [],
@@ -103,5 +145,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:13:26.220Z",
-  "updatedAt": "2026-12-16T11:14:43.316Z"
+  "updatedAt": "2026-12-16T11:15:09.542Z"
 }
