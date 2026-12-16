@@ -238,9 +238,15 @@ export class AntigravityCliBackend implements Backend {
         startError = error
       })
       const unclassified = (message: string, details: FailureDetails, failureReason: AgentFailureReason) => {
+        // Saving the output is a help to the person, not the outcome: a path it cannot write still fails the agent,
+        // never the process, which this handler of a child event would crash.
         if (request.unclassifiedPath) {
-          mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
-          writeFileSync(request.unclassifiedPath, stdout)
+          try {
+            mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
+            writeFileSync(request.unclassifiedPath, stdout)
+          } catch {
+            // The agent fails with its own error.
+          }
         }
         return new BackendError('error', message, { ...details, failureReason })
       }
