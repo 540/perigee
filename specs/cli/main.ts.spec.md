@@ -6,7 +6,7 @@ predictable: spec
 - **Name:** cli/main.ts
 
 ### Description
-<!-- predictable:module-summary=The Main module is the CLI entry point that parses command-line arguments and flags to dispatch perigeo's run, resume, watch, stop, and list operations. -->
+<!-- predictable:module-summary=The Main module is the CLI entry point that parses command-line arguments and flags to dispatch perigee's run, resume, watch, stop, and list operations. -->
 **Areas:** Run Launcher
 
 `run` and `resume` load the routes file before any agent, with `loadRoutes` and the names in `BACKEND_NAMES`. `run` looks from the directory of the run; `resume` looks from the `repo` that `run.json` records, so it finds the same files as the run. `run` loads the file before it detaches, so an invalid file fails in the parent process, and it forwards `--routes` as an absolute path to the child. A foreground `run` or `resume` writes one line `perigee: warning: route <section>[<index>] <match as JSON> matched no agent` to stderr for each rule that matched no agent; stdout keeps only the result.
@@ -36,7 +36,7 @@ predictable: spec
 - `run`(`file`, `repo`, `values`) — internal; can be rejected with the error "--budget expects a number of output tokens, optionally with a k suffix:" — it delegates to `parseBudget`, which enforces that precondition; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
 - `warn`(`message`) — internal, no requirement inferred
 - `resume`(`runId`, `values`) — internal; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
-- `main`(`argv`) — internal; can fail with the error "usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
+- `main`(`argv`) — internal; can fail with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
 CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]"; can be rejected with the error "--budget expects a number of output tokens, optionally with a k suffix:" — it delegates to `parseBudget`, which enforces that precondition; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
 
 ### Notation
@@ -57,7 +57,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 #### main.main <!-- predictable:group -->
 
 ##### REQ-0001 [implemented, stated-failure]
-Calling `main` can fail with the error "usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
+Calling `main` can fail with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
 CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]".
 
 <!-- predictable:inferred -->
@@ -167,7 +167,7 @@ Calling `waitForStart` can fail with the error `run`.
 #### main.__moduleInit__ <!-- predictable:group -->
 
 ##### REQ-0006 [implemented, stated-failure]
-Calling `__moduleInit__` can be rejected with the error "usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
+Calling `__moduleInit__` can be rejected with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
 CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]" — it delegates to `main`, which enforces that precondition.
 
 <!-- predictable:inferred -->

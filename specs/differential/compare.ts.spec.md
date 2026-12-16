@@ -17,9 +17,9 @@ predictable: spec
 - `withoutSummary`(`_pattern`) — internal, no requirement inferred
 - `unique`(`values`) — internal, no requirement inferred
 - `observeClaudeCode`(`journal`, `state`) — no requirement inferred
-- `observePerigeo`(`journal`) — no requirement inferred
+- `observePerigee`(`journal`) — no requirement inferred
 - `show`(`value`) — internal, no requirement inferred
-- `compare`(`claudeCode`, `perigeo`) — no requirement inferred
+- `compare`(`claudeCode`, `perigee`) — no requirement inferred
 - `formatTable`(`rows`) — no requirement inferred
 - `contentOf`(`events`, `type`) — internal, no requirement inferred
 - `textOf`(`result`) — internal, no requirement inferred
