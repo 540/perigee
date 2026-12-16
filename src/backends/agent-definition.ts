@@ -40,9 +40,9 @@ const parseFrontmatter = (lines: string[]) => {
 }
 
 const parseAgent = (text: string) => {
-  const lines = text.split('\n')
+  const lines = text.split(/\r?\n/)
   if (lines[0].trim() !== '---') return undefined
-  const end = lines.indexOf('---', 1)
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---')
   if (end === -1) return undefined
   return {
     fields: parseFrontmatter(lines.slice(1, end)),
