@@ -475,6 +475,13 @@
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
       "tool": "toolu_01KGmxbe3QysCmC7F3aWKHFC",
       "description": "Verify the c1 fix adds no defects"
+    },
+    {
+      "at": "2026-12-16T10:39:49.613Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01UfDsYA4zxv2PVPA4uqd3i9",
+      "description": "Run fix-check on runWorkflow"
     }
   ],
   "messages": [],
@@ -490,5 +497,6 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:33:03.204Z",
-  "updatedAt": "2026-12-16T10:39:47.284Z"
+  "updatedAt": "2026-12-16T10:40:12.307Z",
+  "stepsDropped": 3
 }
