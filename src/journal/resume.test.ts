@@ -122,9 +122,9 @@ describe('resumeRun', () => {
   })
 
   test('replays the first 3 of 5 agents from the cache and runs the other 2 live', async () => {
-    const body = "const out = []\nfor (const n of [1, 2, 3, 4, 5]) out.push(await agent('paso ' + n))\nreturn out"
-    const original = await killedAt(body, (request) => `antes ${request.prompt}`, 'paso 4')
-    const backend = new FakeBackend((request) => `después ${request.prompt}`)
+    const body = "const out = []\nfor (const n of [1, 2, 3, 4, 5]) out.push(await agent('step ' + n))\nreturn out"
+    const original = await killedAt(body, (request) => `before ${request.prompt}`, 'step 4')
+    const backend = new FakeBackend((request) => `after ${request.prompt}`)
 
     const { runId, result } = await resumeRun(original.runId, {
       backend,
@@ -135,17 +135,17 @@ describe('resumeRun', () => {
     assert.equal(runId, original.runId)
     assert.equal(
       JSON.stringify(result),
-      JSON.stringify(['antes paso 1', 'antes paso 2', 'antes paso 3', 'después paso 4', 'después paso 5']),
+      JSON.stringify(['before step 1', 'before step 2', 'before step 3', 'after step 4', 'after step 5']),
     )
     assert.deepEqual(
       backend.requests.map((request) => request.prompt),
-      ['paso 4', 'paso 5'],
+      ['step 4', 'step 5'],
     )
   })
 
   test('appends to the same run directory and journals which calls came from the cache', async () => {
-    const body = "const out = []\nfor (const n of [1, 2, 3]) out.push(await agent('paso ' + n))\nreturn out"
-    const original = await killedAt(body, () => 'ok', 'paso 3')
+    const body = "const out = []\nfor (const n of [1, 2, 3]) out.push(await agent('step ' + n))\nreturn out"
+    const original = await killedAt(body, () => 'ok', 'step 3')
 
     await resumeRun(original.runId, {
       backend: new FakeBackend(() => 'ok'),

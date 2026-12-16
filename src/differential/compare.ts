@@ -108,7 +108,7 @@ export const compare = (claudeCode: Observation, perigee: Observation): Row[] =>
     const b = perigee[check]
     const expected = expectations[check] ?? a
     if (!isDeepStrictEqual(a, b)) return { check, outcome: `Claude Code ${show(a)} ≠ perigee ${show(b)}` }
-    if (!isDeepStrictEqual(a, expected)) return { check, outcome: `los dos ${show(a)}, se esperaba ${show(expected)}` }
+    if (!isDeepStrictEqual(a, expected)) return { check, outcome: `both ${show(a)}, expected ${show(expected)}` }
     return { check, outcome: 'ok' }
   })
 
@@ -136,14 +136,14 @@ export const locateClaudeCodeRun = (stream: Event[]) => {
   ) as ToolUse[]
   const finalText = stream.findLast((event) => event.type === 'result')?.result
   if (calls.length === 0)
-    throw new Error(`el orquestador de claude -p no llamó a la herramienta Workflow; respondió: ${finalText}`)
+    throw new Error(`the orchestrator of claude -p did not call the Workflow tool; it answered: ${finalText}`)
   const results = contentOf(stream, 'user') as ToolResult[]
   const launched = textOf(results.find((result) => result.tool_use_id === calls[0].id) as ToolResult)
   const runId = /^Run ID: (.+)$/m.exec(launched)?.[1]
-  if (runId === undefined) throw new Error(`la herramienta Workflow no lanzó la ejecución: ${launched}`)
+  if (runId === undefined) throw new Error(`the Workflow tool did not start the run: ${launched}`)
   const transcriptDir = (/^Transcript dir: (.+)$/m.exec(launched) as RegExpExecArray)[1]
   if (!calls.some((call) => call.input.resumeFromRunId === runId))
-    throw new Error(`el orquestador de claude -p no reanudó ${runId} con resumeFromRunId`)
+    throw new Error(`the orchestrator of claude -p did not resume ${runId} with resumeFromRunId`)
   return {
     runId,
     journalPath: join(transcriptDir, 'journal.jsonl'),

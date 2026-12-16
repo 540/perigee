@@ -1,12 +1,12 @@
 export const meta = {
   name: 'smoke-routed',
-  description: 'agent() que el fichero de rutas manda a codex-cli con gpt-6-luna',
+  description: 'agent() that the routes file sends to codex-cli with gpt-6-luna',
   phases: [{ title: 'Routed' }],
 }
 
 phase('Routed')
-return await agent('Devuelve word con el valor pong.', {
-  label: 'enrutado',
+return await agent('Return word with the value pong.', {
+  label: 'routed',
   model: 'haiku',
   schema: {
     type: 'object',

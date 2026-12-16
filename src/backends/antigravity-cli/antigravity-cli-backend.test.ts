@@ -117,12 +117,12 @@ describe('AntigravityCliBackend', () => {
   test('puts the definition of the agent type before the prompt', async () => {
     const cwd = makeTempDir()
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
-    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nRevisa con cuidado.\n')
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
 
     await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
 
     const call = fake.calls()[0]
-    assert.equal(JSON.parse(call.stdin).message.content, 'Revisa con cuidado.\n\nuno')
+    assert.equal(JSON.parse(call.stdin).message.content, 'Review with care.\n\nuno')
     assert.equal(call.argv.includes('--agent'), false)
   })
 

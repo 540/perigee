@@ -8,12 +8,13 @@ mkdir -p "$out"
 flags=(-p --output-format stream-json --verbose --no-session-persistence --permission-mode acceptEdits
   --disallowedTools Workflow ScheduleWakeup CronCreate CronDelete RemoteTrigger)
 
-# Sin sesión y con una clave inválida, claude falla antes de llamar al modelo, y el modelo que no existe asegura que no
-# gasta tokens aunque encontrara una sesión. Cada grabación arranca con un entorno vacío (sin ANTHROPIC_API_KEY,
-# ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN ni nada heredado) y con HOME y CLAUDE_CONFIG_DIR en un directorio
-# temporal, así que no lee ~/.claude. El init se limpia como el de las demás grabaciones: cwd /srv/repo y sin las
-# listas de la máquina. not-logged-in-auto-disabled pide auto con el modo auto desactivado en sus settings, así que
-# claude arranca en default y falla después por la sesión. `record-fixtures.sh auth` graba solo estas tres.
+# With no login and with an invalid key, claude fails before it calls the model, and the model that does not exist makes
+# sure it spends no tokens even if it found a login. Each recording starts with an empty environment (no
+# ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN or anything inherited) and with HOME and
+# CLAUDE_CONFIG_DIR in a temporary directory, so it does not read ~/.claude. The init is cleaned like the one of the
+# other recordings: cwd /srv/repo and none of the lists of the machine. not-logged-in-auto-disabled asks for auto with
+# auto mode disabled in its settings, so claude starts in default and fails later for the login.
+# `record-fixtures.sh auth` records only these three.
 # The temporary directory goes away on every exit, also when a recording fails. env -i drops TMPDIR, and without one
 # claude leaves its socket under /tmp, so each recording gets its own TMPDIR inside it.
 work="$(mktemp -d)"

@@ -1,21 +1,21 @@
 export const meta = {
   name: 'smoke',
-  description: 'Humo de perigee contra claude -p real con Haiku',
+  description: 'Smoke test of perigee against the real claude -p with Haiku',
 }
 
 phase('Smoke')
-log('lanzando un agente con Haiku')
+log('starting an agent with Haiku')
 const reply = (
-  await agent('Responde solo con la palabra pong, en minúsculas, sin puntuación ni nada más.', {
+  await agent('Answer only with the word pong, in lowercase, with no punctuation and nothing else.', {
     model: 'haiku',
     label: 'pong',
   })
 )
   .trim()
   .toLowerCase()
-if (reply !== 'pong') throw new Error(`smoke esperaba pong y recibió: ${reply}`)
+if (reply !== 'pong') throw new Error(`smoke expected pong and got: ${reply}`)
 
-const structured = await agent('Devuelve word con el valor pong.', {
+const structured = await agent('Return word with the value pong.', {
   model: 'haiku',
   schema: {
     type: 'object',
@@ -25,12 +25,12 @@ const structured = await agent('Devuelve word con el valor pong.', {
   },
 })
 if (JSON.stringify(structured) !== '{"word":"pong"}') {
-  throw new Error(`smoke esperaba {"word":"pong"} y recibió: ${JSON.stringify(structured)}`)
+  throw new Error(`smoke expected {"word":"pong"} and got: ${JSON.stringify(structured)}`)
 }
 
-const impossible = await agent('Devuelve n=4.', {
+const impossible = await agent('Return n=4.', {
   model: 'haiku',
-  label: 'imposible',
+  label: 'impossible',
   schema: {
     type: 'object',
     properties: { n: { type: 'integer', minimum: 5, maximum: 3 } },
@@ -38,7 +38,7 @@ const impossible = await agent('Devuelve n=4.', {
     additionalProperties: false,
   },
 })
-if (impossible !== null) throw new Error(`smoke esperaba null del esquema imposible y recibió: ${JSON.stringify(impossible)}`)
+if (impossible !== null) throw new Error(`smoke expected null from the impossible schema and got: ${JSON.stringify(impossible)}`)
 
 const literal = (value) => ({
   type: 'object',
@@ -46,25 +46,25 @@ const literal = (value) => ({
   required: ['word'],
   additionalProperties: false,
 })
-const say = async (value) => (await agent(`Devuelve word con el valor ${value}.`, { model: 'haiku', schema: literal(value) })).word
+const say = async (value) => (await agent(`Return word with the value ${value}.`, { model: 'haiku', schema: literal(value) })).word
 
-const words = await parallel(['uno', 'dos', 'tres'].map((word) => () => say(word)))
-if (words.join(',') !== 'uno,dos,tres') throw new Error(`smoke esperaba uno,dos,tres de parallel y recibió: ${words}`)
+const words = await parallel(['one', 'two', 'three'].map((word) => () => say(word)))
+if (words.join(',') !== 'one,two,three') throw new Error(`smoke expected one,two,three from parallel and got: ${words}`)
 
 const piped = await pipeline(
-  ['rojo', 'azul'],
+  ['red', 'blue'],
   (color) => say(color),
   (prev, color) => say(`${prev}-${color}`),
 )
-if (piped.join(',') !== 'rojo-rojo,azul-azul') throw new Error(`smoke esperaba rojo-rojo,azul-azul de pipeline y recibió: ${piped}`)
+if (piped.join(',') !== 'red-red,blue-blue') throw new Error(`smoke expected red-red,blue-blue from pipeline and got: ${piped}`)
 
-const byDefault = (await agent('Responde solo con la palabra pong, en minúsculas, sin puntuación ni nada más.', { label: 'modelo-por-defecto' }))
+const byDefault = (await agent('Answer only with the word pong, in lowercase, with no punctuation and nothing else.', { label: 'default-model' }))
   .trim()
   .toLowerCase()
-if (byDefault !== 'pong') throw new Error(`smoke esperaba pong del modelo por defecto y recibió: ${byDefault}`)
+if (byDefault !== 'pong') throw new Error(`smoke expected pong from the default model and got: ${byDefault}`)
 
-if (budget.total !== 20000) throw new Error(`smoke esperaba budget.total 20000 y recibió: ${budget.total}`)
+if (budget.total !== 20000) throw new Error(`smoke expected budget.total 20000 and got: ${budget.total}`)
 const spent = budget.spent()
-if (!(spent > 0 && spent < 20000)) throw new Error(`smoke esperaba budget.spent() entre 0 y 20000 y recibió: ${spent}`)
+if (!(spent > 0 && spent < 20000)) throw new Error(`smoke expected budget.spent() between 0 and 20000 and got: ${spent}`)
 
 return [reply, ...words, ...piped, JSON.stringify(structured), `spent=${spent}`].join(' ')

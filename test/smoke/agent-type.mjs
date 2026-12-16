@@ -1,12 +1,12 @@
 export const meta = {
   name: 'smoke-agent-type',
-  description: 'agent() con agentType de un agente que lista sus tools y con schema',
+  description: 'agent() with the agentType of an agent that lists its tools, and with a schema',
   phases: [{ title: 'AgentType' }],
 }
 
 phase('AgentType')
-return await agent('Devuelve word con el valor pong.', {
-  label: 'lector',
+return await agent('Return word with the value pong.', {
+  label: 'reader',
   agentType: 'smoke-reader',
   model: 'haiku',
   schema: {
