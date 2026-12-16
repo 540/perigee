@@ -1,0 +1,30 @@
+{
+  "id": "20261216114637-pull-request-merged-25-4a4d",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 25,
+    "title": "docs(specs): describe journal/run-directory.ts, now that long labels get a hashed unclassified file name",
+    "author": "predictable-code[bot]",
+    "url": "https://github.com/540/perigee/pull/25",
+    "ref": "main",
+    "sha": "7292cf5645131333681ef19c4328c146c219de70",
+    "body": "## Why\n\nThe per-file spec of src/journal/run-directory.ts (SPEC-078) said 'No requirements recorded yet' and listed every operation as 'no requirement inferred', so nothing stated what a run directory holds. #21 then changed unclassifiedPath: a label longer than a 255-byte file name now gets its start plus a SHA-256 hash, which no spec or test besides one writability check described.\n\n## What changed\n\nQueues a new description of SPEC-078 covering makeRunId, readJournal, the RunDirectory constructor, reopen, append, transcriptPath, unclassifiedPath (short and long labels), writeFile and writeJson, each checked against the code. Extends src/journal/run-directory.test.ts with a test per behaviour: the run id format, the agents folder, sequence numbers and ISO time, dropping a partial last line, reopen truncating and continuing numbering, the transcript path, the short and long unclassified names (different names, at most 255 bytes, multibyte safe), and writeJson's atomic write. No code changed. npm run check: everything passes except 6 tools/mutate-cases tests, which also fail on this runner without this change and pass in main's CI.\n\n## How it was verified\n\nNot verified by the analysis: no `predictable fix-check` in this session reported a defect gone for this change. Review it as an unverified change.\n\n<!-- predictable-code:auto-merge off method=squash -->\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T11:46:37.251Z",
+  "updatedAt": "2026-12-16T11:46:37.251Z"
+}
