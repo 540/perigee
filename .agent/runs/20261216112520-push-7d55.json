@@ -365,6 +365,20 @@
       "detail": "…/predictable-runtime-installed/bin/predictable agent notify \"L…",
       "tool": "toolu_01Aiox7S9e7SnZqQNg3zBFvu",
       "description": "Notify and look for a Node 24 to run the check with"
+    },
+    {
+      "at": "2026-12-16T11:31:44.786Z",
+      "verb": "Ran",
+      "detail": "export PATH=…/24.22.3/x64/bin:$PATH && node --version && npm ru…",
+      "tool": "toolu_018kbyvSZSBLFsGyyy1GD4dU",
+      "description": "Run the full project check under Node 24"
+    },
+    {
+      "at": "2026-12-16T11:32:18.098Z",
+      "verb": "Ran",
+      "detail": "tail -12 tmp/check.log; date -u",
+      "tool": "toolu_01JfAWBBpBU7mRFhAYcVddzc",
+      "description": "Show the end of the check output"
     }
   ],
   "messages": [],
@@ -383,5 +397,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:31:38.391Z"
+  "updatedAt": "2026-12-16T11:32:19.075Z"
 }
