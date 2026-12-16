@@ -4,6 +4,8 @@ predictable: spec
 # Backend default settings
 
 <!-- predictable:capability={"authors":["runner"],"backlog":false,"covers":["BACKEND_NAMES","PERMISSION_MODES","CLAUDE_CLI_DEFAULTS","SETTING_SOURCES","CODEX_CLI_DEFAULTS","OPENCODE_CLI_DEFAULTS","ANTIGRAVITY_CLI_DEFAULTS","AGY_MODES","FORMAT_ATTEMPTS","RATE_LIMIT_ATTEMPTS","NO_TOKENS"],"created":"","guidelines":[],"id":"SPEC-132","lastModified":"","lastVerified":"","proseDigest":"9ca22f79dc517a0d","relatedSpecs":[]} -->
+**Areas:** Backends
+
 The constants that name the backends and give each backend's settings when config.json says nothing.
 
 - BACKEND_NAMES lists the four backends: claude-cli, codex-cli, opencode-cli and antigravity-cli.
