@@ -45,6 +45,10 @@
     {
       "at": "2026-12-16T10:31:38.964Z",
       "text": "Rename perigeo→perigee pushed; checking specs/docs for stale names"
+    },
+    {
+      "at": "2026-12-16T10:32:31.931Z",
+      "text": "Proposing spec descriptions renamed to perigee"
     }
   ],
   "steps": [
@@ -122,9 +126,9 @@
       "at": "2026-12-16T10:32:10.148Z",
       "verb": "Ran",
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "failed": true,
       "tool": "toolu_015Zk551N3mQiUkbtQHWPeSy",
-      "description": "Show the top of the undocumented report and the capability specs",
-      "failed": true
+      "description": "Show the top of the undocumented report and the capability specs"
     },
     {
       "at": "2026-12-16T10:32:13.265Z",
@@ -139,6 +143,27 @@
       "detail": "cd …/work/perigee/perigee; grep -rn \"mkdtemp\\",
       "tool": "toolu_01Q4y66wU8jWNtTtcyZBSc8U",
       "description": "Check the temp-dir prefix in code and PR #8's spec header and freshness"
+    },
+    {
+      "at": "2026-12-16T10:32:25.701Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -ln \"PERIGEE_RUN_PID\\",
+      "tool": "toolu_01BCbBYceDpKnFFocg2vtGu1",
+      "description": "Find existing tests that check the renamed names"
+    },
+    {
+      "at": "2026-12-16T10:32:31.931Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01GPR5XVSRLJerrgMLxCrUbL",
+      "description": "Propose the spec description renames as a pull request"
+    },
+    {
+      "at": "2026-12-16T10:32:31.931Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git show --stat 343c926",
+      "tool": "toolu_01WeVLHwg3HZuKNRqn6snCed",
+      "description": "Check which files the proposal committed"
     }
   ],
   "messages": [],
@@ -157,5 +182,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:30:18.795Z",
-  "updatedAt": "2026-12-16T10:32:17.096Z"
+  "updatedAt": "2026-12-16T10:32:32.758Z"
 }
