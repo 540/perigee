@@ -72,4 +72,19 @@ describe('runWorkflow', () => {
   test('propagates what the script throws', async () => {
     await assert.rejects(run("throw new Error('boom')"), /boom/)
   })
+
+  test('an agent timeout longer than 2^31 - 1 ms does not end a quick agent as timeout', async () => {
+    const backend = new FakeBackend(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      return 'ok'
+    })
+
+    const result = await runWorkflow(parseWorkflow(`${META}return await agent('uno')`, '/repo/wf.mjs'), {
+      backend,
+      cwd: '/repo',
+      agentTimeoutMs: 2 ** 31,
+    })
+
+    assert.equal(result, 'ok')
+  })
 })

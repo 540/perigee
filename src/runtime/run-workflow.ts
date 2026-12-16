@@ -13,6 +13,21 @@ import { Semaphore } from './semaphore.ts'
 const MAX_AGENTS_PER_RUN = 1000
 const MAX_ITEMS_PER_CALL = 4096
 const DEFAULT_AGENT_TIMEOUT_MS = 60 * 60 * 1000
+// The longest delay setTimeout keeps: it fires a longer one after 1 ms.
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+// Calls fire once ms have passed, in steps setTimeout keeps; an infinite ms never fires. Returns what cancels it.
+const after = (ms: number, fire: () => void) => {
+  const cancelled = new AbortController()
+  const wait = (left: number) => {
+    if (left === Number.POSITIVE_INFINITY || cancelled.signal.aborted) return
+    const step = Math.min(left, MAX_TIMER_MS)
+    const timer = setTimeout(() => (left > MAX_TIMER_MS ? wait(left - step) : fire()), step).unref()
+    cancelled.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+  }
+  wait(ms)
+  return () => cancelled.abort()
+}
 
 export type AgentOptions = {
   label?: string
@@ -184,17 +199,14 @@ export const runWorkflow = async (
       throw new BackendError('usage-limit', 'not launched: the subscription usage limit was reached')
     cancellation.signal.throwIfAborted()
     const controller = new AbortController()
-    const timer = setTimeout(
-      () => controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
-      agentTimeoutMs,
-    ).unref()
+    const cancelTimer = after(agentTimeoutMs, () =>
+      controller.abort(new BackendError('timeout', `the agent did not finish within ${agentTimeoutMs} ms`)),
+    )
     const agentSignal = AbortSignal.any([controller.signal, cancellation.signal])
     const interrupted = new Promise<never>((_, reject) =>
       agentSignal.addEventListener('abort', () => reject(agentSignal.reason)),
     )
-    return Promise.race([target.run({ ...request, signal: agentSignal }), interrupted]).finally(() =>
-      clearTimeout(timer),
-    )
+    return Promise.race([target.run({ ...request, signal: agentSignal }), interrupted]).finally(cancelTimer)
   }
   const launch = (target: Backend, request: AgentRequest) => {
     const run = () => globalSlots.run(() => runWithTimeout(target, request))
