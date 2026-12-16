@@ -1,0 +1,30 @@
+{
+  "id": "20261216102747-pull-request-merged-10-8243",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 10,
+    "title": "feat!: rename perigeo to perigee everywhere, as 1.0.0",
+    "author": "gorkma",
+    "url": "https://github.com/540/perigee/pull/10",
+    "ref": "main",
+    "sha": "36c4142c023348000874e3923bad9123db0c8a9e",
+    "body": "## Summary\n\nThe project is named Perigee, but its command, package, variables and folders said `perigeo`. This PR gives everything one name and releases it as 1.0.0. It breaks compatibility on purpose: nothing reads the old names and there is no fallback.\n\n```diff\n- perigeo run implement            + perigee run implement\n- \"name\": \"perigeo\"  0.6.0         + \"name\": \"@540deg/perigee\"  1.0.0   (perigee is taken on npm)\n- PERIGEO_HOME, PERIGEO_RUN_PID    + PERIGEE_HOME, PERIGEE_RUN_PID\n- ~/.perigeo/                      + ~/.perigee/\n- <repo>/.perigeo/routes.json      + <repo>/.perigee/routes.json\n- perigeo: failure: <reason>       + perigee: failure: <reason>\n- meta.runtime: 'perigeo'          + meta.runtime: 'perigee'\n```\n\n- **69 files**, one mechanical replacement plus three hand edits: `package.json`, the README section \"Versiones\" and the pointer to the 1.0.0 release.\n- **Recordings** under `test/fixtures` carry the new name by text replacement, not by a new recording. The text that changes is ours: a fake model name and temporary paths. `test/fixtures/differential/perigeo/` is now `…/perigee/`.\n- **`specs/` is not touched** and still says `perigeo`: Predictable Code writes those files.\n- **README, \"Versiones\"**: what semantic versioning covers from 1.0.0 — commands and options, the keys of `config.json` and of the routes file, the variables and folders, the journal and `run.json`, the `perigee:` lines of stderr and the run id that `run` prints.\n\n## Evidence\n\n- **Before:** `node dist/cli/main.js --version` → `perigeo 0.6.0`\n  **After:** `perigee 1.0.0`\n- **After**, a workflow that does not exist:\n\n```text\nperigee: Error: workflow not found: /no/existe.mjs\nperigee: failure: workflow-not-found\n```\n\n- `git grep -i perigeo -- . ':!specs' ':!package-lock.json'` → one line, the README sentence that names the old command.\n- `npm run check`: 580 tests, 580 pass.\n- `npm run mutate -- src/loader/__cases__/load-errors.cases.ts` (its case `runtime-perigee` was renamed): `survived: 0, no-test: 0`.\n- **Not run:** `npm run smoke` and `npm run differential`, which need the real CLIs with a session.\n\n## Merge Danger\n\n**Door:** one-way\n\nOnce people rename their folders and variables, going back means a second migration. Before the tag `v1.0.0` exists, a revert is still cheap.\n\n**Blast Radius:** every user\n\n- A run under `~/.perigeo` cannot be watched, stopped or resumed until the folder is moved to `~/.perigee`.\n- A `config.json` or a `routes.json` under the old names is ignored without an error: both files are optional.\n- A repository with `.perigeo/routes.json` loses its routes, so its `exec` steps start a model.\n- A script that calls `perigeo` or reads `PERIGEO_RUN_PID` stops working.\n- The old `perigeo` link from `npm link` stays on a machine after `git pull` and runs the new code under the old name. Remove it with `npm unlink -g perigeo`.\n- 540/apogee calls `perigeo` and reads `~/.perigeo/runs`: its hosts must not update Perigee until apogee ships the matching change.\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T10:27:47.745Z",
+  "updatedAt": "2026-12-16T10:27:47.745Z"
+}
