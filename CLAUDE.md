@@ -1,51 +1,55 @@
-# Instrucciones del proyecto para agentes
+# Project instructions for agents
 
-## Tareas
+## Tasks
 
-Los issues de GitHub son el registro público de errores y peticiones. El equipo de 540 lleva además su trabajo diario con **bd (beads)**, que es opcional: si no lo tienes instalado, ignora las menciones a beads de este fichero.
+GitHub issues are the public record of bugs and requests. The 540 team also tracks its daily work with **bd (beads)**, which is optional: if you don't have it installed, ignore what this file says about beads.
 
 ```bash
-bd ready              # trabajo disponible
-bd show <id>          # detalle de una tarea
-bd update <id> --claim  # coger una tarea
-bd close <id>         # cerrarla
+bd ready              # available work
+bd show <id>          # the details of a task
+bd update <id> --claim  # take a task
+bd close <id>         # close it
 ```
 
 ## Build & Test
 
-Node 24. TypeScript compilado con `tsc`; los tests (`node --test`) importan los `.ts` directamente con el type stripping de Node.
+Node 24. TypeScript compiled with `tsc`; the tests (`node --test`) import the `.ts` files directly with Node's type stripping.
 
 ```bash
-npm install                  # dependencias y compilación a dist/ (prepare)
-npm link                     # instala el binario perigee
-npm run check                # tsc (src y tools) + biome check + node --test sobre src/ y tools/
-npm run mutate               # mutación de tablas: cada celda de salida de los .cases.ts debe tener un test que la defienda
-npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku, y test/smoke/resume.mjs reanudado desde la caché (cuesta céntimos)
-npm run differential        # test/differential/reference.mjs por la herramienta Workflow de claude -p y por perigee, con resume, y tabla de diferencias (cuesta céntimos); -- --record regraba test/fixtures/differential/
-scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el claude real y Haiku
-scripts/record-agy-fixtures.sh  # regraba test/fixtures/antigravity-cli/ con el agy real y gemini-4-carbon (salvo usage-limit.synthetic)
+npm install                  # dependencies and build to dist/ (prepare)
+npm link                     # installs the perigee binary
+npm run check                # tsc (src and tools) + biome check + node --test over src/ and tools/
+npm run mutate               # table mutation: every output cell of the .cases.ts files needs a test that defends it
+npm run smoke                # the smoke workflow test/smoke/smoke.mjs with the real claude and Haiku, and test/smoke/resume.mjs resumed from the cache (costs cents)
+npm run differential        # test/differential/reference.mjs through the Workflow tool of claude -p and through perigee, with resume, and a table of differences (costs cents); -- --record records test/fixtures/differential/ again
+scripts/record-fixtures.sh   # records test/fixtures/claude-cli/*.jsonl again with the real claude and Haiku
+scripts/record-agy-fixtures.sh  # records test/fixtures/antigravity-cli/ again with the real agy and gemini-4-carbon (except usage-limit.synthetic)
 ```
 
-- **No se cierra un bead ni se fusiona una pull request con `npm run check` en rojo.** El CI (`.github/workflows/pr.yml`) lo lanza en cada pull request. Con beads, el hook de pre-commit (`.beads/hooks/pre-commit`, vía `core.hooksPath`) también lo lanza y rechaza el commit si falla.
-- `npm run smoke` no forma parte de `npm run check`: se lanza a mano, y cada ticket que toca el backend o la ejecución le añade lo suyo antes de cerrarse.
-- `npm run differential` tampoco forma parte de `npm run check`. El lado de Claude Code lee el journal en `<sesión>/subagents/workflows/<runId>/journal.jsonl` y el estado (valor devuelto, `logs`, `status`, agentes `cached`) en `<sesión>/workflows/<runId>.json`; la ruta sale del `Transcript dir:` que devuelve la herramienta `Workflow`.
-- Los tests del backend `claude -p` usan el binario falso `test/fake-claude/claude` en el `PATH`: registra argumentos, stdin y directorio de trabajo, y devuelve la grabación real de `test/fixtures/claude-cli/`.
-- **No se cierra un bead que añade o cambia tablas si `npm run mutate -- <fichero.cases.ts>` sobre sus `.cases.ts` deja celdas `survived` o `no-test`.** `--report <ruta>` escribe el informe JSON.
-- Los `**/__cases__/*.cases.ts` son tablas de casos generadas y nunca se editan a mano. Cada test que recorre una tabla lleva el `id` de la fila en su nombre.
+- **No bead is closed and no pull request is merged with `npm run check` red.** CI (`.github/workflows/pr.yml`) runs it on every pull request. With beads, the pre-commit hook (`.beads/hooks/pre-commit`, through `core.hooksPath`) runs it too and rejects the commit if it fails.
+- `npm run smoke` is not part of `npm run check`: you run it by hand, and every ticket that touches a backend or the run adds its own case to it before it is closed.
+- `npm run differential` is not part of `npm run check` either. The Claude Code side reads the journal in `<session>/subagents/workflows/<runId>/journal.jsonl` and the state (returned value, `logs`, `status`, `cached` agents) in `<session>/workflows/<runId>.json`; the path comes from the `Transcript dir:` that the `Workflow` tool returns.
+- The tests of the `claude -p` backend put the fake binary `test/fake-claude/claude` on the `PATH`: it records its arguments, its stdin and its working directory, and returns the real recording in `test/fixtures/claude-cli/`.
+- **No bead that adds or changes tables is closed if `npm run mutate -- <file.cases.ts>` over its `.cases.ts` files leaves `survived` or `no-test` cells.** `--report <path>` writes the JSON report.
+- The `**/__cases__/*.cases.ts` files are generated tables of cases and are never edited by hand. Every test that walks a table has the `id` of the row in its name.
 
-## Arquitectura
+## Architecture
 
-Perigee carga un script de workflow, ejecuta su código y lanza cada `agent()` como un proceso de un CLI de agentes. Cada carpeta de `src/` es una pieza:
+Perigee loads a workflow script, runs its code and starts each `agent()` as a process of an agent CLI. Each folder of `src/` is one piece:
 
-- `cli/`: los comandos (`run`, `resume`, `watch`, `runs`, `stop`, `list`) y sus opciones.
-- `loader/`: encuentra el workflow por nombre o por ruta, lo analiza y valida su `meta`.
-- `config/`: lee y valida `config.json` y lo combina con las opciones del comando.
-- `routes/`: lee y valida el fichero de rutas.
-- `runtime/`: ejecuta el script. Aplica la concurrencia, el presupuesto, las rutas y la política de fallos, y limpia los grupos de procesos.
-- `backends/`: un backend por CLI (`claude-cli`, `codex-cli`, `opencode-cli`, `antigravity-cli`). Lanza el binario y traduce su salida.
-- `exec/`: el backend sin modelo de las reglas `"exec": true`.
-- `journal/`: el directorio de cada ejecución, con su `journal.jsonl` y su `run.json`.
-- `differential/`: compara una ejecución de Perigee con la misma en la herramienta `Workflow`.
-- `testing/`: binarios falsos y utilidades de los tests.
+- `cli/`: the commands (`run`, `resume`, `watch`, `runs`, `stop`, `list`) and their options.
+- `loader/`: finds the workflow by name or by path, parses it and validates its `meta`.
+- `config/`: reads and validates `config.json` and merges it with the options of the command.
+- `routes/`: reads and validates the routes file.
+- `runtime/`: runs the script. It applies the concurrency, the budget, the routes and the failure policy, and cleans up the process groups.
+- `backends/`: one backend per CLI (`claude-cli`, `codex-cli`, `opencode-cli`, `antigravity-cli`). It starts the binary and translates its output.
+- `exec/`: the backend with no model, for the `"exec": true` rules.
+- `journal/`: the directory of each run, with its `journal.jsonl` and its `run.json`.
+- `differential/`: compares a Perigee run with the same run in the `Workflow` tool.
+- `testing/`: fake binaries and helpers for the tests.
 
-`specs/` tiene una página por fichero de `src/`. `docs/workflows.md` explica las funciones de los workflows.
+`specs/` has one page per file of `src/`. `docs/workflows.md` explains what a workflow can do.
+
+## Language
+
+Code, comments, commits, docs and issues are in English.

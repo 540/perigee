@@ -1,3 +1,3 @@
-# Instrucciones para agentes
+# Instructions for agents
 
-Las instrucciones de este proyecto están en [CLAUDE.md](CLAUDE.md): comandos de comprobación, reglas de los tests y arquitectura. Léelo antes de cambiar código.
+The instructions for this project are in [CLAUDE.md](CLAUDE.md): the check commands, the rules of the tests and the architecture. Read it before you change code.

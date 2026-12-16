@@ -1,106 +1,101 @@
 # Perigee
 
-Perigee ejecuta workflows de Claude Code (los scripts `.mjs` de la herramienta `Workflow`) fuera de una sesión de Claude Code. Lanza cada `agent()` del script como un proceso independiente de un CLI de agentes: Claude Code, Codex, OpenCode o Antigravity. El estado de cada ejecución queda en disco para seguirla, pararla y reanudarla.
+Perigee runs Claude Code workflows (the `.mjs` scripts of the `Workflow` tool) outside a Claude Code session. Each `agent()` in the script runs as its own process of an agent CLI: Claude Code, Codex, OpenCode or Antigravity. The state of every run is saved to disk, so you can watch it, stop it and resume it.
 
-## Requisitos
+## Requirements
 
-- Node 24 o superior.
-- El CLI de cada backend que use la ejecución, en el `PATH` y con sesión iniciada. Sin fichero de rutas, todos los agentes van a `claude-cli`, así que no hace falta instalar los demás. La tabla de [Backends](#backends) dice qué CLI pide cada uno.
-- Los plugins y agentes que use el workflow, instalados en tu Claude Code igual que si lo lanzaras con la herramienta `Workflow`.
+- Node 24 or later.
+- The CLI of each backend your run uses, on your `PATH` and logged in. With no routes file, every agent goes to `claude-cli`, so you don't need the others. The [Backends](#backends) table says which CLI each one needs.
+- The plugins and agents your workflow uses, installed in your Claude Code just as if you ran it with the `Workflow` tool.
 
-## Instalación
+## Install
 
 ```bash
 git clone https://github.com/540/perigee.git
 cd perigee
-npm install   # instala dependencias y compila a dist/
-npm link      # deja el comando perigee en el PATH
+npm install   # installs the dependencies and builds to dist/
+npm link      # puts the perigee command on your PATH
 ```
 
-Hasta la versión 0.6.0 el comando se llamaba `perigeo`. La [release 1.0.0](https://github.com/540/perigee/releases/tag/v1.0.0) explica cómo pasar a `perigee`.
+Up to version 0.6.0 the command was called `perigeo`. The [1.0.0 release](https://github.com/540/perigee/releases/tag/v1.0.0) explains how to move to `perigee`.
 
-## Uso
+## Usage
 
-Desde el repositorio sobre el que va a trabajar el workflow:
+Run it from the repository the workflow will work on:
 
 ```bash
-perigee --version                               # versión instalada
-perigee list                                    # workflows de .claude/workflows/ y de los plugins instalados
-perigee run implement --args '{"ticket":"X"}'   # por nombre o por ruta a un .mjs; imprime el runId y sigue la ejecución
-perigee watch <runId>                           # seguir una ejecución
-perigee runs                                    # ejecuciones guardadas
-perigee stop <runId>                            # parar (y limpiar grupos de procesos del run)
-perigee resume <runId>                          # reanudar reutilizando los agentes que ya terminaron
+perigee --version                               # the installed version
+perigee list                                    # workflows in .claude/workflows/ and in your installed plugins
+perigee run implement --args '{"ticket":"X"}'   # by name or by path to a .mjs; prints the runId and follows the run
+perigee watch <runId>                           # follow a run
+perigee runs                                    # the saved runs
+perigee stop <runId>                            # stop a run (and clean up its process groups)
+perigee resume <runId>                          # resume a run, reusing the agents that already finished
 ```
 
-`run` deja la ejecución en segundo plano: cerrar la vista con Ctrl+C no la para. Con `--foreground` se queda en primer plano.
+`run` leaves the run in the background: closing the view with Ctrl+C does not stop it. Use `--foreground` to keep it in the foreground.
 
-Opciones de `run` y `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--setting-sources LIST`, `--routes FILE` y `--dangerously-skip-permissions`.
+Options for `run` and `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--setting-sources LIST`, `--routes FILE` and `--dangerously-skip-permissions`.
 
-`--concurrency`, `--model` y `--dangerously-skip-permissions` valen para todos los backends. `--permission-mode`, `--disallowed-tools` y `--setting-sources` solo afectan a `claude-cli`. El detalle de cada una está en [docs/backends.md](docs/backends.md).
+`--concurrency`, `--model` and `--dangerously-skip-permissions` work with every backend. `--permission-mode`, `--disallowed-tools` and `--setting-sources` only affect `claude-cli`. [docs/backends.md](docs/backends.md) has the details of each one.
 
-Las ejecuciones se guardan en `~/.perigee/runs/<runId>/` (`journal.jsonl`, `run.json` y la salida de cada agente en `agents/`). `PERIGEE_HOME` cambia esa carpeta.
+Runs are saved in `~/.perigee/runs/<runId>/` (`journal.jsonl`, `run.json` and the output of each agent in `agents/`). Set `PERIGEE_HOME` to change that folder.
 
-Si un agente o una ejecución fallan, [docs/failures.md](docs/failures.md) explica cada motivo.
+If an agent or a run fails, [docs/failures.md](docs/failures.md) explains each reason.
 
 ## Backends
 
-Un backend lanza un CLI de agentes y traduce su salida. Por defecto todos los agentes van a `claude-cli`.
+A backend starts an agent CLI and translates its output. By default every agent goes to `claude-cli`.
 
-| Backend | CLI | Sesión |
+| Backend | CLI | Login |
 | --- | --- | --- |
-| `claude-cli` | Claude Code (`claude`) | `claude` y después `/login`, con tu suscripción |
-| `codex-cli` | Codex CLI (`codex`) | la del propio CLI |
-| `opencode-cli` | OpenCode (`opencode`) | la del propio CLI |
-| `antigravity-cli` | Antigravity CLI (`agy`) | el login de Google |
+| `claude-cli` | Claude Code (`claude`) | `claude`, then `/login`, with your subscription |
+| `codex-cli` | Codex CLI (`codex`) | the CLI's own login |
+| `opencode-cli` | OpenCode (`opencode`) | the CLI's own login |
+| `antigravity-cli` | Antigravity CLI (`agy`) | your Google login |
 
-- Un [fichero de rutas](docs/routes.md) manda cada agente a un backend, le cambia el modelo o ejecuta sin modelo el bloque `sh` de su prompt.
-- `~/.perigee/config.json` guarda la [configuración de cada backend](docs/backends.md#configuración).
-- Para añadir un backend, sigue [docs/backends.md](docs/backends.md#cómo-añadir-un-backend).
+- A [routes file](docs/routes.md) sends each agent to a backend, changes its model, or runs the `sh` block of its prompt with no model at all.
+- `~/.perigee/config.json` holds the [settings of each backend](docs/backends.md#configuration).
+- Want to add a backend? Follow [docs/backends.md](docs/backends.md#adding-a-backend).
 
-## Documentación
+## Docs
 
-- [docs/workflows.md](docs/workflows.md): las funciones de un workflow y las diferencias con la herramienta `Workflow`.
-- [docs/routes.md](docs/routes.md): el fichero de rutas.
-- [docs/backends.md](docs/backends.md): la configuración de cada backend y cómo añadir uno.
-- [docs/failures.md](docs/failures.md): por qué falla un agente o una ejecución.
+- [docs/workflows.md](docs/workflows.md): what a workflow can do, and where Perigee differs from the `Workflow` tool.
+- [docs/routes.md](docs/routes.md): the routes file.
+- [docs/backends.md](docs/backends.md): the settings of each backend, and how to add one.
+- [docs/failures.md](docs/failures.md): why an agent or a run failed.
 
-## Límites
+## Limits
 
-Perigee no admite todavía dos funciones de la herramienta `Workflow`. Un script que las usa falla con el error `… is not supported in this version of perigee`:
+Perigee does not support two features of the `Workflow` tool yet. A script that uses them fails with `… is not supported in this version of perigee`:
 
-- `isolation: 'worktree'` en una llamada a `agent()`.
-- `workflow()`, que lanza otro workflow como subpaso.
+- `isolation: 'worktree'` in a call to `agent()`.
+- `workflow()`, which runs another workflow as a step.
 
-[docs/workflows.md](docs/workflows.md) marca con «Con Perigee» las demás diferencias con la herramienta `Workflow`.
+[docs/workflows.md](docs/workflows.md) marks the other differences with the `Workflow` tool as "With Perigee".
 
-## Versiones
+## Versioning
 
-Desde la 1.0.0, Perigee sigue el versionado semántico. El contrato que cubre es este:
+Since 1.0.0, Perigee follows semantic versioning. This is the contract it covers:
 
-- Los comandos y sus opciones.
-- Las claves de `config.json` y del fichero de rutas.
-- Las variables `PERIGEE_HOME` y `PERIGEE_RUN_PID`, y las carpetas `~/.perigee` y `.perigee/`.
-- Los eventos y los campos de `journal.jsonl` y de `run.json`.
-- Las líneas `perigee:` de stderr y el `runId` que imprime `run`.
+- The commands and their options.
+- The keys of `config.json` and of the routes file.
+- The `PERIGEE_HOME` and `PERIGEE_RUN_PID` variables, and the `~/.perigee` and `.perigee/` folders.
+- The events and fields of `journal.jsonl` and `run.json`.
+- The `perigee:` lines on stderr and the `runId` that `run` prints.
 
-Un cambio que rompe algo de esa lista sube la versión mayor. Añadir un comando, una opción, una clave, un evento, un campo o un backend no rompe el contrato.
+A change that breaks anything on that list bumps the major version. A new command, option, key, event, field or backend does not break the contract.
 
-## Desarrollo
+## Development
 
-Ver [CLAUDE.md](CLAUDE.md) para los comandos de comprobación (`npm run check`, `smoke`, `mutate`, `differential`) y [docs/workflows.md](docs/workflows.md) para las funciones de los workflows.
+See [CLAUDE.md](CLAUDE.md) for the check commands (`npm run check`, `smoke`, `mutate`, `differential`) and [docs/workflows.md](docs/workflows.md) for what a workflow can do.
 
-## Contribuciones
+## Contributing
 
-Las aportaciones son bienvenidas.
+Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) tells you how to report a bug, what a pull request needs, and where to start if you want to add a backend.
 
-- Si encuentras un error o echas en falta una función, abre un issue. Los [límites](#límites) de arriba son un buen punto de partida.
-- Si quieres añadir un backend, [docs/backends.md](docs/backends.md#cómo-añadir-un-backend) tiene los pasos.
-- Antes de una pull request grande, cuenta en un issue qué quieres cambiar.
-- Una pull request tiene que pasar `npm run check`. El CI lo lanza en cada una.
+To report a security problem, follow [SECURITY.md](SECURITY.md).
 
-Para avisar de un problema de seguridad, sigue [SECURITY.md](SECURITY.md).
+## License
 
-## Licencia
-
-El código y la documentación están bajo [Apache License 2.0](LICENSE). El nombre de 540 queda fuera de esa licencia, y Perigee no tiene relación con los fabricantes de las herramientas que lanza (ver [NOTICE](NOTICE)).
+The code and the docs are under the [Apache License 2.0](LICENSE). The 540 name is not part of that license, and Perigee is not related to the makers of the tools it runs (see [NOTICE](NOTICE)).
