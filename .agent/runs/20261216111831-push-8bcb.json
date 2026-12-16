@@ -387,6 +387,55 @@
       "detail": "P='…/predictable-runtime-installed/bin/predictable'; cd …/work/…",
       "tool": "toolu_018kKWNYjsZ65fAqNQwuapYg",
       "description": "Record each candidate's test and rewrite the reply"
+    },
+    {
+      "at": "2026-12-16T11:24:30.928Z",
+      "verb": "Ran",
+      "detail": "date -u; D=$(mktemp -d); echo $D > /tmp/d1; cd $D; cat > packag…",
+      "tool": "toolu_01CJNmTezBT7KAi5LcuWtgcj",
+      "description": "Write an anonymised reproduction of the crash in a close handler"
+    },
+    {
+      "at": "2026-12-16T11:24:30.928Z",
+      "verb": "Ran",
+      "detail": "P='…/predictable-runtime-installed/bin/predictable'; D=$(cat /t…",
+      "tool": "toolu_014eigEx7jshbHzQTYmbk9tN",
+      "description": "Report the missed close-handler crash to Predictable"
+    },
+    {
+      "at": "2026-12-16T11:24:41.735Z",
+      "verb": "Ran",
+      "detail": "D=$(cat /tmp/d1); cd $D; sed -i \"s/child.stdout.setEncoding/chi…",
+      "tool": "toolu_01G5WGmVzujB3rB4aqZWXyQc",
+      "description": "Anonymise the reproduction further and report again"
+    },
+    {
+      "at": "2026-12-16T11:24:41.736Z",
+      "verb": "Ran",
+      "detail": "cat /tmp/d1; ls -la $(cat /tmp/d1)",
+      "tool": "toolu_01E888PeeroZMBUs9vKLBvJM",
+      "description": "Check where the reproduction directory is"
+    },
+    {
+      "at": "2026-12-16T11:24:41.736Z",
+      "verb": "Ran",
+      "detail": "N=$(mktemp -d); cp $(cat /tmp/d1)/{package.json,runner.ts,runne…",
+      "tool": "toolu_01LPtWZgGcMStEpggTFQ4D6k",
+      "description": "Retry the report from a fresh directory outside the checkout"
+    },
+    {
+      "at": "2026-12-16T11:24:48.311Z",
+      "verb": "Ran",
+      "detail": "P='…/predictable-runtime-installed/bin/predictable'; $P report …",
+      "tool": "toolu_016tB8EzWvTMtWjoVY3PWrGd",
+      "description": "Read the report command's help"
+    },
+    {
+      "at": "2026-12-16T11:24:48.312Z",
+      "verb": "Ran",
+      "detail": "N=$(cat /tmp/d1); P='…/predictable-runtime-installed/bin/predic…",
+      "tool": "toolu_01R6RGVkjLghxQVoifd7BFFN",
+      "description": "Report the close-handler crash with the state directory named"
     }
   ],
   "messages": [],
@@ -402,5 +451,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:23:55.857Z"
+  "updatedAt": "2026-12-16T11:24:49.117Z"
 }
