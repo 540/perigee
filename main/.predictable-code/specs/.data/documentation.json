@@ -1,10 +1,4 @@
-{"withoutAreas":
- [{"specId": "SPEC-145",
-   "name": "Backend prompt texts",
-   "key": "specs/backend-prompt-texts.spec.md"},
-  {"specId": "SPEC-146",
-   "name": "Class constructors",
-   "key": "specs/class-constructors.spec.md"}],
+{"withoutAreas": [],
  "version": 1,
  "undescribed":
  [{"specId": "SPEC-107",
