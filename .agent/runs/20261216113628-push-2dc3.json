@@ -120,6 +120,27 @@
       "detail": "cd …/work/perigee/perigee; cat src/journal/run-directory.test.t…",
       "tool": "toolu_01Po2VxXShr1guaT131FS6Hn",
       "description": "Read the existing run-directory test and find other tests of it"
+    },
+    {
+      "at": "2026-12-16T11:38:15.338Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat > src/journal/run-directory.test…",
+      "tool": "toolu_014FkaAnuQcJR9osSJFHueHZ",
+      "description": "Write tests for each run-directory behaviour and run them"
+    },
+    {
+      "at": "2026-12-16T11:38:25.963Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01VcL41DGTLqpUDUQUELjjcX",
+      "description": "Queue the new description of the run-directory spec"
+    },
+    {
+      "at": "2026-12-16T11:38:32.169Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sleep 60; tail -c 600 tmp/sync.json;…",
+      "tool": "toolu_01UmaWcgjBZBBGe2Z1GLAykq",
+      "description": "Check whether the background sync has finished"
     }
   ],
   "messages": [],
@@ -138,5 +159,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:36:29.535Z",
-  "updatedAt": "2026-12-16T11:38:00.435Z"
+  "updatedAt": "2026-12-16T11:38:32.823Z"
 }
