@@ -1,4 +1,13 @@
-{"withoutAreas": [],
+{"withoutAreas":
+ [{"specId": "SPEC-132",
+   "name": "Backend default settings",
+   "key": "specs/backend-default-settings.spec.md"},
+  {"specId": "SPEC-133",
+   "name": "Case tables",
+   "key": "specs/case-tables.spec.md"},
+  {"specId": "SPEC-131",
+   "name": "Testing fakes",
+   "key": "specs/testing-fakes.spec.md"}],
  "version": 1,
  "undescribed":
  [{"specId": "SPEC-107",
