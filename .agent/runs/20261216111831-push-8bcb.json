@@ -40,7 +40,12 @@
       ]
     }
   ],
-  "notices": [],
+  "notices": [
+    {
+      "at": "2026-12-16T11:21:06.024Z",
+      "text": "Hunting: recording candidates (label-derived unclassified path crashes backends; flow-list tools in agent files)"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-16T11:19:41.220Z",
@@ -153,6 +158,27 @@
       "detail": "cd …/work/perigee/perigee; date -u; cat src/loader/load-workflo…",
       "tool": "toolu_01PQzPAw1LBJcdeVDmQBsxdC",
       "description": "Read workflow loader and agent definition reader"
+    },
+    {
+      "at": "2026-12-16T11:20:52.824Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; ls node_modules >/dev/null 2>&1",
+      "tool": "toolu_01P7inz2Nyd1vDTg4mV86yUh",
+      "description": "Probe whether an overlong agent label crashes the claude backend"
+    },
+    {
+      "at": "2026-12-16T11:21:02.182Z",
+      "verb": "Ran",
+      "detail": "P='…/predictable-runtime-installed/bin/predictable'; cd …/work/…",
+      "tool": "toolu_01TyhgJnvJKsNzSEUL31iitA",
+      "description": "Notify and record traced hunt candidates"
+    },
+    {
+      "at": "2026-12-16T11:21:06.024Z",
+      "verb": "Ran",
+      "detail": "cd /tmp/probe; mkdir -p repo/.claude/agents; printf -- '---\\nna…",
+      "tool": "toolu_01WnVospjAGt4C9JDk6NMPUu",
+      "description": "Probe agent file with a YAML flow list of tools"
     }
   ],
   "messages": [],
@@ -168,5 +194,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:20:46.613Z"
+  "updatedAt": "2026-12-16T11:21:06.838Z"
 }
