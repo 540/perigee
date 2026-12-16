@@ -454,6 +454,27 @@
       "detail": "cd …/work/perigee/perigee; date -u; P='…/predictable-runtime-in…",
       "tool": "toolu_01QMrix9G922NTE7ozuBwYoZ",
       "description": "Build and report the CRLF frontmatter reproduction"
+    },
+    {
+      "at": "2026-12-16T10:39:21.536Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git status --short; git stash push -…",
+      "tool": "toolu_01VWEBehrTCuugFDZR1tYRKP",
+      "description": "Set aside the other candidates' tests to isolate c1"
+    },
+    {
+      "at": "2026-12-16T10:39:27.793Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 - <<'EOF'",
+      "tool": "toolu_015pLkRhUt3L9uHfK7hJF9iJ",
+      "description": "Fix the agent timer overflow and run the runtime tests"
+    },
+    {
+      "at": "2026-12-16T10:39:46.505Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01KGmxbe3QysCmC7F3aWKHFC",
+      "description": "Verify the c1 fix adds no defects"
     }
   ],
   "messages": [],
@@ -469,5 +490,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:33:03.204Z",
-  "updatedAt": "2026-12-16T10:39:16.049Z"
+  "updatedAt": "2026-12-16T10:39:47.284Z"
 }
