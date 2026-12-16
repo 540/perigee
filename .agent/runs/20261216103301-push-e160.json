@@ -484,7 +484,7 @@
       "description": "Run fix-check on runWorkflow"
     }
   ],
-  "stepsDropped": 7,
+  "stepsDropped": 10,
   "messages": [],
   "actions": [],
   "title": null,
@@ -498,5 +498,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:33:03.204Z",
-  "updatedAt": "2026-12-16T10:40:44.690Z"
+  "updatedAt": "2026-12-16T10:41:32.402Z"
 }
