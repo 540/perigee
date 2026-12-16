@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { makeTempDir } from '../testing/fake-claude.ts'
-import { agentsWithStructuredOutput } from './agent-definition.ts'
+import { agentInstructions, agentsWithStructuredOutput } from './agent-definition.ts'
 
 describe('agentsWithStructuredOutput', () => {
   test('reads the frontmatter of an agent file with CRLF line endings', () => {
@@ -18,5 +18,56 @@ describe('agentsWithStructuredOutput', () => {
 
     assert.ok(agents !== undefined)
     assert.deepEqual(JSON.parse(agents).rev.tools, ['Read', 'StructuredOutput'])
+  })
+})
+
+const agentFile = (text: string) => {
+  const cwd = makeTempDir()
+  mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+  writeFileSync(join(cwd, '.claude', 'agents', 'rev.md'), text)
+  return cwd
+}
+
+describe('agentInstructions', () => {
+  test('returns the text after the closing --- line, trimmed', () => {
+    const cwd = agentFile('---\nname: rev\n---  \n\n  Revisa el cambio\n\n')
+
+    assert.equal(agentInstructions('rev', cwd), 'Revisa el cambio')
+  })
+
+  test('returns undefined when the file does not start with a --- line', () => {
+    const cwd = agentFile('name: rev\n---\nRevisa el cambio\n')
+
+    assert.equal(agentInstructions('rev', cwd), undefined)
+  })
+
+  test('returns undefined when the frontmatter is never closed', () => {
+    const cwd = agentFile('---\nname: rev\nRevisa el cambio\n')
+
+    assert.equal(agentInstructions('rev', cwd), undefined)
+  })
+
+  test('returns undefined when no agent file exists', () => {
+    assert.equal(agentInstructions('rev', makeTempDir()), undefined)
+  })
+})
+
+describe('agentsWithStructuredOutput frontmatter', () => {
+  test('splits comma-separated tools and disallowedTools into lists and drops name', () => {
+    const cwd = agentFile(
+      '---\nname: rev\ntools: Read, Grep\ndisallowedTools: Bash, Write\nmodel: haiku\n---\nRevisa\n',
+    )
+
+    const agents = agentsWithStructuredOutput('rev', cwd)
+
+    assert.ok(agents !== undefined)
+    assert.deepEqual(JSON.parse(agents), {
+      rev: {
+        disallowedTools: ['Bash', 'Write'],
+        model: 'haiku',
+        tools: ['Read', 'Grep', 'StructuredOutput'],
+        prompt: 'Revisa',
+      },
+    })
   })
 })
