@@ -74,7 +74,7 @@ const developerInstructions = ({ agentType, cwd }: AgentRequest) => {
 }
 
 const writeSchema = (schema: object) => {
-  const file = join(mkdtempSync(join(tmpdir(), 'perigeo-codex-schema-')), 'schema.json')
+  const file = join(mkdtempSync(join(tmpdir(), 'perigee-codex-schema-')), 'schema.json')
   writeFileSync(file, JSON.stringify(strictSchema(schema)))
   return file
 }
@@ -271,7 +271,7 @@ export class CodexCliBackend implements Backend {
     return new Promise((resolve, reject) => {
       const child = spawn(this.#settings.binary, args, {
         cwd: request.cwd,
-        env: { ...process.env, PERIGEO_RUN_PID: String(process.pid) },
+        env: { ...process.env, PERIGEE_RUN_PID: String(process.pid) },
         detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })

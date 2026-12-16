@@ -17,7 +17,7 @@ const SCRIPTS: Record<(typeof loadErrors.cases)[number]['scriptDefect'], string>
   'meta-missing-description': `export const meta = { name: 'wf' }\n${FIRST_AGENT}return 1`,
   'meta-not-literal': `const name = 'wf'\nexport const meta = { name, description: 'd' }\n${FIRST_AGENT}return 1`,
   'typescript-annotation': `${META}${FIRST_AGENT}const n: number = 1\nreturn n`,
-  'runtime-perigeo': `export const meta = { name: 'wf', description: 'd', runtime: 'perigeo' }\n${FIRST_AGENT}return 1`,
+  'runtime-perigee': `export const meta = { name: 'wf', description: 'd', runtime: 'perigee' }\n${FIRST_AGENT}return 1`,
   'date-now': `${META}${FIRST_AGENT}return Date.now()`,
   'math-random': `${META}${FIRST_AGENT}return Math.random()`,
   'new-date-without-args': `${META}${FIRST_AGENT}return new Date()`,

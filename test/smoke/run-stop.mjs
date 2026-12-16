@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-const perigeo = (...args) => spawnSync(process.execPath, ['dist/cli/main.js', ...args], { encoding: 'utf8' })
+const perigee = (...args) => spawnSync(process.execPath, ['dist/cli/main.js', ...args], { encoding: 'utf8' })
 
 const until = async (what, condition) => {
   for (let tries = 0; !condition(); tries++) {
@@ -22,7 +22,7 @@ parent.stdout.setEncoding('utf8').on('data', (chunk) => {
 const parentExit = new Promise((resolve) => parent.on('close', resolve))
 await until('el runId', () => stdout.includes('\n'))
 const runId = stdout.split('\n')[0]
-const runPath = join(process.env.PERIGEO_HOME, 'runs', runId)
+const runPath = join(process.env.PERIGEE_HOME, 'runs', runId)
 const journal = () =>
   existsSync(join(runPath, 'journal.jsonl'))
     ? readFileSync(join(runPath, 'journal.jsonl'), 'utf8')
@@ -37,10 +37,10 @@ await until('el proceso claude', () => children().length > 0)
 const claudes = children()
 await sleep(2000)
 
-const stop = perigeo('stop', runId)
+const stop = perigee('stop', runId)
 process.stdout.write(stop.stdout)
 if (stop.status !== 0 || stop.stdout !== `run ${runId} stopped\n`)
-  throw new Error(`perigeo stop terminó con código ${stop.status} y dijo: ${stop.stdout}${stop.stderr}`)
+  throw new Error(`perigee stop terminó con código ${stop.status} y dijo: ${stop.stdout}${stop.stderr}`)
 const events = journal()
 const lento = events.find((event) => event.type === 'agent-end' && event.label === 'lento')
 if (lento?.output !== null || lento.reason !== 'cancelled')
@@ -49,11 +49,11 @@ if (!events.some((event) => event.type === 'log' && event.message === 'liberado'
   throw new Error('smoke-stop: el finally no dejó el log liberado')
 if (events.at(-1).type !== 'run-end' || events.at(-1).status !== 'stopped')
   throw new Error(`smoke-stop esperaba run-end stopped y el journal acaba en: ${JSON.stringify(events.at(-1))}`)
-const row = perigeo('runs').stdout.split('\n').find((line) => line.startsWith(`${runId} `))
-if (row?.split(/ {2,}/)[3] !== 'stopped') throw new Error(`perigeo runs no muestra ${runId} como stopped`)
+const row = perigee('runs').stdout.split('\n').find((line) => line.startsWith(`${runId} `))
+if (row?.split(/ {2,}/)[3] !== 'stopped') throw new Error(`perigee runs no muestra ${runId} como stopped`)
 await until('que mueran los claude', () => claudes.every((pid) => !alive(pid)))
 await parentExit
-const again = perigeo('stop', runId)
+const again = perigee('stop', runId)
 if (again.status !== 0 || again.stdout !== `run ${runId} is already stopped\n`)
-  throw new Error(`perigeo stop sobre una ejecución parada dijo: ${again.stdout}${again.stderr}`)
+  throw new Error(`perigee stop sobre una ejecución parada dijo: ${again.stdout}${again.stderr}`)
 process.stdout.write(`stop: ${claudes.length} proceso(s) claude muertos tras parar ${runId}\n`)

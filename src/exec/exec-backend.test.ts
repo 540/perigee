@@ -52,15 +52,15 @@ describe('the exec backend', () => {
     })
   })
 
-  test('keeps a multi-line block intact as one script, with the environment of the perigeo process', async (t) => {
-    process.env.PERIGEO_EXEC_PROBE = 'from-perigeo'
-    t.after(() => delete process.env.PERIGEO_EXEC_PROBE)
+  test('keeps a multi-line block intact as one script, with the environment of the perigee process', async (t) => {
+    process.env.PERIGEE_EXEC_PROBE = 'from-perigee'
+    t.after(() => delete process.env.PERIGEE_EXEC_PROBE)
 
     const result = await exec(
-      sh('mkdir sub\ncd sub\nword=$PERIGEO_EXEC_PROBE\nprintf "%s %s" "$word" "$(basename "$(pwd)")"'),
+      sh('mkdir sub\ncd sub\nword=$PERIGEE_EXEC_PROBE\nprintf "%s %s" "$word" "$(basename "$(pwd)")"'),
     )
 
-    assert.equal(result.output, 'from-perigeo sub')
+    assert.equal(result.output, 'from-perigee sub')
   })
 
   test('with a schema parses stdout as JSON and validates it', async () => {

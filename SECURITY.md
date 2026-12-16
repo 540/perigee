@@ -7,11 +7,11 @@ No abras un issue público para un problema de seguridad.
 1. Usa el aviso privado de GitHub: pestaña **Security** de este repositorio, botón **Report a vulnerability**.
 2. Si no puedes usar GitHub, escribe a hola@540deg.com con el asunto «Seguridad Perigee».
 
-Cuenta qué encontraste, cómo se reproduce y qué versión de Perigee usas (`perigeo --version`). Respondemos en un plazo de cinco días laborables.
+Cuenta qué encontraste, cómo se reproduce y qué versión de Perigee usas (`perigee --version`). Respondemos en un plazo de cinco días laborables.
 
 ## Qué cubre
 
-El comando `perigeo` de este repositorio.
+El comando `perigee` de este repositorio.
 
 ## Qué debes saber antes de usarlo
 

@@ -1,6 +1,6 @@
 export const meta = {
   name: 'differential',
-  description: 'Workflow de referencia de la prueba diferencial entre perigeo y la herramienta Workflow de Claude Code',
+  description: 'Workflow de referencia de la prueba diferencial entre perigee y la herramienta Workflow de Claude Code',
   phases: [{ title: 'Seed' }, { title: 'Fan' }, { title: 'Pipe' }, { title: 'Summary' }],
 }
 

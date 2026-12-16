@@ -35,13 +35,13 @@ Dos reglas habituales:
 Perigee usa el primer fichero que existe, sin mezclar:
 
 1. `--routes FILE` de `run` o `resume`. Un fichero que no existe es un error.
-2. `.perigeo/routes.json` en el directorio de la ejecución (`--cwd`).
-3. `routes.json` en `PERIGEO_HOME` (`~/.perigeo/routes.json`).
+2. `.perigee/routes.json` en el directorio de la ejecución (`--cwd`).
+3. `routes.json` en `PERIGEE_HOME` (`~/.perigee/routes.json`).
 
 Sin fichero, Perigee no cambia nada y no avisa. Perigee valida el fichero al empezar: un JSON inválido, una clave desconocida, un backend desconocido, una regla sin `backend`, `model` ni `exec`, o una regla `exec` con `backend` o `model` paran la ejecución antes del primer agente, con el fichero y la ruta del fallo en el mensaje.
 
 Al terminar, el journal registra un evento `unmatched-route` por cada regla de `*` o del workflow que no coincidió con ningún agente, y `watch` lo muestra. `resume` vuelve a buscar el fichero con el mismo orden desde el directorio de la ejecución, y `run.json` guarda la ruta del fichero usado en `effectiveConfig.routes`.
 
-Si un orquestador lanza Perigee en un worktree del repositorio, solo un `.perigeo/routes.json` incluido en el repositorio llega a ese worktree. El fichero de `PERIGEO_HOME` aplica a todas las ejecuciones de esa máquina cuyo repositorio no tiene uno.
+Si un orquestador lanza Perigee en un worktree del repositorio, solo un `.perigee/routes.json` incluido en el repositorio llega a ese worktree. El fichero de `PERIGEE_HOME` aplica a todas las ejecuciones de esa máquina cuyo repositorio no tiene uno.
 
 La configuración de cada backend está en [backends.md](backends.md).

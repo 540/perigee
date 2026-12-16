@@ -23,7 +23,7 @@ const options = (backend: FakeBackend, sections: Record<string, RouteRule[]>, ex
   backend,
   defaultModel: 'sonnet',
   backends: { 'claude-cli': { backend, defaultModel: 'sonnet' } },
-  routes: { path: '/repo/.perigeo/routes.json', sections },
+  routes: { path: '/repo/.perigee/routes.json', sections },
   ...extra,
 })
 

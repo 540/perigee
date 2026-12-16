@@ -8,7 +8,7 @@ const call = {
   argv: process.argv.slice(2),
   stdin,
   cwd: process.cwd(),
-  runPid: process.env.PERIGEO_RUN_PID ?? null,
+  runPid: process.env.PERIGEE_RUN_PID ?? null,
 }
 appendFileSync(record, `${JSON.stringify(call)}\n`)
 

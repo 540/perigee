@@ -186,11 +186,11 @@ describe('OpencodeCliBackend', () => {
     await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
 
     const call = fake.calls()[0]
-    assert.equal(argAfter(call.argv, '--agent'), 'perigeo-reviewer')
+    assert.equal(argAfter(call.argv, '--agent'), 'perigee-reviewer')
     assert.equal(call.stdin, 'uno')
     assert.deepEqual(JSON.parse(String(call.config)), {
       permissions: [STAY_IN_REPO],
-      agents: { 'perigeo-reviewer': { mode: 'primary', system: `${SKILL_NOTE}\n\nRevisa con cuidado.` } },
+      agents: { 'perigee-reviewer': { mode: 'primary', system: `${SKILL_NOTE}\n\nRevisa con cuidado.` } },
     })
   })
 

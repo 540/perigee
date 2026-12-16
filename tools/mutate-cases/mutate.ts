@@ -75,8 +75,8 @@ const runTests = (tests: string[], original: string, copy: string, id: number): 
       env: {
         ...process.env,
         NODE_TEST_CONTEXT: undefined,
-        PERIGEO_MUTANT_ORIGINAL: resolve(original),
-        PERIGEO_MUTANT_COPY: copy,
+        PERIGEE_MUTANT_ORIGINAL: resolve(original),
+        PERIGEE_MUTANT_COPY: copy,
       },
     },
   )
@@ -89,7 +89,7 @@ const report = { status: 'running', files: [] as FileReport[], survived: 0, noTe
 const flush = () => {
   if (values.report) writeFileSync(values.report, `${JSON.stringify(report, null, 2)}\n`)
 }
-const tmp = mkdtempSync(join(tmpdir(), 'perigeo-mutate-'))
+const tmp = mkdtempSync(join(tmpdir(), 'perigee-mutate-'))
 flush()
 
 for (const casesFile of casesFiles) {

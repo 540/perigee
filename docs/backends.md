@@ -15,7 +15,7 @@ Ese fichero admite además reglas `"exec": true`. Un agente con esa regla no lan
 
 ## Configuración
 
-`~/.perigeo/config.json` guarda la configuración de cada backend, y `PERIGEO_HOME` cambia esa carpeta. `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
+`~/.perigee/config.json` guarda la configuración de cada backend, y `PERIGEE_HOME` cambia esa carpeta. `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
 
 ```json
 {

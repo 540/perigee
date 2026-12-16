@@ -18,7 +18,7 @@ const backends = (options: { maxConcurrency?: number } = {}) => ({
   codex: new FakeBackend(() => 'codex', { name: 'codex-cli', ...options }),
 })
 
-const routesOf = (sections: Record<string, RouteRule[]>): Routes => ({ path: '/repo/.perigeo/routes.json', sections })
+const routesOf = (sections: Record<string, RouteRule[]>): Routes => ({ path: '/repo/.perigee/routes.json', sections })
 
 const routed = (
   pair: ReturnType<typeof backends>,

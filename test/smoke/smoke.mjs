@@ -1,6 +1,6 @@
 export const meta = {
   name: 'smoke',
-  description: 'Humo de perigeo contra claude -p real con Haiku',
+  description: 'Humo de perigee contra claude -p real con Haiku',
 }
 
 phase('Smoke')

@@ -10,7 +10,7 @@ import {
   formatTable,
   locateClaudeCodeRun,
   observeClaudeCode,
-  observePerigeo,
+  observePerigee,
 } from './compare.ts'
 
 type Event = { type: string } & Record<string, unknown>
@@ -20,13 +20,13 @@ const fixture = (name: string) => fileURLToPath(new URL(`../../test/fixtures/dif
 const claudeJournal = () => readJournal(fixture('claude-code/journal.jsonl')) as Event[]
 const claudeState = (): ClaudeCodeRunState => JSON.parse(readFileSync(fixture('claude-code/run.json'), 'utf8'))
 const claudeStream = () => readJournal(fixture('claude-code/stream.jsonl')) as Event[]
-const perigeoJournal = () => readJournal(fixture('perigeo/journal.jsonl')) as Event[]
+const perigeeJournal = () => readJournal(fixture('perigee/journal.jsonl')) as Event[]
 
 const resumeIndex = (journal: Event[]) => journal.findIndex((event) => event.type === 'run-resume')
 
 const rowsFor = (journal: Event[], state = claudeState()) =>
   Object.fromEntries(
-    compare(observeClaudeCode(claudeJournal(), state), observePerigeo(journal)).map((row) => [row.check, row.outcome]),
+    compare(observeClaudeCode(claudeJournal(), state), observePerigee(journal)).map((row) => [row.check, row.outcome]),
   )
 
 const EXPECTED_AGENTS =
@@ -34,7 +34,7 @@ const EXPECTED_AGENTS =
 
 describe('differential comparison of the recorded runs', () => {
   test('both sides agree on values, agents, phases, resume, logs and run status', () => {
-    const rows = compare(observeClaudeCode(claudeJournal(), claudeState()), observePerigeo(perigeoJournal()))
+    const rows = compare(observeClaudeCode(claudeJournal(), claudeState()), observePerigee(perigeeJournal()))
     assert.equal(
       formatTable(rows),
       ['result  ok', 'agents  ok', 'phases  ok', 'resume  ok', 'logs    ok', 'status  ok'].join('\n'),
@@ -42,27 +42,27 @@ describe('differential comparison of the recorded runs', () => {
   })
 
   test('the summary text is left out of the compared value', () => {
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const runEnd = journal.findLast((event) => event.type === 'run-end') as Event
     runEnd.result = { ...(runEnd.result as object), summary: 'otro texto' }
     assert.equal(rowsFor(journal).result, 'ok')
   })
 
   test('a different returned value is reported with both sides', () => {
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const runEnd = journal.findLast((event) => event.type === 'run-end') as Event
     runEnd.result = { ...(runEnd.result as object), fan: [{ v: 'a' }, { v: 'b' }, { v: 'c' }] }
     assert.equal(
       rowsFor(journal).result,
       'Claude Code {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]} ≠ ' +
-        'perigeo {"seed":{"n":3},"fan":[{"v":"a"},{"v":"b"},{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]}',
+        'perigee {"seed":{"n":3},"fan":[{"v":"a"},{"v":"b"},{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]}',
     )
   })
 
   test('both sides returning the same unexpected value is still a difference', () => {
     const state = claudeState()
     state.result = { ...state.result, pipe: [{ s: 'x-1' }, { s: 'y-1' }] }
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const runEnd = journal.findLast((event) => event.type === 'run-end') as Event
     runEnd.result = { ...(runEnd.result as object), pipe: [{ s: 'x-1' }, { s: 'y-1' }] }
     assert.equal(
@@ -73,43 +73,43 @@ describe('differential comparison of the recorded runs', () => {
   })
 
   test('a log missing from the resumed run shows in logs', () => {
-    const recorded = perigeoJournal()
+    const recorded = perigeeJournal()
     const journal = recorded.filter((event, index) => event.type !== 'log' || index < resumeIndex(recorded))
-    assert.equal(rowsFor(journal).logs, 'Claude Code ["parallel[1] failed: b"] ≠ perigeo []')
+    assert.equal(rowsFor(journal).logs, 'Claude Code ["parallel[1] failed: b"] ≠ perigee []')
   })
 
   test('an agent missing from one journal shows in agents', () => {
-    const recorded = perigeoJournal()
+    const recorded = perigeeJournal()
     const journal = recorded.filter((event, index) => event.label !== 'fan-c' || index > resumeIndex(recorded))
     assert.equal(
       rowsFor(journal).agents,
-      `Claude Code ${EXPECTED_AGENTS} ≠ perigeo ${EXPECTED_AGENTS.replace('"fan-c@Fan",', '')}`,
+      `Claude Code ${EXPECTED_AGENTS} ≠ perigee ${EXPECTED_AGENTS.replace('"fan-c@Fan",', '')}`,
     )
   })
 
   test('an agent launched with an explicit phase counts in that phase', () => {
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const start = journal.find((event) => event.type === 'agent-start' && event.label === 'pipe-x-1') as Event
     start.phase = 'Fan'
     assert.equal(
       rowsFor(journal).agents,
-      `Claude Code ${EXPECTED_AGENTS} ≠ perigeo ${EXPECTED_AGENTS.replace('pipe-x-1@Pipe', 'pipe-x-1@Fan')}`,
+      `Claude Code ${EXPECTED_AGENTS} ≠ perigee ${EXPECTED_AGENTS.replace('pipe-x-1@Pipe', 'pipe-x-1@Fan')}`,
     )
   })
 
   test('phases opened in another order show in phases', () => {
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const firstRun = journal.slice(0, resumeIndex(journal)).filter((event) => event.type === 'phase')
     firstRun[1].title = 'Pipe'
     firstRun[2].title = 'Fan'
     assert.equal(
       rowsFor(journal).phases,
-      'Claude Code ["Seed","Fan","Pipe","Summary"] ≠ perigeo ["Seed","Pipe","Fan","Summary"]',
+      'Claude Code ["Seed","Fan","Pipe","Summary"] ≠ perigee ["Seed","Pipe","Fan","Summary"]',
     )
   })
 
   test('an agent that runs live on resume instead of from the cache shows in resume', () => {
-    const journal = perigeoJournal()
+    const journal = perigeeJournal()
     const seedEnd = journal
       .slice(resumeIndex(journal))
       .find((event) => event.type === 'agent-end' && event.label === 'seed') as Event
@@ -117,7 +117,7 @@ describe('differential comparison of the recorded runs', () => {
     assert.equal(
       rowsFor(journal).resume,
       'Claude Code {"cached":["fan-a","fan-c","pipe-x-1","pipe-x-2","pipe-y-1","pipe-y-2","seed"],"live":["summary"]} ≠ ' +
-        'perigeo {"cached":["fan-a","fan-c","pipe-x-1","pipe-x-2","pipe-y-1","pipe-y-2"],"live":["seed","summary"]}',
+        'perigee {"cached":["fan-a","fan-c","pipe-x-1","pipe-x-2","pipe-y-1","pipe-y-2"],"live":["seed","summary"]}',
     )
   })
 
@@ -125,7 +125,7 @@ describe('differential comparison of the recorded runs', () => {
     const state = claudeState()
     const summary = state.workflowProgress.find((entry) => entry.label === 'summary') as { cached?: boolean }
     summary.cached = true
-    assert.match(rowsFor(perigeoJournal(), state).resume, /^Claude Code \{"cached":\[.*"summary"\],"live":\[\]\} ≠/)
+    assert.match(rowsFor(perigeeJournal(), state).resume, /^Claude Code \{"cached":\[.*"summary"\],"live":\[\]\} ≠/)
   })
 })
 

@@ -11,6 +11,6 @@ test('--version prints the version of package.json and exits 0', () => {
   const { version } = JSON.parse(readFileSync(PACKAGE, 'utf8')) as { version: string }
   const child = spawnSync(process.execPath, [MAIN, '--version'], { encoding: 'utf8' })
   assert.equal(child.status, 0, child.stderr)
-  assert.equal(child.stdout, `perigeo ${version}\n`)
+  assert.equal(child.stdout, `perigee ${version}\n`)
   assert.equal(child.stderr, '')
 })

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs, promisify } from 'node:util'
 import { readJournal } from '../journal/run-directory.ts'
-import { compare, formatTable, locateClaudeCodeRun, observeClaudeCode, observePerigeo } from './compare.ts'
+import { compare, formatTable, locateClaudeCodeRun, observeClaudeCode, observePerigee } from './compare.ts'
 
 const run = promisify(execFile)
 const REFERENCE = fileURLToPath(new URL('../../test/differential/reference.mjs', import.meta.url))
@@ -45,19 +45,19 @@ const claudeCodeSide = async (work: string) => {
   return { stream, journalPath, statePath }
 }
 
-const perigeoSide = async (work: string, home: string) => {
-  const options = { cwd: work, env: { ...process.env, PERIGEO_HOME: home }, timeout: TIMEOUT_MS }
+const perigeeSide = async (work: string, home: string) => {
+  const options = { cwd: work, env: { ...process.env, PERIGEE_HOME: home }, timeout: TIMEOUT_MS }
   await run(process.execPath, [MAIN, 'run', './reference.mjs', '--foreground', '--args', ARGS], options)
   const [runId] = readdirSync(join(home, 'runs'))
   await run(process.execPath, [MAIN, 'resume', runId, '--script', './resumed.mjs'], options)
   return join(home, 'runs', runId, 'journal.jsonl')
 }
 
-type Sides = { claudeCode: Awaited<ReturnType<typeof claudeCodeSide>>; perigeoJournal: string }
+type Sides = { claudeCode: Awaited<ReturnType<typeof claudeCodeSide>>; perigeeJournal: string }
 
-const record = ({ claudeCode, perigeoJournal }: Sides) => {
+const record = ({ claudeCode, perigeeJournal }: Sides) => {
   mkdirSync(join(FIXTURES, 'claude-code'), { recursive: true })
-  mkdirSync(join(FIXTURES, 'perigeo'), { recursive: true })
+  mkdirSync(join(FIXTURES, 'perigee'), { recursive: true })
   copyFileSync(claudeCode.journalPath, join(FIXTURES, 'claude-code', 'journal.jsonl'))
   copyFileSync(claudeCode.statePath, join(FIXTURES, 'claude-code', 'run.json'))
   const turns = claudeCode.stream.filter((event) => ['assistant', 'user', 'result'].includes(event.type))
@@ -65,25 +65,25 @@ const record = ({ claudeCode, perigeoJournal }: Sides) => {
     join(FIXTURES, 'claude-code', 'stream.jsonl'),
     turns.map((event) => `${JSON.stringify(event)}\n`).join(''),
   )
-  copyFileSync(perigeoJournal, join(FIXTURES, 'perigeo', 'journal.jsonl'))
+  copyFileSync(perigeeJournal, join(FIXTURES, 'perigee', 'journal.jsonl'))
 }
 
 const differential = async ({ recording }: { recording: boolean }) => {
-  const work = mkdtempSync(join(tmpdir(), 'perigeo-differential-'))
-  const home = mkdtempSync(join(tmpdir(), 'perigeo-home-'))
+  const work = mkdtempSync(join(tmpdir(), 'perigee-differential-'))
+  const home = mkdtempSync(join(tmpdir(), 'perigee-home-'))
   try {
     const source = readFileSync(REFERENCE, 'utf8')
     writeFileSync(join(work, 'reference.mjs'), source)
     writeFileSync(join(work, 'resumed.mjs'), source.replace('Resume en una frase', 'Resume en dos palabras'))
-    const sides = await Promise.allSettled([claudeCodeSide(work), perigeoSide(work, home)])
-    const [claudeCode, perigeoJournal] = sides.map((side) => {
+    const sides = await Promise.allSettled([claudeCodeSide(work), perigeeSide(work, home)])
+    const [claudeCode, perigeeJournal] = sides.map((side) => {
       if (side.status === 'rejected') throw side.reason
       return side.value
     }) as [Sides['claudeCode'], string]
-    if (recording) record({ claudeCode, perigeoJournal })
+    if (recording) record({ claudeCode, perigeeJournal })
     const rows = compare(
       observeClaudeCode(readJournal(claudeCode.journalPath), JSON.parse(readFileSync(claudeCode.statePath, 'utf8'))),
-      observePerigeo(readJournal(perigeoJournal)),
+      observePerigee(readJournal(perigeeJournal)),
     )
     process.stdout.write(`${formatTable(rows)}\n`)
     return rows.every((row) => row.outcome === 'ok')

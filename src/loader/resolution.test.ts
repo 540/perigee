@@ -38,11 +38,11 @@ const setup = ({
   )
   mkdirSync(join(configDir, 'plugins'), { recursive: true })
   writeFileSync(join(configDir, 'plugins', 'installed_plugins.json'), JSON.stringify({ version: 2, plugins: registry }))
-  const perigeoHome = makeTempDir()
-  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir, PERIGEO_HOME: perigeoHome })
-  const perigeo = (args: string[], cwd = repo) =>
+  const perigeeHome = makeTempDir()
+  const fake = fakeClaude({ CLAUDE_CONFIG_DIR: configDir, PERIGEE_HOME: perigeeHome })
+  const perigee = (args: string[], cwd = repo) =>
     spawnSync(process.execPath, [MAIN, ...args], { cwd, env: fake.env, encoding: 'utf8' })
-  return { repo, configDir, perigeoHome, perigeo, calls: fake.calls }
+  return { repo, configDir, perigeeHome, perigee, calls: fake.calls }
 }
 
 const returning = (value: string) => `return ${JSON.stringify(value)}`
@@ -51,7 +51,7 @@ describe('workflow resolution', () => {
   for (const c of workflowResolution.cases) {
     test(`${c.id}: ${c.requested} with inRepo=${c.inRepo} inPlugins=${c.inPlugins} resolves to ${c.resolvesTo}`, () => {
       const pluginNames = c.inPlugins === 'none' ? [] : c.inPlugins.split('+')
-      const { perigeo } = setup({
+      const { perigee } = setup({
         repoWorkflows: {
           'wf/smoke.mjs': returning('./wf/smoke.mjs'),
           ...(c.inRepo ? { '.claude/workflows/implement.mjs': returning('repo') } : {}),
@@ -59,7 +59,7 @@ describe('workflow resolution', () => {
         plugins: pluginNames.map((name) => ({ name, workflows: { 'implement.mjs': returning(`${name}:implement`) } })),
       })
 
-      const child = perigeo(['run', c.requested, '--foreground'])
+      const child = perigee(['run', c.requested, '--foreground'])
 
       assert.equal(child.stdout, c.resolvesTo === null ? '' : `${c.resolvesTo}\n`)
       if (c.error === null) assert.equal(child.status, 0)
@@ -71,18 +71,18 @@ describe('workflow resolution', () => {
   }
 
   test('ambiguous error lists every namespaced candidate', () => {
-    const { perigeo } = setup({
+    const { perigee } = setup({
       plugins: ['acme-shop', 'acme-mobile'].map((name) => ({ name, workflows: { 'implement.mjs': returning(name) } })),
     })
 
-    const { stderr } = perigeo(['run', 'implement', '--foreground'])
+    const { stderr } = perigee(['run', 'implement', '--foreground'])
 
     assert.match(stderr, /acme-shop:implement/)
     assert.match(stderr, /acme-mobile:implement/)
   })
 
   test('ignores plugins installed for another project', () => {
-    const { perigeo } = setup({
+    const { perigee } = setup({
       plugins: [
         {
           name: 'acme-shop',
@@ -93,27 +93,27 @@ describe('workflow resolution', () => {
       ],
     })
 
-    assert.match(perigeo(['run', 'implement', '--foreground']).stderr, /workflow not found/)
+    assert.match(perigee(['run', 'implement', '--foreground']).stderr, /workflow not found/)
   })
 
   test('uses plugins installed for the target project', () => {
     const repo = makeTempDir()
-    const { perigeo } = setup({
+    const { perigee } = setup({
       plugins: [
         { name: 'acme-shop', scope: 'project', projectPath: repo, workflows: { 'implement.mjs': returning('x') } },
       ],
     })
 
-    assert.equal(perigeo(['run', 'implement', '--foreground', '--cwd', repo]).stdout, 'x\n')
+    assert.equal(perigee(['run', 'implement', '--foreground', '--cwd', repo]).stdout, 'x\n')
   })
 
   test('reads the workflow from its location on every launch', () => {
-    const { repo, perigeo } = setup({ repoWorkflows: { '.claude/workflows/implement.mjs': returning('v1') } })
-    assert.equal(perigeo(['run', 'implement', '--foreground']).stdout, 'v1\n')
+    const { repo, perigee } = setup({ repoWorkflows: { '.claude/workflows/implement.mjs': returning('v1') } })
+    assert.equal(perigee(['run', 'implement', '--foreground']).stdout, 'v1\n')
 
     writeWorkflow(join(repo, '.claude/workflows/implement.mjs'), returning('v2'))
 
-    assert.equal(perigeo(['run', 'implement', '--foreground']).stdout, 'v2\n')
+    assert.equal(perigee(['run', 'implement', '--foreground']).stdout, 'v2\n')
   })
 })
 
@@ -130,16 +130,16 @@ describe('run directory of a workflow resolved by name', () => {
   ]
   for (const { origin, workflowPath, plugins } of origins) {
     test(`${origin} workflow leaves its resolved path, sha256 and exact copy`, () => {
-      const { repo, configDir, perigeoHome, perigeo } = setup({
+      const { repo, configDir, perigeeHome, perigee } = setup({
         repoWorkflows: origin === 'repo' ? { '.claude/workflows/implement.mjs': body } : {},
         plugins,
       })
       const path = workflowPath(repo, configDir)
 
-      assert.equal(perigeo(['run', 'implement', '--foreground']).status, 0)
+      assert.equal(perigee(['run', 'implement', '--foreground']).status, 0)
 
-      const [runId] = readdirSync(join(perigeoHome, 'runs'))
-      const runDir = join(perigeoHome, 'runs', runId)
+      const [runId] = readdirSync(join(perigeeHome, 'runs'))
+      const runDir = join(perigeeHome, 'runs', runId)
       const original = readFileSync(path)
       const run = JSON.parse(readFileSync(join(runDir, 'run.json'), 'utf8'))
       assert.equal(run.scriptPath, path)
@@ -149,33 +149,33 @@ describe('run directory of a workflow resolved by name', () => {
   }
 })
 
-describe('perigeo run --cwd', () => {
+describe('perigee run --cwd', () => {
   test('resolves against the given repo and launches agents there', () => {
-    const { repo, perigeo, calls } = setup({
+    const { repo, perigee, calls } = setup({
       repoWorkflows: { '.claude/workflows/implement.mjs': "return await agent('hola')" },
     })
     const elsewhere = makeTempDir()
 
-    const child = perigeo(['run', 'implement', '--cwd', relative(elsewhere, repo), '--foreground'], elsewhere)
+    const child = perigee(['run', 'implement', '--cwd', relative(elsewhere, repo), '--foreground'], elsewhere)
 
     assert.equal(child.status, 0)
     assert.equal(calls()[0].cwd, repo)
   })
 })
 
-describe('perigeo list', () => {
+describe('perigee list', () => {
   test('skips contract tests that live next to the workflows', () => {
-    const { repo, perigeo } = setup({ repoWorkflows: { '.claude/workflows/implement.mjs': 'return 1' } })
+    const { repo, perigee } = setup({ repoWorkflows: { '.claude/workflows/implement.mjs': 'return 1' } })
     writeFileSync(join(repo, '.claude/workflows/implement.test.mjs'), "import test from 'node:test'\n")
 
-    const child = perigeo(['list'])
+    const child = perigee(['list'])
 
     assert.equal(child.stdout, 'implement  [repo]\n  description: d\n')
     assert.equal(child.status, 0)
   })
 
   test('shows name, origin, description and whenToUse of each workflow', () => {
-    const { repo, configDir, perigeo } = setup({})
+    const { repo, configDir, perigee } = setup({})
     writeWorkflow(
       join(repo, '.claude/workflows/implement.mjs'),
       'return 1',
@@ -188,7 +188,7 @@ describe('perigeo list', () => {
       JSON.stringify({ plugins: { 'acme-shop@market': [{ scope: 'user', installPath }] } }),
     )
 
-    const child = perigeo(['list'])
+    const child = perigee(['list'])
 
     assert.equal(
       child.stdout,

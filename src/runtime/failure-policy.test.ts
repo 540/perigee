@@ -123,14 +123,14 @@ describe('failure policy', () => {
   })
 
   for (const situation of ['usage-limit', 'claude-binary-missing']) {
-    test(`perigeo runs shows a run that ended by ${situation} as failed`, async () => {
+    test(`perigee runs shows a run that ended by ${situation} as failed`, async () => {
       const { runPath } = await runSituation(situation)
 
       assert.equal(inspectRun(runPath).state, 'failed')
     })
   }
 
-  test('perigeo resume picks up a run cut by the usage limit, serving the earlier agents from the cache', async () => {
+  test('perigee resume picks up a run cut by the usage limit, serving the earlier agents from the cache', async () => {
     const stateDir = makeTempDir()
     const workflow = parseWorkflow(
       "export const meta = { name: 'limit', description: 'x' }\nconst before = await agent('before', { label: 'before' })\nconst after = await agent('after', { label: 'after' })\nreturn [before, after].join(' ')",
@@ -477,7 +477,7 @@ describe('failure policy with claude -p', () => {
     ['fails', "agent('slow', { label: 'slow' })\nthrow new Error('boom')", 'failed', { reason: 'workflow-error' }],
     ['completes', "agent('slow', { label: 'slow' })\nreturn 'fin'", 'completed', undefined],
   ] as const) {
-    test(`a claude agent still running when the script ${ending} ends cancelled by perigeo, not as a failure of the run`, async () => {
+    test(`a claude agent still running when the script ${ending} ends cancelled by perigee, not as a failure of the run`, async () => {
       process.env = fakeClaude({ FAKE_CLAUDE_DELAY_MS: '10000' }).env
 
       const { runPath, journal } = await runWithClaude(body)

@@ -200,7 +200,7 @@ export class AntigravityCliBackend implements Backend {
     return new Promise((resolve, reject) => {
       const child = spawn(this.#settings.binary, buildArgs(request, this.#settings), {
         cwd: request.cwd,
-        env: { ...process.env, PERIGEO_RUN_PID: String(process.pid) },
+        env: { ...process.env, PERIGEE_RUN_PID: String(process.pid) },
         detached: true,
         stdio: ['pipe', 'pipe', 'pipe'],
       })

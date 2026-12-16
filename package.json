@@ -1,6 +1,6 @@
 {
-  "name": "perigeo",
-  "version": "0.6.0",
+  "name": "@540deg/perigee",
+  "version": "1.0.0",
   "description": "Ejecuta workflows de Claude Code fuera de una sesión de Claude Code, con Claude Code, Codex, OpenCode o Antigravity como backend.",
   "license": "Apache-2.0",
   "repository": {
@@ -13,7 +13,7 @@
     "node": ">=24"
   },
   "bin": {
-    "perigeo": "dist/cli/main.js"
+    "perigee": "dist/cli/main.js"
   },
   "scripts": {
     "build": "tsc",
