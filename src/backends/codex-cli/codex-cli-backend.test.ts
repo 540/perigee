@@ -256,4 +256,17 @@ describe('CodexCliBackend', () => {
     )
     assert.equal(fake.calls().length, 1)
   })
+
+  test('a formatTimeoutSeconds above 2^31 - 1 ms does not stop a quick formatting turn', async () => {
+    const quick = { ...codexTurn(THREAD, '{"verdict":"ok"}'), delayMs: 300 }
+
+    const result = await backend([WORK, quick], { formatTimeoutSeconds: 3_000_000 }).run({
+      prompt: 'uno',
+      cwd: makeTempDir(),
+      schema: SCHEMA,
+    })
+
+    assert.equal(fake.calls().length, 2)
+    assert.deepEqual(result.output, { verdict: 'ok' })
+  })
 })

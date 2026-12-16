@@ -53,6 +53,22 @@ export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
 
 export const FORMAT_ATTEMPTS = 3
 
+// The longest delay setTimeout keeps: it fires a longer one after 1 ms.
+const MAX_TIMER_MS = 2 ** 31 - 1
+
+// Calls fire once ms have passed, in steps setTimeout keeps. Returns what cancels it.
+const after = (ms: number, fire: () => void) => {
+  const cancelled = new AbortController()
+  const wait = (left: number) => {
+    if (cancelled.signal.aborted) return
+    const step = Math.min(left, MAX_TIMER_MS)
+    const timer = setTimeout(() => (left > MAX_TIMER_MS ? wait(left - step) : fire()), step)
+    cancelled.signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
+  }
+  wait(ms)
+  return () => cancelled.abort()
+}
+
 const USAGE_LIMIT = [/\b429\b/, /rate[ _-]?limit/i, /quota/i, /usage limit/i]
 
 export const SKILL_NOTE =
@@ -299,15 +315,15 @@ export class CodexCliBackend implements Backend {
       child.on('error', (error) => {
         startError = error
       })
-      const timer = timeoutMs
-        ? setTimeout(() => {
+      const cancelTimer = timeoutMs
+        ? after(timeoutMs, () => {
             timedOut = true
             killGroup()
-          }, timeoutMs)
-        : undefined
+          })
+        : () => {}
       request.signal?.addEventListener('abort', killGroup, { once: true })
       child.on('close', (code) => {
-        clearTimeout(timer)
+        cancelTimer()
         request.signal?.removeEventListener('abort', killGroup)
         if (startError) {
           reject(
