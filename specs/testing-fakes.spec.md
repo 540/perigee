@@ -4,6 +4,8 @@ predictable: spec
 # Testing fakes
 
 <!-- predictable:capability={"authors":["runner"],"backlog":false,"covers":["src/testing"],"created":"","guidelines":[],"id":"SPEC-131","lastModified":"","lastVerified":"","proseDigest":"73ed95fcae544204","relatedSpecs":[]} -->
+**Areas:** Testing Fakes
+
 The helpers in src/testing let the tests run each backend against a fake binary, and prepare run directories, without the real CLIs.
 
 - fakeClaude(overrides) makes a temp dir (makeTempDir: a realpath'd mkdtemp under the OS temp dir with prefix "perigee-") and returns { env, calls }. env is process.env without ANTHROPIC_API_KEY and ANTHROPIC_AUTH_TOKEN, with test/fake-claude prepended to PATH, FAKE_CLAUDE_RECORD set to <tempdir>/calls.jsonl, then the overrides. calls() parses each line of that record file as one call: argv, stdin, cwd, pid, apiKey, authToken, runPid.
