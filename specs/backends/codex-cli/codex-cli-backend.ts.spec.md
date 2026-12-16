@@ -9,9 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=This module implements the backend adapter that runs workflow agents through the Codex command line tool, translating Codex CLI events and usage data into the workflow runtime's backend interface. -->
 **Areas:** Codex CLI Backend
 
-`CodexCliBackend` gives the model of the request to `codex exec -m`, and gives no `-m` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `codex` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigeo does not crash.
-
-`codex-cli-backend.ts` — Codex-cli-backend. REFUTED: “`CodexCliBackend.constructor` only works when `settings` is not null.” 3 requirements: 1 violated, 2 verified. 15 stated failures.
+`CodexCliBackend` gives the model of the request to `codex exec -m`, and gives no `-m` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `codex` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
 
 ### Declarations
 
@@ -71,7 +69,7 @@ Calling `run` can fail with the error "#unclassified".
 
 <!-- predictable:subject=CodexCliBackend.run -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0001.md -->
 
@@ -82,7 +80,7 @@ Calling `run` can be rejected with the error "#unclassified" — it delegates to
 
 <!-- predictable:subject=CodexCliBackend.run -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0006.md -->
 
@@ -93,7 +91,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=CodexCliBackend.run -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0007.md -->
 
@@ -104,7 +102,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=CodexCliBackend.run -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0008.md -->
 
@@ -115,7 +113,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=CodexCliBackend.run -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0009.md -->
 
@@ -128,7 +126,7 @@ Calling `«#format»` can fail with the error `BackendError`.
 
 <!-- predictable:subject=CodexCliBackend.«#format» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:227-251](../../../src/backends/codex-cli/codex-cli-backend.ts#L227-L251)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:225-249](../../../src/backends/codex-cli/codex-cli-backend.ts#L225-L249)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0002.md -->
 
@@ -139,7 +137,7 @@ Calling `«#format»` can be rejected with the error "#unclassified" — it dele
 
 <!-- predictable:subject=CodexCliBackend.«#format» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:227-251](../../../src/backends/codex-cli/codex-cli-backend.ts#L227-L251)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:225-249](../../../src/backends/codex-cli/codex-cli-backend.ts#L225-L249)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0010.md -->
 
@@ -150,7 +148,7 @@ Calling `«#format»` can be rejected with the error "BackendError" — it deleg
 
 <!-- predictable:subject=CodexCliBackend.«#format» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:227-251](../../../src/backends/codex-cli/codex-cli-backend.ts#L227-L251)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:225-249](../../../src/backends/codex-cli/codex-cli-backend.ts#L225-L249)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0011.md -->
 
@@ -161,7 +159,7 @@ Calling `«#format»` can be rejected with the error "BackendError" — it deleg
 
 <!-- predictable:subject=CodexCliBackend.«#format» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:227-251](../../../src/backends/codex-cli/codex-cli-backend.ts#L227-L251)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:225-249](../../../src/backends/codex-cli/codex-cli-backend.ts#L225-L249)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0012.md -->
 
@@ -174,7 +172,7 @@ When `«#read»` is called, if `the events equals null` then the call is rejecte
 
 <!-- predictable:subject=CodexCliBackend.«#read» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:253-262](../../../src/backends/codex-cli/codex-cli-backend.ts#L253-L262)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:251-260](../../../src/backends/codex-cli/codex-cli-backend.ts#L251-L260)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0003.md -->
 
@@ -185,7 +183,7 @@ Calling `«#read»` can fail with the error `BackendError`.
 
 <!-- predictable:subject=CodexCliBackend.«#read» -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:253-262](../../../src/backends/codex-cli/codex-cli-backend.ts#L253-L262)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:251-260](../../../src/backends/codex-cli/codex-cli-backend.ts#L251-L260)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0004.md -->
 
@@ -198,7 +196,7 @@ When `developerInstructions` is called, if `the instructions equals the undefine
 
 <!-- predictable:subject=«codex-cli-backend».developerInstructions -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:71-76](../../../src/backends/codex-cli/codex-cli-backend.ts#L71-L76)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:69-74](../../../src/backends/codex-cli/codex-cli-backend.ts#L69-L74)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0005.md -->
 
@@ -211,7 +209,7 @@ Calling `formatArgs` can be rejected with the error "BackendError" — it delega
 
 <!-- predictable:subject=«codex-cli-backend».formatArgs -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:108-116](../../../src/backends/codex-cli/codex-cli-backend.ts#L108-L116)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:106-114](../../../src/backends/codex-cli/codex-cli-backend.ts#L106-L114)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0013.md -->
 
@@ -224,7 +222,7 @@ Calling `sessionArgs` can be rejected with the error "BackendError" — it deleg
 
 <!-- predictable:subject=«codex-cli-backend».sessionArgs -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:84-96](../../../src/backends/codex-cli/codex-cli-backend.ts#L84-L96)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:82-94](../../../src/backends/codex-cli/codex-cli-backend.ts#L82-L94)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0014.md -->
 
@@ -237,7 +235,7 @@ Calling `workArgs` can be rejected with the error "BackendError" — it delegate
 
 <!-- predictable:subject=«codex-cli-backend».workArgs -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:98-106](../../../src/backends/codex-cli/codex-cli-backend.ts#L98-L106)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:96-104](../../../src/backends/codex-cli/codex-cli-backend.ts#L96-L104)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/REQ-0015.md -->
 
@@ -254,7 +252,7 @@ Calling `workArgs` can be rejected with the error "BackendError" — it delegate
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:200-203](../../../src/backends/codex-cli/codex-cli-backend.ts#L200-L203)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:199-202](../../../src/backends/codex-cli/codex-cli-backend.ts#L199-L202)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/ANL-0042.md -->
 
@@ -269,7 +267,7 @@ Calling `workArgs` can be rejected with the error "BackendError" — it delegate
 
 <!-- predictable:vc=il1.domain-guard -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/ANL-0043.md -->
 
@@ -282,6 +280,6 @@ Calling `workArgs` can be rejected with the error "BackendError" — it delegate
 
 <!-- predictable:vc=il2.domain-guard -->
 
-- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:205-225](../../../src/backends/codex-cli/codex-cli-backend.ts#L205-L225)
+- **Code locations:** [src/backends/codex-cli/codex-cli-backend.ts:204-223](../../../src/backends/codex-cli/codex-cli-backend.ts#L204-L223)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-054/ANL-0044.md -->

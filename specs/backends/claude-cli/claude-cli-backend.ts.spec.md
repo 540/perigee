@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=This module implements the Claude CLI backend, adapting the Claude Code command-line tool as a runtime backend for executing workflow agents and parsing its structured result and usage events. -->
 **Areas:** Claude CLI Backend
 
-`ClaudeCliBackend` implements `Backend` with the name `claude-cli` and the `maxConcurrency` of its settings (`concurrency`; `CLAUDE_CLI_DEFAULTS` gives `claude`, `subscription`, 6, `acceptEdits`, the disallowed tools `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger`, and `null` setting sources). `SETTING_SOURCES` lists the sources of settings claude can read: `user`, `project` and `local`. `run(request)` starts the configured binary as `claude -p --output-format stream-json --verbose` with the permission mode, `--no-session-persistence`, `--setting-sources` with the setting sources joined by commas when they are not `null` (with `null` it passes no `--setting-sources`, so claude reads every source), the disallowed tools and the flags the request asks for (schema, model, effort, agent type), in `request.cwd`, in a process group of its own, with `PERIGEO_RUN_PID` set to the pid of the process that runs the agents and, with `subscription` auth, without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. It writes the prompt to stdin, never to the arguments, gives the pid of the group to `request.onProcessGroup`, and appends every chunk of stdout to `request.transcriptPath` when there is one. A `claude` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigeo does not crash.
+`ClaudeCliBackend` implements `Backend` with the name `claude-cli` and the `maxConcurrency` of its settings (`concurrency`; `CLAUDE_CLI_DEFAULTS` gives `claude`, `subscription`, 6, `acceptEdits`, the disallowed tools `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger`, and `null` setting sources). `SETTING_SOURCES` lists the sources of settings claude can read: `user`, `project` and `local`. `run(request)` starts the configured binary as `claude -p --output-format stream-json --verbose` with the permission mode, `--no-session-persistence`, `--setting-sources` with the setting sources joined by commas when they are not `null` (with `null` it passes no `--setting-sources`, so claude reads every source), the disallowed tools and the flags the request asks for (schema, model, effort, agent type), in `request.cwd`, in a process group of its own, with `PERIGEE_RUN_PID` set to the pid of the process that runs the agents and, with `subscription` auth, without `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN`. It writes the prompt to stdin, never to the arguments, gives the pid of the group to `request.onProcessGroup`, and appends every chunk of stdout to `request.transcriptPath` when there is one. A `claude` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
 
 When the `init` event reports a permission mode other than the requested one (`manual` is reported as `default`), it kills claude at once and fails with `spawn-failed` and `claude started in permission mode "<effective>" instead of "<requested>"`, with a hint about `disableAutoMode` when `auto` was requested; an `init` event with no `permissionMode` skips the check. A successful result, and every failure after the `init`, carry the mode claude reports in `effectivePermissionMode`.
 
@@ -24,7 +24,7 @@ Every failure also gives `details.failureReason`, decided from what claude repor
 - `not-authenticated`, with `spawn-failed`, so the run fails, and `claude -p is not authenticated: <result text>`: a result with `api_error_status` 401, or an `assistant` message of the agent itself (no `parent_tool_use_id`) with `error: "authentication_failed"` and no HTTP status or 401. An `authentication_failed` with another status, such as a 403, is an `api-error`.
 - `usage-limit`, with `retryAt`: the latest `resetsAt` (seconds) of the rejected `rate_limit_event`, from its own `resetsAt` and its rejected `unifiedWindows`; no `retryAt` when it has none.
 - `api-error` for a result with an error and `terminal_reason: "api_error"`, or with an `authentication_failed` that is not a missing session.
-- `killed` for an exit by a signal perigeo did not send, `claude -p was killed by <signal>: <stderr>`, which also saves stdout to `request.unclassifiedPath`.
+- `killed` for an exit by a signal perigee did not send, `claude -p was killed by <signal>: <stderr>`, which also saves stdout to `request.unclassifiedPath`.
 - `schema-mismatch` for the schema check, and `unclassified` for every other failure.
 
 ### Declarations
@@ -90,7 +90,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=il2.null-dereference -->
 
-- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-474](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L474)
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-476](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L476)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0039.md -->
 
@@ -103,7 +103,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-474](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L474)
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-476](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L476)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0040.md -->
 
@@ -117,5 +117,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 <!-- predictable:vc=il3.null-dereference -->
 
 <!-- predictable:sibling-vcs=il4.null-dereference -->
+
+- **Code locations:** [src/backends/claude-cli/claude-cli-backend.ts:329-476](../../../src/backends/claude-cli/claude-cli-backend.ts#L329-L476)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-066/ANL-0041.md -->
