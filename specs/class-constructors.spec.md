@@ -4,6 +4,8 @@ predictable: spec
 # Class constructors
 
 <!-- predictable:capability={"authors":["runner"],"backlog":false,"covers":["AntigravityCliBackend.constructor","BackendError.constructor","ClaudeCliBackend.constructor","CodexCliBackend.constructor","FakeBackend.constructor","FakeBackend.maxInFlight","OpencodeCliBackend.constructor","ExecBackend.constructor","RunDirectory.constructor","RunError.constructor","Semaphore.constructor"],"created":"","guidelines":[],"id":"SPEC-146","lastModified":"","lastVerified":"","proseDigest":"5c8507c010147892","relatedSpecs":[]} -->
+**Areas:** Agent Definitions, Run Directory
+
 What the constructors of perigee's backends, errors and runtime helpers set up.
 
 - ClaudeCliBackend, CodexCliBackend, OpencodeCliBackend and AntigravityCliBackend each take their settings, defaulting to CLAUDE_CLI_DEFAULTS, CODEX_CLI_DEFAULTS, OPENCODE_CLI_DEFAULTS and ANTIGRAVITY_CLI_DEFAULTS, keep them, and set maxConcurrency to the settings' concurrency. Their names are claude-cli, codex-cli, opencode-cli and antigravity-cli.

@@ -4,6 +4,8 @@ predictable: spec
 # Backend prompt texts
 
 <!-- predictable:capability={"authors":["runner"],"backlog":false,"covers":["SKILL_NOTE","FORMAT_PROMPT","CONTINUE_PROMPT","STAY_IN_REPO"],"created":"","guidelines":[],"id":"SPEC-145","lastModified":"","lastVerified":"","proseDigest":"53d46771d7d9e993","relatedSpecs":[]} -->
+**Areas:** Codex CLI Backend, Opencode CLI Backend
+
 The fixed texts the codex-cli and opencode-cli backends add to what they send their CLI.
 
 - SKILL_NOTE of codex-cli tells the agent it runs under Codex, which has no tool named Skill, and that when an instruction names the Skill tool, for example Skill(skill: "plugin:name"), it uses the Codex skill with that name instead and never stops because the Skill tool is missing. The codex backend's developer instructions are SKILL_NOTE alone when the request has no agentType, and SKILL_NOTE, a blank line and the agent definition's instructions when it has one.
