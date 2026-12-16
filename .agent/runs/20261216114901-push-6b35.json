@@ -35,6 +35,57 @@
       "text": "Release 1.0.2 push: checking specs, docs and issues"
     }
   ],
+  "steps": [
+    {
+      "at": "2026-12-16T11:50:04.207Z",
+      "verb": "Ran",
+      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
+      "tool": "toolu_01FZ7p4TCdVJeuqapj6KH9HP",
+      "description": "Start background sync, check time, look at the release commit"
+    },
+    {
+      "at": "2026-12-16T11:50:07.415Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01S2WQrhfQWB9qBHbDzcwfNK",
+      "description": "Notify, list open issues/PRs, list undocumented capabilities"
+    },
+    {
+      "at": "2026-12-16T11:50:16.738Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git log --oneline -25; for i in 1 2 …",
+      "tool": "toolu_017dGYxy4gkmiQBX4TESK2f9",
+      "description": "Read recent history and the open bug issues"
+    },
+    {
+      "at": "2026-12-16T11:50:16.738Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; gh issue view 9 --json body,comments…",
+      "tool": "toolu_01AFinwsqF8zfXkj2E6Y68A6",
+      "description": "Read issue 9 in full with its comment"
+    },
+    {
+      "at": "2026-12-16T11:50:21.130Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 1,30p src/journal/run-directo…",
+      "tool": "toolu_016hWutV7RAueQeKSMx1x5to",
+      "description": "Check whether issue 9's remaining items changed since last status"
+    },
+    {
+      "at": "2026-12-16T11:50:24.251Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git log --oneline -3 -- src/backends…",
+      "tool": "toolu_01NwvEahWvnwiFwwSUgJuUrR",
+      "description": "Check the files behind issues 1, 2, 6 for fixes, then read the sync result"
+    },
+    {
+      "at": "2026-12-16T11:51:27.722Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "tool": "toolu_018AtVVL1pGRNjFABkMKUgNR",
+      "description": "Summarise the sync verdict and list requirements owed a test"
+    }
+  ],
   "messages": [],
   "actions": [],
   "title": null,
@@ -51,21 +102,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:49:02.419Z",
-  "updatedAt": "2026-12-16T11:50:08.902Z",
-  "steps": [
-    {
-      "at": "2026-12-16T11:50:04.207Z",
-      "verb": "Ran",
-      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
-      "tool": "toolu_01FZ7p4TCdVJeuqapj6KH9HP",
-      "description": "Start background sync, check time, look at the release commit"
-    },
-    {
-      "at": "2026-12-16T11:50:07.415Z",
-      "verb": "Ran",
-      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
-      "tool": "toolu_01S2WQrhfQWB9qBHbDzcwfNK",
-      "description": "Notify, list open issues/PRs, list undocumented capabilities"
-    }
-  ]
+  "updatedAt": "2026-12-16T11:51:28.421Z"
 }
