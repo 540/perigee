@@ -118,6 +118,41 @@
       "detail": "cd …/work/perigee/perigee; cat src/runtime/process-groups.ts sr…",
       "tool": "toolu_01GuB3m317nGSPTBqM1iuZYM",
       "description": "Read process groups and execute-run"
+    },
+    {
+      "at": "2026-12-16T11:20:21.516Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn -i \"budget\" docs/*.md READM…",
+      "tool": "toolu_01DbJ7XdBwkRZxCJaSTwLpyS",
+      "description": "Search docs for budget behaviour on resume"
+    },
+    {
+      "at": "2026-12-16T11:20:26.360Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; cat src/exec/shell-block.ts…",
+      "tool": "toolu_01VGoVDjMMXSmc52WzmkKi81",
+      "description": "Read exec backend, shell block parser, watch command"
+    },
+    {
+      "at": "2026-12-16T11:20:29.515Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -n \"NO_TOKENS\" -A8 src/backends…",
+      "tool": "toolu_01FsMWteZM4ZaxM77kNUbL4w",
+      "description": "Check the usage fields each backend reports"
+    },
+    {
+      "at": "2026-12-16T11:20:32.696Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 200,265p src/backends/claude-…",
+      "tool": "toolu_01NWs17QkQW4FCpbcyTt3TPL",
+      "description": "Read claude usage aggregation and backend helpers"
+    },
+    {
+      "at": "2026-12-16T11:20:42.484Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; cat src/loader/load-workflo…",
+      "tool": "toolu_01PQzPAw1LBJcdeVDmQBsxdC",
+      "description": "Read workflow loader and agent definition reader"
     }
   ],
   "messages": [],
@@ -133,5 +168,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:20:24.593Z"
+  "updatedAt": "2026-12-16T11:20:46.613Z"
 }
