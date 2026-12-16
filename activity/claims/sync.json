@@ -1,5 +1,10 @@
 {
   "claims": {
+    "7ac15c7fef0bce496efe86f5baf51eac12704c34:sync": {
+      "at": "2026-12-16T11:35:04.986Z",
+      "by": "fbec1260-711d-4e33-8adc-dd12919ab7e5",
+      "until": "2026-12-16T11:45:04.986Z"
+    },
     "23235b2ae9a58ff6d0425bfde2f9a9f769bbaf39:sync": {
       "at": "2026-12-16T11:23:06.327Z",
       "by": "fbec1260-711d-4e33-8adc-dd12919ab7e5",
