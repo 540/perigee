@@ -287,6 +287,27 @@
       "detail": "grep -rn \"export const \\(CODEX\\",
       "tool": "toolu_01RTDTrsbRFdWDhA9rynxnAU",
       "description": "Find where the backend default settings are exported"
+    },
+    {
+      "at": "2026-12-16T11:30:00.748Z",
+      "verb": "Ran",
+      "detail": "python3 - <<'EOF'",
+      "tool": "toolu_01HiqxXinxxJ514hR4iBU3Xb",
+      "description": "Fix the defaults imports and rerun the constructor tests"
+    },
+    {
+      "at": "2026-12-16T11:30:03.873Z",
+      "verb": "Ran",
+      "detail": "grep -n \"SKILL_NOTE\\",
+      "tool": "toolu_01KoADtuzwt1MThkU9wNAcjR",
+      "description": "See how existing backend tests check the prompt constants"
+    },
+    {
+      "at": "2026-12-16T11:30:16.649Z",
+      "verb": "Ran",
+      "detail": "cat > src/backends/prompt-texts.test.ts <<'EOF'",
+      "tool": "toolu_01QihdL4yUPsQWCjS8sRx7xS",
+      "description": "Add tests for the prompt texts and case table shape, then run them"
     }
   ],
   "messages": [],
@@ -305,5 +326,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:29:55.076Z"
+  "updatedAt": "2026-12-16T11:30:20.184Z"
 }
