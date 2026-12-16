@@ -187,6 +187,34 @@
       "detail": "sed -n 82,92p src/backends/codex-cli/codex-cli-backend.ts; sed …",
       "tool": "toolu_01SdpEveNM6jJobupzCukYf8",
       "description": "Read where the backends use the prompt constants"
+    },
+    {
+      "at": "2026-12-16T11:28:32.117Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; date -u",
+      "tool": "toolu_0154dGdvUiS26LiJLNW6AALG",
+      "description": "Queue the description of the backend prompt texts capability"
+    },
+    {
+      "at": "2026-12-16T11:28:35.655Z",
+      "verb": "Ran",
+      "detail": "grep -n \"#seq\" src/journal/run-directory.ts",
+      "tool": "toolu_01WJGnUsZhSGVHtJ1srY1Jd9",
+      "description": "Check how RunDirectory uses its sequence counter"
+    },
+    {
+      "at": "2026-12-16T11:28:35.655Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable",
+      "tool": "toolu_01DPkRTX4XWyq4yCQSb7RPFz",
+      "description": "Queue the description of the class constructors capability"
+    },
+    {
+      "at": "2026-12-16T11:28:56.796Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable",
+      "tool": "toolu_01FD74xzzGcMxJnGdeb5ag7d",
+      "description": "Queue rewritten descriptions for Testing fakes and Case tables"
     }
   ],
   "messages": [],
@@ -205,5 +233,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:28:25.101Z"
+  "updatedAt": "2026-12-16T11:28:57.378Z"
 }
