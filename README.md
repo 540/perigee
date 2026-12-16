@@ -56,7 +56,7 @@ A backend starts an agent CLI and translates its output. By default every agent 
 
 - A [routes file](docs/routes.md) sends each agent to a backend, changes its model, or runs the `sh` block of its prompt with no model at all.
 - `~/.perigee/config.json` holds the [settings of each backend](docs/backends.md#configuration).
-- Want to add a backend? Follow [docs/backends.md](docs/backends.md#adding-a-backend).
+- To add a backend, follow [docs/backends.md](docs/backends.md#adding-a-backend).
 
 ## Docs
 

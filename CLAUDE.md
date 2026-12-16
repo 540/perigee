@@ -13,7 +13,7 @@ bd close <id>         # close it
 
 ## Build & Test
 
-Node 24. TypeScript compiled with `tsc`; the tests (`node --test`) import the `.ts` files directly with Node's type stripping.
+Node 24. TypeScript compiled with `tsc`. The tests (`node --test`) import the `.ts` files directly with Node's type stripping.
 
 ```bash
 npm install                  # dependencies and build to dist/ (prepare)
@@ -28,7 +28,7 @@ scripts/record-agy-fixtures.sh  # records test/fixtures/antigravity-cli/ again w
 
 - **No bead is closed and no pull request is merged with `npm run check` red.** CI (`.github/workflows/pr.yml`) runs it on every pull request. With beads, the pre-commit hook (`.beads/hooks/pre-commit`, through `core.hooksPath`) runs it too and rejects the commit if it fails.
 - `npm run smoke` is not part of `npm run check`: you run it by hand, and every ticket that touches a backend or the run adds its own case to it before it is closed.
-- `npm run differential` is not part of `npm run check` either. The Claude Code side reads the journal in `<session>/subagents/workflows/<runId>/journal.jsonl` and the state (returned value, `logs`, `status`, `cached` agents) in `<session>/workflows/<runId>.json`; the path comes from the `Transcript dir:` that the `Workflow` tool returns.
+- `npm run differential` is not part of `npm run check` either. The Claude Code side reads the journal in `<session>/subagents/workflows/<runId>/journal.jsonl` and the state (returned value, `logs`, `status`, `cached` agents) in `<session>/workflows/<runId>.json`. The path comes from the `Transcript dir:` that the `Workflow` tool returns.
 - The tests of the `claude -p` backend put the fake binary `test/fake-claude/claude` on the `PATH`: it records its arguments, its stdin and its working directory, and returns the real recording in `test/fixtures/claude-cli/`.
 - **No bead that adds or changes tables is closed if `npm run mutate -- <file.cases.ts>` over its `.cases.ts` files leaves `survived` or `no-test` cells.** `--report <path>` writes the JSON report.
 - The `**/__cases__/*.cases.ts` files are generated tables of cases and are never edited by hand. Every test that walks a table has the `id` of the row in its name.

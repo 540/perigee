@@ -48,7 +48,7 @@ Three options of `run` and `resume` work with every backend:
 
 - `--concurrency N` changes the `concurrency` of each backend.
 - `--model MODEL` changes the `model` of each backend.
-- `--dangerously-skip-permissions` removes the permissions of the agents. On `claude-cli` it sets the `bypassPermissions` mode; on `codex-cli`, the `danger-full-access` sandbox; on `opencode-cli`, `autoApprove`; on `antigravity-cli`, `skipPermissions`.
+- `--dangerously-skip-permissions` removes the permissions of the agents. On `claude-cli` it sets the `bypassPermissions` mode, on `codex-cli` the `danger-full-access` sandbox, on `opencode-cli` `autoApprove`, and on `antigravity-cli` `skipPermissions`.
 
 ## claude-cli
 
@@ -61,7 +61,7 @@ Three options of `run` and `resume` work with every backend:
 
 `--permission-mode` changes the permission mode of `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` or `plan`) and wins over the one in `config.json`. You can repeat `--disallowed-tools`, one rule per flag, and each rule is added to the tools forbidden by default and to those in `config.json`. Both only affect the `claude-cli` backend.
 
-`--setting-sources` (or `settingSources` in `config.json`) is the comma-separated list of the setting sources `claude -p` reads: `user`, `project` and `local`. With `project,local`, an agent does not load the user's plugins, hooks, skills, `CLAUDE.md` or MCP servers, and its context per turn drops by half; the `.mcp.json` and the `.claude/settings.json` of the repo still apply. Without the option, `claude -p` reads all of them. It only affects the `claude-cli` backend.
+`--setting-sources` (or `settingSources` in `config.json`) is the comma-separated list of the setting sources `claude -p` reads: `user`, `project` and `local`. With `project,local`, an agent does not load the user's plugins, hooks, skills, `CLAUDE.md` or MCP servers, and its context per turn drops by half. The `.mcp.json` and the `.claude/settings.json` of the repo still apply. Without the option, `claude -p` reads all of them. It only affects the `claude-cli` backend.
 
 Claude Code can start in another mode without telling you: if you ask for `auto` and auto mode is disabled (`disableAutoMode`), it starts in `default`, and in `-p` nobody approves anything. Perigee reads the mode from the `init` event, saves it as `effectivePermissionMode` in the `agent-end` and, if it is not the one you asked for (`manual` counts as `default`), stops the agent as soon as it starts and fails the run with an error that names both modes. The `agent-end` also saves `permissionDenials`: how many times Claude Code denied each tool, without the content of the action.
 
@@ -85,7 +85,7 @@ The model reaches `opencode run --model`, joined to the variant with `#`.
 
 ## antigravity-cli
 
-The `antigravity-cli` backend starts `agy` with the prompt on stdin (`--input-format stream-json`). In `config.json` it takes `binary`, `concurrency`, `model` and `mode` (`accept-edits` by default, `auto` or `plan`); `--dangerously-skip-permissions` sets its `skipPermissions` and passes `--dangerously-skip-permissions` to `agy`. The effort of `agent()` goes to `--effort` as written. `agy` reports no cost: the usage of the agent has tokens and `costUsd: null`. In `accept-edits`, `agy` denies in headless mode the commands it cannot ask about and still ends well: the `agent-end` counts them in `permissionDenials`. `agy` gets the environment of Perigee as it is: with `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` or `ANTIGRAVITY_APP_DATA_DIR` set (for example, when you run Perigee from an Antigravity or a T3 Code session), `agy` looks for the login there and not in `~/.gemini`, and with no login the agent fails with `not-authenticated`. To use your usual login, run Perigee without those variables.
+The `antigravity-cli` backend starts `agy` with the prompt on stdin (`--input-format stream-json`). In `config.json` it takes `binary`, `concurrency`, `model` and `mode` (`accept-edits` by default, `auto` or `plan`). `--dangerously-skip-permissions` sets its `skipPermissions` and passes `--dangerously-skip-permissions` to `agy`. The effort of `agent()` goes to `--effort` as written. `agy` reports no cost: the usage of the agent has tokens and `costUsd: null`. In `accept-edits`, `agy` denies in headless mode the commands it cannot ask about and still ends well: the `agent-end` counts them in `permissionDenials`. `agy` gets the environment of Perigee as it is: with `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` or `ANTIGRAVITY_APP_DATA_DIR` set (for example, when you run Perigee from an Antigravity or a T3 Code session), `agy` looks for the login there and not in `~/.gemini`, and with no login the agent fails with `not-authenticated`. To use your usual login, run Perigee without those variables.
 
 ## Adding a backend
 
@@ -99,9 +99,9 @@ export interface Backend {
 }
 ```
 
-`run` gets the prompt, the directory, the model, the `effort`, the `schema` and the `agentType` of the call, and returns the output and the usage (tokens, cost, turns and tools). If the agent fails, it throws a `BackendError` with its reason; [failures.md](failures.md) lists the reasons.
+`run` gets the prompt, the directory, the model, the `effort`, the `schema` and the `agentType` of the call, and returns the output and the usage (tokens, cost, turns and tools). If the agent fails, it throws a `BackendError` with its reason. [failures.md](failures.md) lists the reasons.
 
-Here are the steps, with `antigravity-cli` as the example:
+The steps, with `antigravity-cli` as the example:
 
 1. **The backend.** `src/backends/<name>/<name>-backend.ts` exports its settings, its defaults and the class. Start the binary with `detached: true` and report its process group with `request.onProcessGroup`, so Perigee can kill it. Honor `request.signal`, write the output to `request.transcriptPath` and save the output you cannot classify to `request.unclassifiedPath`.
 2. **The shared pieces.** `agentInstructions` (`src/backends/agent-definition.ts`) gives the instructions of an `agentType`. `schemaProblem` (`src/backends/structured-output.ts`) says why an output does not match the `schema`. `startFailureReason` tells a missing binary from any other failure to start it.
