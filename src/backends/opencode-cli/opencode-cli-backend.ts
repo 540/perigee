@@ -194,17 +194,17 @@ const usageOf = (turns: Turn[], model: string | undefined): AgentUsage => {
 const lastText = (events: OpencodeEvent[]) =>
   events.filter((event) => event.type === 'text' && typeof event.part?.text === 'string').at(-1)?.part?.text
 
-// Open models wrap the JSON in a fence or a sentence despite the instruction; take the outermost object.
+const outermostObject = (text: string) => text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)
+
+// Open models wrap the JSON in a fence or a sentence despite the instruction. The fence goes last: it may be inside a string of the JSON.
 export const extractJson = (text: string) => {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)
-  const body = (fenced ? fenced[1] : text).trim()
-  const start = body.indexOf('{')
-  const end = body.lastIndexOf('}')
-  try {
-    return { ok: true as const, value: JSON.parse(start === -1 ? body : body.slice(start, end + 1)) as unknown }
-  } catch {
-    return { ok: false as const }
+  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/)?.[1] ?? ''
+  for (const candidate of [text, outermostObject(text), fenced, outermostObject(fenced)]) {
+    try {
+      return { ok: true as const, value: JSON.parse(candidate) as unknown }
+    } catch {}
   }
+  return { ok: false as const }
 }
 
 const formatted = (turn: Turn, schema: object) => {
