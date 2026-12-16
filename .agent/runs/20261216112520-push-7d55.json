@@ -45,6 +45,10 @@
     {
       "at": "2026-12-16T11:28:11.516Z",
       "text": "Drafting capabilities for backend prompt texts and class constructors"
+    },
+    {
+      "at": "2026-12-16T11:29:03.399Z",
+      "text": "Writing tests for the four described capabilities"
     }
   ],
   "steps": [
@@ -215,6 +219,27 @@
       "detail": "P=…/predictable-runtime-installed/bin/predictable",
       "tool": "toolu_01FD74xzzGcMxJnGdeb5ag7d",
       "description": "Queue rewritten descriptions for Testing fakes and Case tables"
+    },
+    {
+      "at": "2026-12-16T11:29:00.250Z",
+      "verb": "Ran",
+      "detail": "ls src/testing/*.test.ts 2>/dev/null; ls src/runtime/semaphore*…",
+      "tool": "toolu_01QMo1BaxoeNuShLqqwPWW8H",
+      "description": "Find existing tests covering the described behaviour"
+    },
+    {
+      "at": "2026-12-16T11:29:00.250Z",
+      "verb": "Ran",
+      "detail": "grep -n '\"check\"\\",
+      "tool": "toolu_01GUQZpvYiimtnX9qWeP22aV",
+      "description": "Check test scripts, install state and test conventions"
+    },
+    {
+      "at": "2026-12-16T11:29:03.399Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
+      "tool": "toolu_01VXsGCA5tbRe7tHyuqJ8gKp",
+      "description": "Notify and read run reasons and RunDirectory methods"
     }
   ],
   "messages": [],
@@ -233,5 +258,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:28:57.378Z"
+  "updatedAt": "2026-12-16T11:29:04.898Z"
 }
