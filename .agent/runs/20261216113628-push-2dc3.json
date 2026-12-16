@@ -63,6 +63,65 @@
       "text": "Push #21 on main: checking journal spec, docs and issues"
     }
   ],
+  "steps": [
+    {
+      "at": "2026-12-16T11:37:30.960Z",
+      "verb": "Ran",
+      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
+      "failed": true,
+      "tool": "toolu_016mUfGPxzt5tU7sw4U3uEoG",
+      "description": "Start background sync, check time and the pushed commit"
+    },
+    {
+      "at": "2026-12-16T11:37:34.667Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01CPPW695WsNticJi9dLWXaE",
+      "description": "Notify, list open PRs and issues, show the pushed change"
+    },
+    {
+      "at": "2026-12-16T11:37:40.391Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; gh pr view 23 --json state,mergedAt,…",
+      "tool": "toolu_01Rsd8kTanTrqfo7Ewszysbr",
+      "description": "Check PR #23 state and journal spec's unclassified text"
+    },
+    {
+      "at": "2026-12-16T11:37:43.538Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat specs/journal/run-directory.ts.s…",
+      "tool": "toolu_017Rkh45CgzcwrUdCJzVEqDY",
+      "description": "Read the run-directory spec and find capability specs about it"
+    },
+    {
+      "at": "2026-12-16T11:37:46.680Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01BdM4VXAPyPN2eRiTkk93U3",
+      "description": "List undocumented capabilities and read run-directory.ts"
+    },
+    {
+      "at": "2026-12-16T11:37:49.876Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_019ekypKmKow6nqJXBA4nMMM",
+      "description": "Look at capability specs and the run-directory tests"
+    },
+    {
+      "at": "2026-12-16T11:37:53.455Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git fetch -q origin main; git log --…",
+      "tool": "toolu_01GfDQiyH1FAN5emKN6MVHrb",
+      "description": "Fetch main to see commits after the event"
+    },
+    {
+      "at": "2026-12-16T11:37:59.711Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat src/journal/run-directory.test.t…",
+      "tool": "toolu_01Po2VxXShr1guaT131FS6Hn",
+      "description": "Read the existing run-directory test and find other tests of it"
+    }
+  ],
   "messages": [],
   "actions": [],
   "title": null,
@@ -79,22 +138,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:36:29.535Z",
-  "updatedAt": "2026-12-16T11:37:35.358Z",
-  "steps": [
-    {
-      "at": "2026-12-16T11:37:30.960Z",
-      "verb": "Ran",
-      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
-      "tool": "toolu_016mUfGPxzt5tU7sw4U3uEoG",
-      "description": "Start background sync, check time and the pushed commit",
-      "failed": true
-    },
-    {
-      "at": "2026-12-16T11:37:34.667Z",
-      "verb": "Ran",
-      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
-      "tool": "toolu_01CPPW695WsNticJi9dLWXaE",
-      "description": "Notify, list open PRs and issues, show the pushed change"
-    }
-  ]
+  "updatedAt": "2026-12-16T11:38:00.435Z"
 }
