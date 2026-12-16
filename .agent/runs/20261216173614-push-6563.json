@@ -116,6 +116,27 @@
       "detail": "cd …/work/perigee/perigee; …/predictable-runtime-installed/bin/…",
       "tool": "toolu_01HLZ3TSUr73DinLnQqgZya8",
       "description": "Notify, then read compare.ts to describe it accurately"
+    },
+    {
+      "at": "2026-12-16T17:37:45.334Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -nE \"^\\s*(test",
+      "tool": "toolu_01F4Ap2zW6NREAj7UiCn7Qur",
+      "description": "List the compare.ts test names to see what is covered"
+    },
+    {
+      "at": "2026-12-16T17:37:54.645Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01GStbxBtQnCziSQh7GsBtLK",
+      "description": "Queue an accurate description for the compare.ts spec with the English error messages"
+    },
+    {
+      "at": "2026-12-16T17:38:00.856Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git log --oneline --since=2026-12-15",
+      "tool": "toolu_014GKT46CpkHyVvQkrpdEL5m",
+      "description": "Check recent commits for anything that resolved an open bug issue"
     }
   ],
   "messages": [],
@@ -134,5 +155,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T17:36:15.103Z",
-  "updatedAt": "2026-12-16T17:37:45.614Z"
+  "updatedAt": "2026-12-16T17:38:01.581Z"
 }
