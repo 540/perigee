@@ -162,6 +162,27 @@
       "detail": "cd …/work/perigee/perigee; cat >> src/backends/agent-definition…",
       "tool": "toolu_01GthzqqSpea6V5EtjDvGd46",
       "description": "Add direct tests for agent file parsing and run them"
+    },
+    {
+      "at": "2026-12-16T11:15:45.927Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01DJ4P1owuxTc8Ja2HXHNZ4r",
+      "description": "Queue the new description of the agent-definition spec"
+    },
+    {
+      "at": "2026-12-16T11:15:49.052Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; (npm ci >/dev/null 2>&1",
+      "tool": "toolu_013QTyQyzqvbRmE9B1Xmf7Cu",
+      "description": "Install dependencies and run the full project check"
+    },
+    {
+      "at": "2026-12-16T11:16:19.444Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; npm run check 2>&1",
+      "tool": "toolu_01Sjx28v1bp4DpXMRJ36xrxv",
+      "description": "Find which tests fail in the project check"
     }
   ],
   "messages": [],
@@ -180,5 +201,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:13:26.220Z",
-  "updatedAt": "2026-12-16T11:15:36.517Z"
+  "updatedAt": "2026-12-16T11:16:20.298Z"
 }
