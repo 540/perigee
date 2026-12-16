@@ -37,7 +37,7 @@ const ANTIGRAVITY_DEFAULTS = {
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
 
-type Perigeo = {
+type Perigee = {
   config?: string
   flags?: string[]
   body?: string
@@ -46,21 +46,21 @@ type Perigeo = {
   command?: string[]
 }
 
-const perigeo = ({
+const perigee = ({
   config,
   flags = [],
   body = "return await agent('hola')",
   env = {},
   home = makeTempDir(),
   command,
-}: Perigeo) => {
+}: Perigee) => {
   if (config !== undefined) writeFileSync(join(home, 'config.json'), config)
   const cwd = makeTempDir()
   writeFileSync(join(cwd, 'wf.mjs'), META + body)
   const fake = fakeClaude(env)
   const child = spawnSync(process.execPath, [MAIN, ...(command ?? ['run', './wf.mjs']), '--foreground', ...flags], {
     cwd,
-    env: { ...fake.env, PERIGEO_HOME: home },
+    env: { ...fake.env, PERIGEE_HOME: home },
     encoding: 'utf8',
   })
   const runs = join(home, 'runs')
@@ -88,7 +88,7 @@ const argAfter = (argv: string[], flag: string) => argv[argv.indexOf(flag) + 1]
 describe('configuration', () => {
   for (const c of backendConcurrency.cases) {
     test(`${c.id}: claude -p concurrency ${c.fileValue} in the file and ${c.flagValue} by flag is ${c.effective}`, () => {
-      const child = perigeo({
+      const child = perigee({
         config: claudeConfig(optional('concurrency', c.fileValue)),
         flags: flagIf('--concurrency', c.flagValue),
       })
@@ -100,7 +100,7 @@ describe('configuration', () => {
 
   for (const c of agentTimeout.cases) {
     test(`${c.id}: agent timeout ${c.fileValue} in the file and ${c.flagValue} by flag is ${c.effective} minutes`, () => {
-      const child = perigeo({
+      const child = perigee({
         config: JSON.stringify(optional('agentTimeoutMinutes', c.fileValue)),
         flags: flagIf('--agent-timeout', c.flagValue),
       })
@@ -112,7 +112,7 @@ describe('configuration', () => {
 
   for (const c of permissionMode.cases) {
     test(`${c.id}: permission mode ${c.fileValue} in the file with skip flag ${c.skipPermissionsFlag} is ${c.effective}`, () => {
-      const child = perigeo({
+      const child = perigee({
         config: claudeConfig(optional('permissionMode', c.fileValue)),
         flags: c.skipPermissionsFlag ? ['--dangerously-skip-permissions'] : [],
       })
@@ -124,7 +124,7 @@ describe('configuration', () => {
   }
 
   test('the --permission-mode flag overrides the permission mode of the file', () => {
-    const child = perigeo({ config: claudeConfig({ permissionMode: 'plan' }), flags: ['--permission-mode', 'auto'] })
+    const child = perigee({ config: claudeConfig({ permissionMode: 'plan' }), flags: ['--permission-mode', 'auto'] })
 
     assert.equal(child.status, 0, child.stderr)
     assert.equal(child.effective().backends['claude-cli'].permissionMode, 'auto')
@@ -132,14 +132,14 @@ describe('configuration', () => {
   })
 
   test('the skip flag wins over the --permission-mode flag', () => {
-    const child = perigeo({ flags: ['--permission-mode', 'auto', '--dangerously-skip-permissions'] })
+    const child = perigee({ flags: ['--permission-mode', 'auto', '--dangerously-skip-permissions'] })
 
     assert.equal(child.status, 0, child.stderr)
     assert.equal(argAfter(child.calls()[0].argv, '--permission-mode'), 'bypassPermissions')
   })
 
   test('rejects an unknown --permission-mode before launching any agent', () => {
-    const child = perigeo({ flags: ['--permission-mode', 'bypassPermissions'] })
+    const child = perigee({ flags: ['--permission-mode', 'bypassPermissions'] })
 
     assert.match(
       child.stderr,
@@ -151,7 +151,7 @@ describe('configuration', () => {
   })
 
   test('each --disallowed-tools flag adds a rule to the forbidden tools and to those of the file', () => {
-    const child = perigeo({
+    const child = perigee({
       config: claudeConfig({ disallowedTools: ['Bash(gh pr merge*)'] }),
       flags: ['--disallowed-tools', 'Bash(git push* -f*)', '--disallowed-tools', 'Workflow', '--model', 'haiku'],
     })
@@ -164,7 +164,7 @@ describe('configuration', () => {
   })
 
   test('--setting-sources reaches claude and wins over the file', () => {
-    const child = perigeo({
+    const child = perigee({
       config: claudeConfig({ settingSources: ['user', 'project'] }),
       flags: ['--setting-sources', 'project,local'],
     })
@@ -177,14 +177,14 @@ describe('configuration', () => {
   })
 
   test('without settingSources claude reads every source of settings', () => {
-    const child = perigeo({})
+    const child = perigee({})
 
     const { argv } = child.calls()[0]
     assert.ok(!argv.includes('--setting-sources'))
   })
 
   test('--setting-sources with an unknown source exits 1 before launching any agent', () => {
-    const child = perigeo({ flags: ['--setting-sources', 'project,global'] })
+    const child = perigee({ flags: ['--setting-sources', 'project,global'] })
 
     assert.equal(child.status, 1)
     assert.match(child.stderr, /--setting-sources expects/)
@@ -193,7 +193,7 @@ describe('configuration', () => {
 
   for (const settingSources of [['global'], [], ['project', 'project']]) {
     test(`config file settingSources ${JSON.stringify(settingSources)} exits 1 before launching any agent`, () => {
-      const child = perigeo({ config: claudeConfig({ settingSources }) })
+      const child = perigee({ config: claudeConfig({ settingSources }) })
 
       assert.equal(child.status, 1)
       assert.match(child.stderr, /invalid config .*\/backends\/claude-cli\/settingSources/)
@@ -203,7 +203,7 @@ describe('configuration', () => {
 
   for (const c of configErrors.cases) {
     test(`${c.id}: config file ${c.fileContent} exits ${c.exitCode} before launching any agent`, () => {
-      const child = perigeo({ config: c.fileContent === 'missing-file' ? undefined : c.fileContent })
+      const child = perigee({ config: c.fileContent === 'missing-file' ? undefined : c.fileContent })
 
       assert.equal(child.status, c.exitCode)
       if (c.errorContains === null) assert.equal(child.stderr, '')
@@ -214,7 +214,7 @@ describe('configuration', () => {
   }
 
   test('records the defaults as the effective config when there is no file', () => {
-    const child = perigeo({})
+    const child = perigee({})
 
     assert.deepEqual(child.effective(), {
       backends: {
@@ -239,7 +239,7 @@ describe('configuration', () => {
   })
 
   test('records and applies every key of the file', () => {
-    const child = perigeo({
+    const child = perigee({
       config: JSON.stringify({
         backends: {
           'claude-cli': {
@@ -286,7 +286,7 @@ describe('configuration', () => {
   })
 
   test('with subscription auth claude -p receives neither ANTHROPIC_API_KEY nor ANTHROPIC_AUTH_TOKEN', () => {
-    const child = perigeo({
+    const child = perigee({
       config: claudeConfig({ auth: 'subscription' }),
       env: { ANTHROPIC_API_KEY: 'sk-equipo', ANTHROPIC_AUTH_TOKEN: 'token-equipo' },
     })
@@ -297,14 +297,14 @@ describe('configuration', () => {
   })
 
   test('the default auth is subscription and drops ANTHROPIC_API_KEY from claude -p', () => {
-    const child = perigeo({ env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
+    const child = perigee({ env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
 
     assert.equal(child.status, 0, child.stderr)
     assert.equal(child.calls()[0].apiKey, null)
   })
 
   test('with api-key auth claude -p receives ANTHROPIC_API_KEY', () => {
-    const child = perigeo({ config: claudeConfig({ auth: 'api-key' }), env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
+    const child = perigee({ config: claudeConfig({ auth: 'api-key' }), env: { ANTHROPIC_API_KEY: 'sk-equipo' } })
 
     assert.equal(child.status, 0, child.stderr)
     assert.equal(child.calls()[0].apiKey, 'sk-equipo')
@@ -315,7 +315,7 @@ describe('configuration', () => {
     ['empty', { ANTHROPIC_API_KEY: '' }],
   ] as const) {
     test(`api-key auth with ANTHROPIC_API_KEY ${name} exits 1 before launching any agent`, () => {
-      const child = perigeo({ config: claudeConfig({ auth: 'api-key' }), env })
+      const child = perigee({ config: claudeConfig({ auth: 'api-key' }), env })
 
       assert.equal(child.status, 1)
       assert.match(child.stderr, /invalid config .*auth api-key requires ANTHROPIC_API_KEY in the environment/)
@@ -325,8 +325,8 @@ describe('configuration', () => {
   }
 
   test('resume with api-key auth and no ANTHROPIC_API_KEY fails before launching any agent', () => {
-    const first = perigeo({ body: "return await agent('hola')" })
-    const resumed = perigeo({
+    const first = perigee({ body: "return await agent('hola')" })
+    const resumed = perigee({
       home: first.home,
       config: claudeConfig({ auth: 'api-key' }),
       command: ['resume', first.runId()],
@@ -338,7 +338,7 @@ describe('configuration', () => {
   })
 
   test('the --model flag overrides the default model of the file but not the model of the call', () => {
-    const child = perigeo({
+    const child = perigee({
       config: claudeConfig({ model: 'sonnet' }),
       flags: ['--model', 'haiku'],
       body: "return [await agent('sin modelo'), await agent('con modelo', { model: 'opus' })]",
@@ -351,13 +351,13 @@ describe('configuration', () => {
   })
 
   test('the claude -p concurrency limits the agents running at once', () => {
-    const child = perigeo({ body: TWO_AGENTS, flags: ['--concurrency', '1'], env: { FAKE_CLAUDE_DELAY_MS: '300' } })
+    const child = perigee({ body: TWO_AGENTS, flags: ['--concurrency', '1'], env: { FAKE_CLAUDE_DELAY_MS: '300' } })
 
     assert.ok(Math.max(...child.agentEnds().map((event) => Number(event.durationMs))) >= 600)
   })
 
   test('the global concurrency limits the agents running at once', () => {
-    const child = perigeo({
+    const child = perigee({
       body: TWO_AGENTS,
       config: JSON.stringify({ maxConcurrency: 1 }),
       env: { FAKE_CLAUDE_DELAY_MS: '300' },
@@ -367,14 +367,14 @@ describe('configuration', () => {
   })
 
   test('the agent timeout ends the agent with null and reason timeout', () => {
-    const child = perigeo({ flags: ['--agent-timeout', '0.001'], env: { FAKE_CLAUDE_DELAY_MS: '2000' } })
+    const child = perigee({ flags: ['--agent-timeout', '0.001'], env: { FAKE_CLAUDE_DELAY_MS: '2000' } })
 
     assert.equal(child.stdout, 'null\n')
     assert.equal(child.agentEnds()[0].reason, 'timeout')
   })
 
   test('the agent limit of the file fails the run past it', () => {
-    const child = perigeo({
+    const child = perigee({
       body: "await agent('uno')\nreturn await agent('dos')",
       config: JSON.stringify({ maxAgents: 1 }),
     })
@@ -384,16 +384,16 @@ describe('configuration', () => {
   })
 
   test('rejects a non positive --concurrency before launching any agent', () => {
-    const child = perigeo({ flags: ['--concurrency', '0'] })
+    const child = perigee({ flags: ['--concurrency', '0'] })
 
     assert.match(child.stderr, /--concurrency expects a positive number: 0/)
     assert.equal(child.launched(), false)
   })
 
   test('resume reads the config again and re-runs the agents whose default model changed', () => {
-    const first = perigeo({ config: claudeConfig({ model: 'sonnet' }), body: "return await agent('hola')" })
+    const first = perigee({ config: claudeConfig({ model: 'sonnet' }), body: "return await agent('hola')" })
     const resumeWith = (model: string) =>
-      perigeo({ home: first.home, config: claudeConfig({ model }), command: ['resume', first.runId()] })
+      perigee({ home: first.home, config: claudeConfig({ model }), command: ['resume', first.runId()] })
 
     const same = resumeWith('sonnet')
     assert.equal(same.launched(), false)
@@ -406,8 +406,8 @@ describe('configuration', () => {
   })
 
   test('resume validates the config before launching any agent', () => {
-    const first = perigeo({})
-    const resumed = perigeo({ home: first.home, config: '{"foo":1}', command: ['resume', first.runId()] })
+    const first = perigee({})
+    const resumed = perigee({ home: first.home, config: '{"foo":1}', command: ['resume', first.runId()] })
 
     assert.match(resumed.stderr, /invalid config .*foo/)
     assert.equal(resumed.launched(), false)
@@ -420,7 +420,7 @@ describe('configuration', () => {
     ['/backends/antigravity-cli/sandbox', { backends: { 'antigravity-cli': { sandbox: true } } }],
   ] as const) {
     test(`rejects ${key} as an unknown key before launching any agent`, () => {
-      const child = perigeo({ config: JSON.stringify(config) })
+      const child = perigee({ config: JSON.stringify(config) })
 
       assert.equal(child.status, 1)
       assert.match(child.stderr, new RegExp(`invalid config .*unknown key ${key}`))
@@ -448,7 +448,7 @@ describe('configuration', () => {
       [MAIN, 'run', './wf.mjs', '--foreground', '--dangerously-skip-permissions'],
       {
         cwd,
-        env: { ...fake.env, PERIGEO_HOME: home },
+        env: { ...fake.env, PERIGEE_HOME: home },
         encoding: 'utf8',
       },
     )
@@ -460,7 +460,7 @@ describe('configuration', () => {
   })
 
   test('rejects an antigravity-cli mode that agy does not have before launching any agent', () => {
-    const child = perigeo({ config: JSON.stringify({ backends: { 'antigravity-cli': { mode: 'yolo' } } }) })
+    const child = perigee({ config: JSON.stringify({ backends: { 'antigravity-cli': { mode: 'yolo' } } }) })
 
     assert.equal(child.status, 1)
     assert.match(
@@ -487,7 +487,7 @@ describe('configuration', () => {
     const run = (flags: string[]) =>
       spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', ...flags], {
         cwd,
-        env: { ...fake.env, PERIGEO_HOME: home },
+        env: { ...fake.env, PERIGEE_HOME: home },
         encoding: 'utf8',
       })
     const plain = run([])

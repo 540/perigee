@@ -60,9 +60,9 @@ const validateMeta = (value: unknown, filename: string): WorkflowMeta => {
   for (const field of ['name', 'description']) {
     if (typeof meta[field] !== 'string') throw new Error(`${filename}: meta.${field} is required and must be a string`)
   }
-  if (meta.runtime === 'perigeo') {
+  if (meta.runtime === 'perigee') {
     throw new Error(
-      `${filename}: meta.runtime 'perigeo' (extended contract level) is not available yet in this version`,
+      `${filename}: meta.runtime 'perigee' (extended contract level) is not available yet in this version`,
     )
   }
   return meta

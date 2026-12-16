@@ -20,7 +20,7 @@ import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigeo --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]'
+  'usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]'
 
 type ConfigFlagValues = {
   concurrency?: string
@@ -63,7 +63,7 @@ const beforeStart = async <T>(reason: RunFailureReason, step: () => T | Promise<
   }
 }
 
-const stateDir = () => process.env.PERIGEO_HOME ?? join(homedir(), '.perigeo')
+const stateDir = () => process.env.PERIGEE_HOME ?? join(homedir(), '.perigee')
 
 const runDirOf = (runId: string) => join(stateDir(), 'runs', runId)
 
@@ -201,7 +201,7 @@ const run = async (file: string, repo: string, values: RunFlags) => {
   printResult(result)
 }
 
-const warn = (message: string) => process.stderr.write(`perigeo: warning: ${message}\n`)
+const warn = (message: string) => process.stderr.write(`perigee: warning: ${message}\n`)
 
 const resume = async (runId: string, values: ResumeFlags) => {
   const effectiveConfig = await beforeStart('invalid-config', () => config(values))
@@ -249,7 +249,7 @@ const main = async (argv: string[]) => {
     },
   })
   if (values.version) {
-    process.stdout.write(`perigeo ${version()}\n`)
+    process.stdout.write(`perigee ${version()}\n`)
     return
   }
   const [command, target] = positionals
@@ -265,7 +265,7 @@ const main = async (argv: string[]) => {
 
 main(process.argv.slice(2)).catch((error: unknown) => {
   const failure = error instanceof StartFailure ? error : undefined
-  process.stderr.write(`perigeo: ${String(failure ? failure.error : error)}\n`)
-  if (failure) process.stderr.write(`perigeo: failure: ${failure.reason}\n`)
+  process.stderr.write(`perigee: ${String(failure ? failure.error : error)}\n`)
+  if (failure) process.stderr.write(`perigee: failure: ${failure.reason}\n`)
   process.exitCode = 1
 })

@@ -73,7 +73,7 @@ const startGatedRun = async (t: TestContext) => {
   )
   chmodSync(join(bin, 'claude'), 0o755)
   const stateDir = makeTempDir()
-  const fake = fakeClaude({ PERIGEO_HOME: stateDir })
+  const fake = fakeClaude({ PERIGEE_HOME: stateDir })
   const env = { ...fake.env, PATH: `${bin}:${fake.env.PATH}` }
   const parent = spawn(process.execPath, [MAIN, 'run', './wf.mjs'], { cwd: repo, env, detached: true })
   const parentExit = exited(parent)
@@ -93,10 +93,10 @@ const startGatedRun = async (t: TestContext) => {
   return { runId: firstLine, runDir, stateDir, pid, parent, parentExit, release }
 }
 
-const perigeoWatch = (stateDir: string, runId: string) =>
-  spawn(process.execPath, [MAIN, 'watch', runId], { env: { ...process.env, PERIGEO_HOME: stateDir } })
+const perigeeWatch = (stateDir: string, runId: string) =>
+  spawn(process.execPath, [MAIN, 'watch', runId], { env: { ...process.env, PERIGEE_HOME: stateDir } })
 
-describe('perigeo run', () => {
+describe('perigee run', () => {
   test('keeps the run alive after Ctrl+C on the view and the workflow ends with run-end', async (t) => {
     const run = await startGatedRun(t)
 
@@ -127,7 +127,7 @@ describe('perigeo run', () => {
 
     const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--args', '{"n":3}', '--budget', '2k'], {
       cwd: repo,
-      env: { ...process.env, PERIGEO_HOME: makeTempDir() },
+      env: { ...process.env, PERIGEE_HOME: makeTempDir() },
     })
     const { stdout, code } = await exited(child)
 
@@ -142,7 +142,7 @@ describe('perigeo run', () => {
 
     const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--setting-sources', 'project,local'], {
       cwd: repo,
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
     })
     const { stdout, code } = await exited(child)
 
@@ -159,7 +159,7 @@ describe('perigeo run', () => {
 
     const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--budget', '1200'], {
       cwd: repo,
-      env: fakeClaude({ PERIGEO_HOME: stateDir }).env,
+      env: fakeClaude({ PERIGEE_HOME: stateDir }).env,
     })
     const { stdout } = await exited(child)
 
@@ -185,7 +185,7 @@ describe('perigeo run', () => {
         '--disallowed-tools',
         'Bash(git push* -f*)',
       ],
-      { cwd: repo, env: fakeClaude({ PERIGEO_HOME: stateDir }).env },
+      { cwd: repo, env: fakeClaude({ PERIGEE_HOME: stateDir }).env },
     )
     const { stdout } = await exited(child)
 
@@ -204,7 +204,7 @@ describe('perigeo run', () => {
 
     const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--budget', 'mucho'], {
       cwd: repo,
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
       encoding: 'utf8',
     })
 
@@ -214,11 +214,11 @@ describe('perigeo run', () => {
   })
 })
 
-describe('perigeo watch', () => {
+describe('perigee watch', () => {
   test('shows the same events to two watchers of the same run', async (t) => {
     const run = await startGatedRun(t)
-    const first = exited(perigeoWatch(run.stateDir, run.runId))
-    const second = exited(perigeoWatch(run.stateDir, run.runId))
+    const first = exited(perigeeWatch(run.stateDir, run.runId))
+    const second = exited(perigeeWatch(run.stateDir, run.runId))
 
     run.release()
     const [a, b] = await Promise.all([first, second])
@@ -232,7 +232,7 @@ describe('perigeo watch', () => {
     prepareRun(stateDir, { runId: 'wf-1', pid: deadPid(), events: FINISHED_EVENTS })
 
     const child = spawnSync(process.execPath, [MAIN, 'watch', 'wf-1'], {
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
       encoding: 'utf8',
     })
 
@@ -305,7 +305,7 @@ describe('perigeo watch', () => {
     prepareRun(stateDir, { runId: 'wf-1', pid: deadPid(), events })
 
     const child = spawnSync(process.execPath, [MAIN, 'watch', 'wf-1'], {
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
       encoding: 'utf8',
     })
 
@@ -318,7 +318,7 @@ describe('perigeo watch', () => {
     prepareRun(stateDir, { runId: 'wf-1', pid: deadPid(), events: [{ type: 'run-start', runId: 'wf-1' }] })
 
     const child = spawnSync(process.execPath, [MAIN, 'watch', 'wf-1'], {
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
       encoding: 'utf8',
     })
 
@@ -327,7 +327,7 @@ describe('perigeo watch', () => {
 
   test('fails on an unknown runId', () => {
     const child = spawnSync(process.execPath, [MAIN, 'watch', 'nope'], {
-      env: { ...process.env, PERIGEO_HOME: makeTempDir() },
+      env: { ...process.env, PERIGEE_HOME: makeTempDir() },
       encoding: 'utf8',
     })
 

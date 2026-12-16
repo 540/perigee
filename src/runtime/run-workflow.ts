@@ -47,7 +47,7 @@ export type RunFailure = { reason: RunFailureReason } & Partial<Omit<AgentFailur
 // What the end of a run says about failures: the failed agents, and why a failed run failed.
 export type RunEndSummary = { failure?: RunFailure; agentFailures: AgentFailure[] }
 
-// An error of perigeo that names its reason. Its name stays Error, so its text is that of a plain Error.
+// An error of perigee that names its reason. Its name stays Error, so its text is that of a plain Error.
 export class RunError extends Error {
   readonly reason: RunFailureReason
 
@@ -80,7 +80,7 @@ export type RunOptions = {
   onEnd?: (summary: RunEndSummary) => void
 }
 
-const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigeo`)
+const unsupported = (feature: string) => new Error(`${feature} is not supported in this version of perigee`)
 
 const nestedWorkflow = () => {
   throw unsupported('workflow()')
@@ -317,7 +317,7 @@ export const runWorkflow = async (
     if (limited.length > 0) return { ...limited[0], retryAt }
     return { reason: error instanceof RunError ? error.reason : 'workflow-error' }
   }
-  // The agents still running when the script ends are stopped by perigeo: their agent-end says cancelled, and they
+  // The agents still running when the script ends are stopped by perigee: their agent-end says cancelled, and they
   // are not failures of the run. The list goes out as a copy, so an agent-end that comes later does not change it.
   const ended = (failure?: RunFailure) =>
     onEnd({

@@ -50,7 +50,7 @@ const res = await agent(prompt, {
 - Devuelve **`null`** si el usuario salta el agente o si muere por un error de API tras los reintentos. Siempre hay que tenerlo en cuenta.
 - Los subagentes reciben los mismos `CLAUDE.md` que la sesión, salvo algunos tipos integrados como `Explore` y `Plan`. Pueden usar los MCP de la sesión vía ToolSearch.
 - `model` y `effort` (`low`, `medium`, `high`, `xhigh`, `max`): si se omiten, heredan los de la sesión.
-- Con Perigee, un fichero de rutas (`.perigeo/routes.json` o `~/.perigeo/routes.json`) puede mandar un `agent()` a otro backend, cambiarle el modelo o ejecutar sin modelo el bloque `sh` de su prompt (`"exec": true`) según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
+- Con Perigee, un fichero de rutas (`.perigee/routes.json` o `~/.perigee/routes.json`) puede mandar un `agent()` a otro backend, cambiarle el modelo o ejecutar sin modelo el bloque `sh` de su prompt (`"exec": true`) según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
 
 ### `agentType`
 
@@ -165,7 +165,7 @@ Lo que devuelve el script es lo que recibe quien lo lanzó. Conviene devolver un
 - Se relanza con `{ scriptPath, resumeFromRunId }`. Las llamadas a `agent()` del principio que no han cambiado devuelven el resultado cacheado al instante; desde la primera modificada se ejecuta en vivo. Mismo script y mismos args: 100 % de caché.
 - Por eso **están prohibidos `Date.now()`, `Math.random()` y `new Date()` sin argumentos**. Las marcas de tiempo se pasan por `args`; la variedad se consigue variando prompt o label por índice.
 - `journal.jsonl`, en el directorio de la transcripción, guarda lo que devolvió cada agente. Los labels lo identifican: conviene mantenerlos estables si otros programas los leen. Sin journal quedan los `agent-<id>.jsonl`.
-- Con Perigee se reanuda con `perigeo resume <runId>`, y el journal está en `~/.perigeo/runs/<runId>/journal.jsonl`.
+- Con Perigee se reanuda con `perigee resume <runId>`, y el journal está en `~/.perigee/runs/<runId>/journal.jsonl`.
 
 ## 12. Operativa
 
@@ -176,7 +176,7 @@ Lo que devuelve el script es lo que recibe quien lo lanzó. Conviene devolver un
 - **Opt-in**: Claude solo lanza un workflow si el usuario lo pide expresamente, si escribe `ultracode`, o si lo ordena un skill o comando. Con **ultracode** activado, Claude usa workflows por defecto para toda tarea sustancial.
 - **Tamaño orientativo**: ajuste "Dynamic workflow size" en `/config`. Por defecto *medium*: menos de 10 agentes por workflow. Es una guía; el límite duro son los 1000 agentes.
 - **MCP sin sesión interactiva**: los servidores que se autentican de forma interactiva (los de claude.ai) pueden faltar en ejecuciones sin interfaz, como cron o rutinas programadas.
-- **Con Perigee**, la operativa va por comandos: `perigeo run <nombre o ruta>` lanza, `perigeo watch <runId>` muestra el progreso, `perigeo stop <runId>` para y `perigeo runs` lista las ejecuciones. El opt-in, `ultracode` y el tamaño orientativo son de Claude Code y no aplican.
+- **Con Perigee**, la operativa va por comandos: `perigee run <nombre o ruta>` lanza, `perigee watch <runId>` muestra el progreso, `perigee stop <runId>` para y `perigee runs` lista las ejecuciones. El opt-in, `ultracode` y el tamaño orientativo son de Claude Code y no aplican.
 
 ## 13. Patrones de calidad documentados
 

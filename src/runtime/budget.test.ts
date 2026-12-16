@@ -70,7 +70,7 @@ describe('budget', () => {
   })
 })
 
-describe('perigeo run --budget', () => {
+describe('perigee run --budget', () => {
   for (const c of budgetFlag.cases) {
     test(`${c.id}: --budget ${c.flagValue} sets budget.total to ${c.total}`, () => {
       const cwd = makeTempDir()
@@ -79,7 +79,7 @@ describe('perigeo run --budget', () => {
 
       const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', ...flag], {
         cwd,
-        env: { ...fakeClaude().env, PERIGEO_HOME: makeTempDir() },
+        env: { ...fakeClaude().env, PERIGEE_HOME: makeTempDir() },
         encoding: 'utf8',
       })
 
@@ -94,7 +94,7 @@ describe('perigeo run --budget', () => {
 
     const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', '--budget', '5m'], {
       cwd,
-      env: { ...fakeClaude().env, PERIGEO_HOME: makeTempDir() },
+      env: { ...fakeClaude().env, PERIGEE_HOME: makeTempDir() },
       encoding: 'utf8',
     })
 

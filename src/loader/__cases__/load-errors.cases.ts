@@ -33,7 +33,7 @@ export const loadErrors = {
     },
     {
       id: 105,
-      scriptDefect: 'runtime-perigeo',
+      scriptDefect: 'runtime-perigee',
       failsAt: 'load',
       agentsLaunched: 0,
       errorContains: 'runtime',

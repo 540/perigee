@@ -18,7 +18,7 @@ import {
   stopProcess,
 } from './process-groups.ts'
 
-const makeDir = () => mkdtempSync(join(tmpdir(), 'perigeo-pg-'))
+const makeDir = () => mkdtempSync(join(tmpdir(), 'perigee-pg-'))
 
 const noopBackend: Backend = {
   name: 'noop',

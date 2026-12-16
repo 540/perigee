@@ -49,7 +49,7 @@ describe('ClaudeCliBackend', () => {
     assert.ok(!call.argv.includes('Responde exactamente: pong'))
   })
 
-  test('gives every claude process the pid of the process running the agents as PERIGEO_RUN_PID', async () => {
+  test('gives every claude process the pid of the process running the agents as PERIGEE_RUN_PID', async () => {
     await new ClaudeCliBackend().run({ prompt: 'uno', cwd: makeTempDir() })
     await new ClaudeCliBackend().run({ prompt: 'dos', cwd: makeTempDir() })
 
@@ -631,7 +631,7 @@ describe('ClaudeCliBackend', () => {
     assert.deepEqual(await failureOf(run()), { reason: 'error', failureReason: 'api-error', retryAt: undefined })
   })
 
-  test('names a claude killed by a signal it did not get from perigeo killed, and keeps its output', async () => {
+  test('names a claude killed by a signal it did not get from perigee killed, and keeps its output', async () => {
     useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_SIGNAL: 'SIGKILL' })
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 

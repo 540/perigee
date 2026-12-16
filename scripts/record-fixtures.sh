@@ -28,7 +28,7 @@ record_unauthenticated() {
   printf '%s' "$settings" > "$home/config/settings.json"
   (cd "$home/repo" && printf 'hola' \
     | env -i PATH="$PATH" HOME="$home" TMPDIR="$home/tmp/" CLAUDE_CONFIG_DIR="$home/config" "$@" \
-      claude "${flags[@]}" --permission-mode "$mode" --model perigeo-unknown-model) > "$home/out.jsonl" || true
+      claude "${flags[@]}" --permission-mode "$mode" --model perigee-unknown-model) > "$home/out.jsonl" || true
   node -e '
     const [from, to, home] = process.argv.slice(1)
     const fs = require("node:fs")
@@ -80,7 +80,7 @@ printf 'Devuelve n=4' \
 echo "recorded $out/schema-mismatch.jsonl"
 
 printf 'hola' \
-  | claude "${flags[@]}" --model perigeo-unknown-model \
+  | claude "${flags[@]}" --model perigee-unknown-model \
   > "$out/unknown-model.jsonl" || true
 echo "recorded $out/unknown-model.jsonl"
 

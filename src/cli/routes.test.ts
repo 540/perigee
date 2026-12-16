@@ -24,10 +24,10 @@ const setup = () => {
   const repo = makeTempDir()
   writeFileSync(join(home, 'config.json'), JSON.stringify({ backends: { 'codex-cli': { binary: FAKE_CODEX } } }))
   writeFileSync(join(repo, 'wf.mjs'), META + BODY)
-  return { home, repo, repoRoutes: join(repo, '.perigeo', 'routes.json'), homeRoutes: join(home, 'routes.json') }
+  return { home, repo, repoRoutes: join(repo, '.perigee', 'routes.json'), homeRoutes: join(home, 'routes.json') }
 }
 
-const perigeo = (home: string, args: string[], cwd: string) => {
+const perigee = (home: string, args: string[], cwd: string) => {
   const claude = fakeClaude()
   const codex = fakeCodex([codexTurn('thread_1', 'revisado', CODEX_USAGE)])
   const child = spawnSync(process.execPath, [MAIN, ...args, '--foreground'], {
@@ -36,7 +36,7 @@ const perigeo = (home: string, args: string[], cwd: string) => {
       ...claude.env,
       FAKE_CODEX_TURNS: codex.env.FAKE_CODEX_TURNS,
       FAKE_CODEX_RECORD: codex.env.FAKE_CODEX_RECORD,
-      PERIGEO_HOME: home,
+      PERIGEE_HOME: home,
     },
     encoding: 'utf8',
   })
@@ -56,7 +56,7 @@ const perigeo = (home: string, args: string[], cwd: string) => {
   }
 }
 
-const run = (home: string, repo: string, flags: string[] = []) => perigeo(home, ['run', './wf.mjs', ...flags], repo)
+const run = (home: string, repo: string, flags: string[] = []) => perigee(home, ['run', './wf.mjs', ...flags], repo)
 
 describe('routes file through the CLI', () => {
   test('with no routes file every agent runs on the default backend and the effective config records no routes', () => {
@@ -125,7 +125,7 @@ describe('routes file through the CLI', () => {
     assert.equal(child.status, 1)
     assert.equal(
       child.stderr,
-      `perigeo: Error: invalid routes ${repoRoutes}: /implement/0/backend must be one of claude-cli, codex-cli, opencode-cli, antigravity-cli\nperigeo: failure: invalid-config\n`,
+      `perigee: Error: invalid routes ${repoRoutes}: /implement/0/backend must be one of claude-cli, codex-cli, opencode-cli, antigravity-cli\nperigee: failure: invalid-config\n`,
     )
     assert.equal(child.created(), false)
   })
@@ -137,13 +137,13 @@ describe('routes file through the CLI', () => {
     assert.deepEqual(first.codexModels(), ['gpt-6.1-sol'])
     const elsewhere = makeTempDir()
 
-    const same = perigeo(home, ['resume', first.runId()], elsewhere)
+    const same = perigee(home, ['resume', first.runId()], elsewhere)
     assert.equal(same.status, 0, same.stderr)
     assert.deepEqual([same.claudePrompts(), same.codexModels()], [[], []])
     assert.equal(same.routesPath(), repoRoutes)
 
     rmSync(repoRoutes)
-    const changed = perigeo(home, ['resume', first.runId()], elsewhere)
+    const changed = perigee(home, ['resume', first.runId()], elsewhere)
     assert.equal(changed.status, 0, changed.stderr)
     assert.deepEqual(changed.claudePrompts(), ['revisa'])
     assert.equal(changed.routesPath(), null)
@@ -154,7 +154,7 @@ describe('routes file through the CLI', () => {
     const first = run(home, repo)
     writeRoutes(repoRoutes, '{')
 
-    const resumed = perigeo(home, ['resume', first.runId()], repo)
+    const resumed = perigee(home, ['resume', first.runId()], repo)
 
     assert.equal(resumed.status, 1)
     assert.match(resumed.stderr, new RegExp(`invalid routes ${repoRoutes}: `))
@@ -164,7 +164,7 @@ describe('routes file through the CLI', () => {
   test('a detached run gets the --routes file resolved from the cwd of the command', async () => {
     const { home, repo } = setup()
     writeRoutes(join(repo, 'mine.json'), { '*': [{ match: {}, model: 'opus' }] })
-    const claude = fakeClaude({ PERIGEO_HOME: home })
+    const claude = fakeClaude({ PERIGEE_HOME: home })
 
     const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--routes', 'mine.json'], {
       cwd: repo,
@@ -194,7 +194,7 @@ describe('report of the unmatched rules', () => {
     })
 
     const child = spawnSync(process.execPath, [MAIN, 'watch', 'wf-1'], {
-      env: { ...process.env, PERIGEO_HOME: stateDir },
+      env: { ...process.env, PERIGEE_HOME: stateDir },
       encoding: 'utf8',
     })
 
@@ -240,7 +240,7 @@ describe('report of the unmatched rules', () => {
     )
     assert.equal(
       child.stderr,
-      'perigeo: warning: route *[0] {"model":"opus"} matched no agent\nperigeo: warning: route implement[1] {"phase":"Review"} matched no agent\n',
+      'perigee: warning: route *[0] {"model":"opus"} matched no agent\nperigee: warning: route implement[1] {"phase":"Review"} matched no agent\n',
     )
     assert.equal(child.stdout, '["pong","revisado"]\n')
   })
@@ -250,7 +250,7 @@ describe('report of the unmatched rules', () => {
     writeRoutes(repoRoutes, TO_CODEX)
     const first = run(home, repo)
 
-    const resumed = perigeo(home, ['resume', first.runId()], repo)
+    const resumed = perigee(home, ['resume', first.runId()], repo)
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.deepEqual(resumed.codexModels(), [])

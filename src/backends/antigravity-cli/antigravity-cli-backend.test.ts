@@ -311,7 +311,7 @@ describe('AntigravityCliBackend', () => {
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 
     const failure = await failureOf(
-      run(recordedTurn('unknown-model', 1), { model: 'perigeo-unknown-model', unclassifiedPath }),
+      run(recordedTurn('unknown-model', 1), { model: 'perigee-unknown-model', unclassifiedPath }),
     )
 
     assert.equal(failure.reason, 'error')
@@ -327,7 +327,7 @@ describe('AntigravityCliBackend', () => {
     assert.match(failure.message, /exit code 0: boom/)
   })
 
-  test('names an agy killed by a signal it did not get from perigeo killed, and keeps its output', async () => {
+  test('names an agy killed by a signal it did not get from perigee killed, and keeps its output', async () => {
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 
     const failure = await failureOf(run({ ...recordedTurn('text'), signal: 'SIGKILL' }, { unclassifiedPath }))

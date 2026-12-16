@@ -250,7 +250,7 @@ describe('resumeRun', () => {
   })
 })
 
-describe('perigeo resume --foreground', () => {
+describe('perigee resume --foreground', () => {
   const script = (value: string) => `${META}await agent('x')\nreturn '${value}'\n`
 
   const runInRepo = () => {
@@ -260,20 +260,20 @@ describe('perigeo resume --foreground', () => {
     git(repo, 'add', '.')
     git(repo, 'commit', '-q', '-m', 'init')
     const stateDir = makeTempDir()
-    const claude = fakeClaude({ PERIGEO_HOME: stateDir })
-    const perigeo = (...args: string[]) =>
+    const claude = fakeClaude({ PERIGEE_HOME: stateDir })
+    const perigee = (...args: string[]) =>
       spawnSync(process.execPath, [MAIN, ...args], { cwd: repo, env: withoutGit(claude.env), encoding: 'utf8' })
-    const run = perigeo('run', './wf.mjs', '--foreground')
+    const run = perigee('run', './wf.mjs', '--foreground')
     assert.equal(run.status, 0, run.stderr)
     const [runId] = readdirSync(join(stateDir, 'runs'))
-    return { repo, runId, perigeo, claude }
+    return { repo, runId, perigee, claude }
   }
 
   test('uses the frozen script.mjs even if the repo file changed', () => {
-    const { repo, runId, perigeo } = runInRepo()
+    const { repo, runId, perigee } = runInRepo()
     writeFileSync(join(repo, 'wf.mjs'), script('v2'))
 
-    const resumed = perigeo('resume', runId, '--foreground')
+    const resumed = perigee('resume', runId, '--foreground')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.equal(resumed.stderr, '')
@@ -281,10 +281,10 @@ describe('perigeo resume --foreground', () => {
   })
 
   test('--script uses the edited file and reuses the unchanged calls', () => {
-    const { repo, runId, perigeo, claude } = runInRepo()
+    const { repo, runId, perigee, claude } = runInRepo()
     writeFileSync(join(repo, 'wf-editado.mjs'), script('editado'))
 
-    const resumed = perigeo('resume', runId, '--foreground', '--script', './wf-editado.mjs')
+    const resumed = perigee('resume', runId, '--foreground', '--script', './wf-editado.mjs')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.equal(resumed.stdout, 'editado\n')
@@ -292,12 +292,12 @@ describe('perigeo resume --foreground', () => {
   })
 
   test('warns with both SHAs when the repo HEAD moved and carries on', () => {
-    const { repo, runId, perigeo } = runInRepo()
+    const { repo, runId, perigee } = runInRepo()
     const before = git(repo, 'rev-parse', 'HEAD').trim()
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'otro')
     const after = git(repo, 'rev-parse', 'HEAD').trim()
 
-    const resumed = perigeo('resume', runId, '--foreground')
+    const resumed = perigee('resume', runId, '--foreground')
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.match(resumed.stderr, new RegExp(`warning: .*${before}.*${after}`))
@@ -305,7 +305,7 @@ describe('perigeo resume --foreground', () => {
   })
 })
 
-describe('perigeo resume', () => {
+describe('perigee resume', () => {
   const killChildOf = (t: TestContext, stateDir: string, runId: string) =>
     t.after(() => {
       const { pid } = JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8'))
@@ -323,7 +323,7 @@ describe('perigeo resume', () => {
     )
     chmodSync(join(bin, 'claude'), 0o755)
     const stateDir = makeTempDir()
-    const claude = fakeClaude({ PERIGEO_HOME: stateDir })
+    const claude = fakeClaude({ PERIGEE_HOME: stateDir })
     const env = withoutGit(claude.env)
     const crashed = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground'], {
       cwd: repo,
@@ -367,15 +367,15 @@ describe('perigeo resume', () => {
     git(repo, 'add', '.')
     git(repo, 'commit', '-q', '-m', 'init')
     const stateDir = makeTempDir()
-    const env = withoutGit(fakeClaude({ PERIGEO_HOME: stateDir }).env)
-    const perigeo = (...args: string[]) =>
+    const env = withoutGit(fakeClaude({ PERIGEE_HOME: stateDir }).env)
+    const perigee = (...args: string[]) =>
       spawnSync(process.execPath, [MAIN, ...args], { cwd: repo, env, encoding: 'utf8' })
-    assert.equal(perigeo('run', './wf.mjs', '--foreground').status, 0)
+    assert.equal(perigee('run', './wf.mjs', '--foreground').status, 0)
     const [runId] = readdirSync(join(stateDir, 'runs'))
     killChildOf(t, stateDir, runId)
     git(repo, 'commit', '-q', '--allow-empty', '-m', 'otro')
 
-    const resumed = perigeo('resume', runId)
+    const resumed = perigee('resume', runId)
 
     assert.equal(resumed.status, 0, resumed.stderr)
     assert.match(resumed.stderr, /warning: repo HEAD changed/)

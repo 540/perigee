@@ -16,7 +16,7 @@ const writeRoutes = (path: string, content: unknown) => {
 const places = () => {
   const cwd = makeTempDir()
   const home = makeTempDir()
-  return { cwd, home, repoFile: join(cwd, '.perigeo', 'routes.json'), homeFile: join(home, 'routes.json') }
+  return { cwd, home, repoFile: join(cwd, '.perigee', 'routes.json'), homeFile: join(home, 'routes.json') }
 }
 
 const SECTION = { '*': [{ match: {}, model: 'm' }] }

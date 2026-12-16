@@ -24,7 +24,7 @@ export const recordedEvents = (name: string) =>
     .split('\n')
     .map((line) => JSON.parse(line))
 
-export const makeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'perigeo-')))
+export const makeTempDir = () => realpathSync(mkdtempSync(join(tmpdir(), 'perigee-')))
 
 export const fakeClaude = (overrides: Record<string, string> = {}) => {
   const recordPath = join(makeTempDir(), 'calls.jsonl')

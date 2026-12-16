@@ -65,7 +65,7 @@ const authEnv = (settings: ClaudeCliSettings) =>
     ? Object.fromEntries(Object.entries(process.env).filter(([name]) => !API_KEY_VARIABLES.includes(name)))
     : process.env
 
-const buildEnv = (settings: ClaudeCliSettings) => ({ ...authEnv(settings), PERIGEO_RUN_PID: String(process.pid) })
+const buildEnv = (settings: ClaudeCliSettings) => ({ ...authEnv(settings), PERIGEE_RUN_PID: String(process.pid) })
 
 const agentDefinitionArgs = ({ agentType, schema, cwd }: AgentRequest) => {
   const agents = agentType && schema ? agentsWithStructuredOutput(agentType, cwd) : undefined
@@ -408,7 +408,7 @@ export class ClaudeCliBackend implements Backend {
           return
         }
         if (modeError) {
-          // perigeo kills claude on its init, before it calls the model, as it always did. A claude with no session
+          // perigee kills claude on its init, before it calls the model, as it always did. A claude with no session
           // writes its authentication_failed and its result before it dies, without calling anything, and that is
           // what the person has to fix first.
           const events = wholeEvents(stdout)

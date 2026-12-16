@@ -102,7 +102,7 @@ export const schemaInstruction = (schema: object) =>
 export const repairPrompt = (problem: string, schema: object) =>
   `Your last answer was not usable: ${problem}. Do not run any more tools. Return the result of the work above as one JSON object, with no Markdown fence and no text around it, that matches this JSON Schema:\n${JSON.stringify(schema)}`
 
-const agentName = (agentType: string) => `perigeo-${agentType.replace(/[^A-Za-z0-9_-]/g, '-')}`
+const agentName = (agentType: string) => `perigee-${agentType.replace(/[^A-Za-z0-9_-]/g, '-')}`
 
 // opencode 2 only discovers AGENTS.md; claude -p also reads these, so the agent gets the same rules.
 const CLAUDE_INSTRUCTIONS = ['CLAUDE.md', join('.claude', 'CLAUDE.md')]
@@ -322,7 +322,7 @@ export class OpencodeCliBackend implements Backend {
         cwd: request.cwd,
         env: {
           ...process.env,
-          PERIGEO_RUN_PID: String(process.pid),
+          PERIGEE_RUN_PID: String(process.pid),
           // opencode 2 takes its working directory from PWD, not from the process cwd.
           PWD: request.cwd,
           OPENCODE_CONFIG_CONTENT: config,

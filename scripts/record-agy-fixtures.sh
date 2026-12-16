@@ -60,6 +60,6 @@ record schema-mismatch 'Devuelve n=4' --mode accept-edits "${model[@]}" \
   --json-schema '{"type":"object","properties":{"n":{"type":"integer","minimum":5,"maximum":3}},"required":["n"],"additionalProperties":false}' &
 record tools 'Ejecuta el comando `echo hello` y después responde exactamente: hecho' --dangerously-skip-permissions "${model[@]}" &
 record permission-denied 'Ejecuta el comando `echo hello` y después responde exactamente: hecho' --mode accept-edits "${model[@]}" &
-record unknown-model hola --mode accept-edits --model perigeo-unknown-model &
+record unknown-model hola --mode accept-edits --model perigee-unknown-model &
 record_not_logged_in &
 wait

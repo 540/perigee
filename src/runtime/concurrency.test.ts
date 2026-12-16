@@ -82,7 +82,7 @@ describe('pipeline()', () => {
 })
 
 const loggedBy = async (body: string) => {
-  const runDirectory = new RunDirectory(mkdtempSync(join(tmpdir(), 'perigeo-logs-')))
+  const runDirectory = new RunDirectory(mkdtempSync(join(tmpdir(), 'perigee-logs-')))
   await runWorkflow(parseWorkflow(META + body, '/repo/wf.mjs'), { backend: echo(), cwd: '/repo', runDirectory })
   return readJournal(join(runDirectory.path, 'journal.jsonl'))
     .filter((event) => event.type === 'log')

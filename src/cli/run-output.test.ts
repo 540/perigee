@@ -17,22 +17,22 @@ const SCRIPTS: Record<(typeof runOutput.cases)[number]['scriptOutcome'], string>
   'throws-error-boom': "throw new Error('boom')",
 }
 
-const perigeoRun = (body: string, extraArgs: string[] = []) => {
+const perigeeRun = (body: string, extraArgs: string[] = []) => {
   const cwd = makeTempDir()
   writeFileSync(join(cwd, 'wf.mjs'), META + body)
   const fake = fakeClaude()
   const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground', ...extraArgs], {
     cwd,
-    env: { ...fake.env, PERIGEO_HOME: makeTempDir() },
+    env: { ...fake.env, PERIGEE_HOME: makeTempDir() },
     encoding: 'utf8',
   })
   return { ...child, cwd, calls: fake.calls }
 }
 
-describe('perigeo run --foreground', () => {
+describe('perigee run --foreground', () => {
   for (const c of runOutput.cases) {
     test(`${c.id}: ${c.scriptOutcome} prints ${c.stdout} and exits ${c.exitCode}`, () => {
-      const child = perigeoRun(SCRIPTS[c.scriptOutcome])
+      const child = perigeeRun(SCRIPTS[c.scriptOutcome])
 
       assert.equal(child.stdout, c.stdout === null ? '' : `${c.stdout}\n`)
       if (c.stderrContains === null) assert.equal(child.stderr, '')
@@ -41,12 +41,12 @@ describe('perigeo run --foreground', () => {
     })
   }
 
-  const perigeoStart = (args: string[], workflow?: string) => {
+  const perigeeStart = (args: string[], workflow?: string) => {
     const cwd = makeTempDir()
     if (workflow !== undefined) writeFileSync(join(cwd, 'wf.mjs'), workflow)
     return spawnSync(process.execPath, [MAIN, 'run', ...args], {
       cwd,
-      env: { ...fakeClaude().env, PERIGEO_HOME: makeTempDir() },
+      env: { ...fakeClaude().env, PERIGEE_HOME: makeTempDir() },
       encoding: 'utf8',
     })
   }
@@ -57,26 +57,26 @@ describe('perigeo run --foreground', () => {
     ['a budget that is not a number', ['./wf.mjs', '--budget', 'lots'], META, 'invalid-config'],
   ] as const) {
     test(`${situation} fails before the run starts and names its reason ${reason} after the error`, () => {
-      const child = perigeoStart([...args], workflow)
+      const child = perigeeStart([...args], workflow)
 
-      assert.match(child.stderr, new RegExp(`^perigeo: [A-Za-z]*Error: .*\\nperigeo: failure: ${reason}\\n$`))
+      assert.match(child.stderr, new RegExp(`^perigee: [A-Za-z]*Error: .*\\nperigee: failure: ${reason}\\n$`))
       assert.equal(child.status, 1)
     })
   }
 
   test('delivers --args as a JSON object', () => {
-    const child = perigeoRun('return args.n * 2', ['--args', '{"n":3}'])
+    const child = perigeeRun('return args.n * 2', ['--args', '{"n":3}'])
 
     assert.equal(child.stdout, '6\n')
     assert.equal(child.status, 0)
   })
 
   test('hides process from the script', () => {
-    assert.equal(perigeoRun('return typeof process').stdout, 'undefined\n')
+    assert.equal(perigeeRun('return typeof process').stdout, 'undefined\n')
   })
 
   test('launches claude in the current directory with the prompt on stdin', () => {
-    const child = perigeoRun("return await agent('Responde exactamente: pong')")
+    const child = perigeeRun("return await agent('Responde exactamente: pong')")
 
     const [call] = child.calls()
     assert.equal(call.cwd, child.cwd)

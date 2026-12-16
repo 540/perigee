@@ -7,9 +7,9 @@ import { makeTempDir } from '../testing/fake-claude.ts'
 import { deadPid, MAIN, prepareRun } from '../testing/prepared-runs.ts'
 import { runStates } from './__cases__/run-states.cases.ts'
 
-const perigeoRuns = (stateDir: string) => {
+const perigeeRuns = (stateDir: string) => {
   const child = spawnSync(process.execPath, [MAIN, 'runs'], {
-    env: { ...process.env, PERIGEO_HOME: stateDir },
+    env: { ...process.env, PERIGEE_HOME: stateDir },
     encoding: 'utf8',
   })
   assert.equal(child.status, 0, child.stderr)
@@ -17,7 +17,7 @@ const perigeoRuns = (stateDir: string) => {
   return { header: header.split(/ {2,}/), rows: rows.map((row) => row.split(/ {2,}/)) }
 }
 
-describe('perigeo runs', () => {
+describe('perigee runs', () => {
   for (const c of runStates.cases) {
     test(`${c.id}: pid alive ${c.pidAlive}, journal closed ${c.journalClosed} with ${c.closeReason} shows ${c.state}`, () => {
       const stateDir = makeTempDir()
@@ -28,7 +28,7 @@ describe('perigeo runs', () => {
         events: [{ type: 'run-start', runId: 'wf-1' }, ...closing],
       })
 
-      const { rows } = perigeoRuns(stateDir)
+      const { rows } = perigeeRuns(stateDir)
 
       assert.equal(rows.length, 1)
       assert.equal(rows[0][3], c.state)
@@ -57,7 +57,7 @@ describe('perigeo runs', () => {
       ],
     })
 
-    const { header, rows } = perigeoRuns(stateDir)
+    const { header, rows } = perigeeRuns(stateDir)
 
     assert.deepEqual(header, ['RUN', 'WORKFLOW', 'REPO', 'STATE', 'STARTED'])
     assert.deepEqual(rows, [
@@ -75,15 +75,15 @@ describe('perigeo runs', () => {
     ]
     const runDir = prepareRun(stateDir, { runId: 'wf-1', pid: process.pid, events: resumed })
 
-    assert.equal(perigeoRuns(stateDir).rows[0][3], 'running')
+    assert.equal(perigeeRuns(stateDir).rows[0][3], 'running')
     appendFileSync(
       join(runDir, 'journal.jsonl'),
       `${JSON.stringify({ seq: 4, type: 'run-end', status: 'completed' })}\n`,
     )
-    assert.equal(perigeoRuns(stateDir).rows[0][3], 'completed')
+    assert.equal(perigeeRuns(stateDir).rows[0][3], 'completed')
   })
 
   test('prints only the header when there are no runs', () => {
-    assert.deepEqual(perigeoRuns(makeTempDir()).rows, [])
+    assert.deepEqual(perigeeRuns(makeTempDir()).rows, [])
   })
 })

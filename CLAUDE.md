@@ -17,11 +17,11 @@ Node 24. TypeScript compilado con `tsc`; los tests (`node --test`) importan los 
 
 ```bash
 npm install                  # dependencias y compilación a dist/ (prepare)
-npm link                     # instala el binario perigeo
+npm link                     # instala el binario perigee
 npm run check                # tsc (src y tools) + biome check + node --test sobre src/ y tools/
 npm run mutate               # mutación de tablas: cada celda de salida de los .cases.ts debe tener un test que la defienda
 npm run smoke                # workflow de humo test/smoke/smoke.mjs con el claude real y Haiku, y test/smoke/resume.mjs reanudado desde la caché (cuesta céntimos)
-npm run differential        # test/differential/reference.mjs por la herramienta Workflow de claude -p y por perigeo, con resume, y tabla de diferencias (cuesta céntimos); -- --record regraba test/fixtures/differential/
+npm run differential        # test/differential/reference.mjs por la herramienta Workflow de claude -p y por perigee, con resume, y tabla de diferencias (cuesta céntimos); -- --record regraba test/fixtures/differential/
 scripts/record-fixtures.sh   # regraba test/fixtures/claude-cli/*.jsonl con el claude real y Haiku
 scripts/record-agy-fixtures.sh  # regraba test/fixtures/antigravity-cli/ con el agy real y gemini-4-carbon (salvo usage-limit.synthetic)
 ```

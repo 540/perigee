@@ -17,7 +17,7 @@ export type CleanupOptions = {
 const DEFAULT_GRACE_MS = 5_000
 const DEFAULT_POLL_MS = 100
 const DEFAULT_KILL_WAIT_MS = 1_000
-// Exceeds the internal run cleanup budget (5 s SIGTERM + 1 s SIGKILL) so perigeo stop lets the run finish cleanly.
+// Exceeds the internal run cleanup budget (5 s SIGTERM + 1 s SIGKILL) so perigee stop lets the run finish cleanly.
 const DEFAULT_STOP_RUN_GRACE_MS = 12_000
 const GROUPS_FILE = 'process-groups.jsonl'
 

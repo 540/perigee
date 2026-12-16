@@ -35,18 +35,18 @@ const exited = (child: ChildProcess) =>
     child.on('close', (code) => resolve({ stdout, code }))
   })
 
-const perigeo = (stateDir: string, ...args: string[]) =>
+const perigee = (stateDir: string, ...args: string[]) =>
   spawnSync(process.execPath, [MAIN, ...args], {
-    env: { ...withoutGit(process.env), PERIGEO_HOME: stateDir },
+    env: { ...withoutGit(process.env), PERIGEE_HOME: stateDir },
     encoding: 'utf8',
   })
 
-describe('perigeo stop', () => {
+describe('perigee stop', () => {
   test('stops a detached run on claude -p: cancels its agents, runs its finally blocks and leaves no claude alive', async (t) => {
     const repo = makeTempDir()
     writeFileSync(join(repo, 'wf.mjs'), SCRIPT)
     const stateDir = makeTempDir()
-    const fake = fakeClaude({ PERIGEO_HOME: stateDir, FAKE_CLAUDE_DELAY_MS: '30000' })
+    const fake = fakeClaude({ PERIGEE_HOME: stateDir, FAKE_CLAUDE_DELAY_MS: '30000' })
     const recorded = () => (existsSync(fake.env.FAKE_CLAUDE_RECORD) ? fake.calls() : [])
     const parent = spawn(process.execPath, [MAIN, 'run', './wf.mjs'], { cwd: repo, env: withoutGit(fake.env) })
     const parentExit = exited(parent)
@@ -60,7 +60,7 @@ describe('perigeo stop', () => {
     })
     await until(() => recorded().length === 2)
 
-    const stop = perigeo(stateDir, 'stop', runId)
+    const stop = perigee(stateDir, 'stop', runId)
 
     assert.equal(stop.stdout, `run ${runId} stopped\n`)
     assert.equal(stop.status, 0)
@@ -77,7 +77,7 @@ describe('perigeo stop', () => {
     assert.ok(journal.some((event) => event.type === 'log' && event.message === 'liberado'))
     assert.deepEqual([journal.at(-1)?.type, journal.at(-1)?.status], ['run-end', 'stopped'])
     assert.equal(recorded().length, 2)
-    const row = perigeo(stateDir, 'runs')
+    const row = perigee(stateDir, 'runs')
       .stdout.split('\n')
       .find((line) => line.startsWith(`${runId} `))
     assert.equal(row?.split(/ {2,}/)[3], 'stopped')
@@ -99,7 +99,7 @@ describe('perigeo stop', () => {
     const files = () => ['run.json', 'journal.jsonl'].map((name) => readFileSync(join(runDir, name), 'utf8'))
     const before = files()
 
-    const stop = perigeo(stateDir, 'stop', 'wf-1')
+    const stop = perigee(stateDir, 'stop', 'wf-1')
 
     assert.equal(stop.stdout, 'run wf-1 is already completed\n')
     assert.equal(stop.status, 0)

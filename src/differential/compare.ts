@@ -74,7 +74,7 @@ export const observeClaudeCode = (journal: Event[], state: ClaudeCodeRunState): 
   }
 }
 
-export const observePerigeo = (journal: Event[]): Observation => {
+export const observePerigee = (journal: Event[]): Observation => {
   const resumeAt = journal.findIndex((event) => event.type === 'run-resume')
   const firstRun = journal.slice(0, resumeAt)
   const resumed = journal.slice(resumeAt)
@@ -102,12 +102,12 @@ export const observePerigeo = (journal: Event[]): Observation => {
 
 const show = (value: unknown) => JSON.stringify(value)
 
-export const compare = (claudeCode: Observation, perigeo: Observation): Row[] =>
+export const compare = (claudeCode: Observation, perigee: Observation): Row[] =>
   (Object.keys(claudeCode) as (keyof Observation)[]).map((check) => {
     const a = claudeCode[check]
-    const b = perigeo[check]
+    const b = perigee[check]
     const expected = expectations[check] ?? a
-    if (!isDeepStrictEqual(a, b)) return { check, outcome: `Claude Code ${show(a)} ≠ perigeo ${show(b)}` }
+    if (!isDeepStrictEqual(a, b)) return { check, outcome: `Claude Code ${show(a)} ≠ perigee ${show(b)}` }
     if (!isDeepStrictEqual(a, expected)) return { check, outcome: `los dos ${show(a)}, se esperaba ${show(expected)}` }
     return { check, outcome: 'ok' }
   })

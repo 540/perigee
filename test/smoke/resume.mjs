@@ -1,6 +1,6 @@
 export const meta = {
   name: 'smoke-resume',
-  description: 'Humo del resume de perigeo contra claude -p real con Haiku',
+  description: 'Humo del resume de perigee contra claude -p real con Haiku',
 }
 
 const words = await parallel(

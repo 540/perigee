@@ -32,7 +32,7 @@ const runInState = async (script: string, backend: Backend) => {
 
 const stubBackend = (run: () => Promise<AgentResult>): Backend => ({ name: 'stub', maxConcurrency: 6, run })
 
-const perigeoRunInRepo = () => {
+const perigeeRunInRepo = () => {
   const repo = makeTempDir()
   git(repo, 'init', '-q')
   writeFileSync(join(repo, 'wf.mjs'), SCRIPT)
@@ -41,7 +41,7 @@ const perigeoRunInRepo = () => {
   const stateDir = makeTempDir()
   const child = spawnSync(process.execPath, [MAIN, 'run', './wf.mjs', '--foreground'], {
     cwd: repo,
-    env: withoutGit(fakeClaude({ PERIGEO_HOME: stateDir }).env),
+    env: withoutGit(fakeClaude({ PERIGEE_HOME: stateDir }).env),
     encoding: 'utf8',
   })
   assert.equal(child.status, 0, child.stderr)
@@ -59,7 +59,7 @@ const mainValue = (event: JournalEvent) =>
   })[event.type]
 
 describe('run directory', () => {
-  const { repo, runDir } = perigeoRunInRepo()
+  const { repo, runDir } = perigeeRunInRepo()
   const agentId = readJournal(join(runDir, 'journal.jsonl')).find((event) => event.type === 'agent-start')?.agentId
   const pathOf = (file: string) => join(runDir, file.replace('<agentId>', String(agentId)))
   const fields = runDirFiles.cases[0].requiredContent

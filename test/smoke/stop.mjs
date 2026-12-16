@@ -1,6 +1,6 @@
 export const meta = {
   name: 'smoke-stop',
-  description: 'Humo de perigeo stop contra claude -p real con Haiku',
+  description: 'Humo de perigee stop contra claude -p real con Haiku',
 }
 
 try {

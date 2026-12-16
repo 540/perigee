@@ -57,7 +57,7 @@ export const routesPath = (flag: string | undefined, cwd: string, home: string) 
     if (!existsSync(path)) throw new Error(`routes file not found: ${path}`)
     return path
   }
-  return [join(cwd, '.perigeo', 'routes.json'), join(home, 'routes.json')].find((path) => existsSync(path))
+  return [join(cwd, '.perigee', 'routes.json'), join(home, 'routes.json')].find((path) => existsSync(path))
 }
 
 const parse = (path: string): unknown => {
