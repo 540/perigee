@@ -433,6 +433,27 @@
       "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
       "tool": "toolu_01YV1n91muQoUJgeqVtB9iUK",
       "description": "Report the timer overflow from the repository root"
+    },
+    {
+      "at": "2026-12-16T10:38:56.588Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01JDyDHN71uzRgktCeVPE58C",
+      "description": "Build and report reproductions for the CLI and codex timeouts"
+    },
+    {
+      "at": "2026-12-16T10:39:05.944Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01Ftuu9cPMdWc4RVjU1vWadj",
+      "description": "Rewrite and report the codex timeout reproduction anonymously"
+    },
+    {
+      "at": "2026-12-16T10:39:15.304Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; P='…/predictable-runtime-in…",
+      "tool": "toolu_01QMrix9G922NTE7ozuBwYoZ",
+      "description": "Build and report the CRLF frontmatter reproduction"
     }
   ],
   "messages": [],
@@ -448,5 +469,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T10:33:03.204Z",
-  "updatedAt": "2026-12-16T10:38:44.893Z"
+  "updatedAt": "2026-12-16T10:39:16.049Z"
 }
