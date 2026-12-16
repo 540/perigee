@@ -77,6 +77,41 @@
       "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
       "tool": "toolu_0113EaeF3gmAYMkYAwTXkSuU",
       "description": "Tell the watcher what I'm doing and list undocumented or stale capabilities"
+    },
+    {
+      "at": "2026-12-16T17:37:26.671Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git status --short",
+      "tool": "toolu_01PHk2JwaiY9YcddvZtWGmML",
+      "description": "Check whether the sync regenerated the compare.ts spec in English"
+    },
+    {
+      "at": "2026-12-16T17:37:29.837Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01VKEDFZU9EwQFAnQJn8kWxF",
+      "description": "See which spec verbs exist and what the sync said about compare.ts"
+    },
+    {
+      "at": "2026-12-16T17:37:36.036Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01ACUPMa3drTxFLhTDzXKAVu",
+      "description": "See remaining spec verbs, the compare.ts sync entries, and out-of-sync specs"
+    },
+    {
+      "at": "2026-12-16T17:37:39.128Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01SfuezxuPasFj2Ca6ZkjmA4",
+      "description": "Check how spec pages get regenerated and how earlier spec PRs did it"
+    },
+    {
+      "at": "2026-12-16T17:37:42.233Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; …/predictable-runtime-installed/bin/…",
+      "tool": "toolu_01HLZ3TSUr73DinLnQqgZya8",
+      "description": "Notify, then read compare.ts to describe it accurately"
     }
   ],
   "messages": [],
@@ -95,5 +130,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T17:36:15.103Z",
-  "updatedAt": "2026-12-16T17:37:26.824Z"
+  "updatedAt": "2026-12-16T17:37:43.032Z"
 }
