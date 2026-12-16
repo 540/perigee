@@ -20,7 +20,7 @@ const SCHEMA = {
   required: ['verdict'],
 }
 const THREAD = '01a18816-21be-7bc3-8edc-bfc3ea1476d0'
-const WORK = codexTurn(THREAD, 'Revisé el cambio: está bien, puntuación 9.')
+const WORK = codexTurn(THREAD, 'I reviewed the change: it is fine, score 9.')
 
 const rejectsWith = (outcome: Promise<unknown>, reason: string, message?: RegExp) =>
   assert.rejects(outcome, (error) => {
@@ -52,17 +52,17 @@ describe('CodexCliBackend', () => {
   test('runs one persistent exec turn with the prompt on stdin when the agent has no schema', async () => {
     const cwd = makeTempDir()
 
-    const result = await backend([WORK]).run({ prompt: 'Revisa el cambio', cwd })
+    const result = await backend([WORK]).run({ prompt: 'Review the change', cwd })
 
     const [call, ...rest] = fake.calls()
     assert.equal(rest.length, 0)
     assert.equal(call.argv[0], 'exec')
     assert.ok(!call.argv.includes('--ephemeral'))
     assert.ok(!call.argv.includes('--output-schema'))
-    assert.equal(call.stdin, 'Revisa el cambio')
+    assert.equal(call.stdin, 'Review the change')
     assert.equal(call.cwd, cwd)
     assert.equal(call.runPid, String(process.pid))
-    assert.equal(result.output, 'Revisé el cambio: está bien, puntuación 9.')
+    assert.equal(result.output, 'I reviewed the change: it is fine, score 9.')
   })
 
   test('tells every agent to use the Codex skill when its instructions name the Skill tool', async () => {
@@ -74,16 +74,16 @@ describe('CodexCliBackend', () => {
   test('adds the agent definition after the skill note', async () => {
     const cwd = makeTempDir()
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
-    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nRevisa con cuidado.\n')
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
 
     await backend([WORK]).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
 
-    assert.equal(instructionsOf(fake.calls()[0].argv), `${SKILL_NOTE}\n\nRevisa con cuidado.`)
+    assert.equal(instructionsOf(fake.calls()[0].argv), `${SKILL_NOTE}\n\nReview with care.`)
   })
 
   test('does the work without a schema and asks for the JSON in a resumed turn of the same thread', async () => {
     const result = await backend([WORK, codexTurn(THREAD, '{"verdict":"ok","score":9}')]).run({
-      prompt: 'Revisa el cambio',
+      prompt: 'Review the change',
       cwd: makeTempDir(),
       schema: SCHEMA,
     })

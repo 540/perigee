@@ -1,64 +1,64 @@
-# Workflows de Claude Code: guía de funcionalidades
+# Claude Code workflows: a feature guide
 
-Fuente: la referencia oficial del motor (skill `workflow-authoring` y la descripción de la herramienta `Workflow`). Los ejemplos son genéricos.
+Source: the official reference of the engine (the `workflow-authoring` skill and the description of the `Workflow` tool). The examples are generic.
 
-Lo que no esté en esa documentación (funciones no documentadas del motor) no está aquí. Perigee ejecuta estos mismos scripts: cada diferencia con la herramienta `Workflow` va marcada con «Con Perigee».
+What that documentation does not cover (undocumented features of the engine) is not here. Perigee runs these same scripts: every difference with the `Workflow` tool is marked "With Perigee".
 
-## 1. Qué es un workflow
+## 1. What a workflow is
 
-Un script de **JavaScript plano** (no TypeScript) que orquesta subagentes. Se lanza con la herramienta `Workflow` y corre en segundo plano. El flujo de control (bucles, condiciones, reintentos, abortar) lo decide **el código**, no un modelo: el orden y las decisiones son deterministas.
+A plain JavaScript script (not TypeScript) that orchestrates subagents. You start it with the `Workflow` tool and it runs in the background. The control flow (loops, conditions, retries, aborting) is decided by the code, not by a model: the order and the decisions are deterministic.
 
-El script no tiene acceso a ficheros, git ni Node. **Todo lo que toca el mundo real lo hace un agente**: en un workflow que implementa un ticket, hasta crear la rama o hacer commit es un `agent()`.
+The script has no access to files, git or Node. Everything that touches the real world is done by an agent: in a workflow that implements a ticket, even creating the branch or committing is an `agent()`.
 
-## 2. `meta`: la cabecera obligatoria
+## 2. `meta`: the required header
 
 ```js
 export const meta = {
   name: 'implement',
-  description: '…',        // sale en el diálogo de permisos
-  whenToUse: '…',          // sale en la lista de workflows; buen sitio para documentar los args
+  description: '…',        // shown in the permission dialog
+  whenToUse: '…',          // shown in the list of workflows; a good place to document the args
   phases: [{ title: 'Analyze' }, { title: 'Implement' }, …],
 }
 ```
 
-- Tiene que ser un **literal puro**: sin variables, sin llamadas, sin spreads y sin `${}`.
-- Obligatorios: `name` y `description`. Opcionales: `whenToUse` y `phases`.
-- Los títulos de `phases` deben coincidir **exactamente** con los de `phase()`. Una llamada a `phase()` sin entrada en `meta` crea su propio grupo.
-- Una fase puede declarar `model` si usa un modelo distinto.
+- It has to be a pure literal: no variables, no calls, no spreads and no `${}`.
+- Required: `name` and `description`. Optional: `whenToUse` and `phases`.
+- The titles in `phases` must match those of `phase()` exactly. A call to `phase()` with no entry in `meta` creates its own group.
+- A phase can declare a `model` if it uses a different one.
 
-## 3. Fases y narración: `phase()` y `log()`
+## 3. Phases and narration: `phase()` and `log()`
 
-- `phase('Review')` solo **agrupa visualmente** los agentes que se lanzan después. No crea ninguna barrera ni sincroniza nada.
-- `log('…')` escribe una línea de narración visible en el progreso. Sirve para explicar cada decisión del script (`'Preflight passed'`, `'Round cap reached'`).
-- Dentro de `parallel()` o `pipeline()` hay que pasar `{ phase: 'X' }` a cada `agent()` en vez de llamar a `phase()`: es un estado global y los agentes concurrentes pueden acabar en el grupo equivocado. Lo más simple es pasar `phase:` en todas las llamadas.
+- `phase('Review')` only groups visually the agents started after it. It creates no barrier and synchronizes nothing.
+- `log('…')` writes a line of narration you can see in the progress view. Use it to explain each decision of the script (`'Preflight passed'`, `'Round cap reached'`).
+- Inside `parallel()` or `pipeline()`, pass `{ phase: 'X' }` to each `agent()` instead of calling `phase()`: it is global state, and concurrent agents can end up in the wrong group. The simplest thing is to pass `phase:` in every call.
 
-## 4. `agent()`: la pieza central
+## 4. `agent()`: the main piece
 
 ```js
 const res = await agent(prompt, {
-  label: 'analyze DEMO-1234',   // nombre visible y clave en el journal
+  label: 'analyze DEMO-1234',   // the visible name, and the key in the journal
   phase: 'Analyze',
-  schema: ANALYSIS_SCHEMA,     // salida estructurada y validada
+  schema: ANALYSIS_SCHEMA,     // structured, validated output
   model: 'opus', effort: 'medium',
-  agentType: 'code-reader',    // subagente personalizado (.claude/agents/*.md)
-  isolation: 'worktree',       // worktree git propio (Perigee no lo admite: ver la sección 10)
+  agentType: 'code-reader',    // a custom subagent (.claude/agents/*.md)
+  isolation: 'worktree',       // its own git worktree (Perigee does not support it: see section 10)
 })
 ```
 
-- **Sin `schema`** devuelve el texto final del agente como string.
-- **Con `schema`** el agente está obligado a llamar a una herramienta `StructuredOutput`. Si la salida no valida, reintenta. Devuelve un objeto ya validado.
-- Devuelve **`null`** si el usuario salta el agente o si muere por un error de API tras los reintentos. Siempre hay que tenerlo en cuenta.
-- Los subagentes reciben los mismos `CLAUDE.md` que la sesión, salvo algunos tipos integrados como `Explore` y `Plan`. Pueden usar los MCP de la sesión vía ToolSearch.
-- `model` y `effort` (`low`, `medium`, `high`, `xhigh`, `max`): si se omiten, heredan los de la sesión.
-- Con Perigee, un fichero de rutas (`.perigee/routes.json` o `~/.perigee/routes.json`) puede mandar un `agent()` a otro backend, cambiarle el modelo o ejecutar sin modelo el bloque `sh` de su prompt (`"exec": true`) según su `label`, su `phase`, su `model` o su `agentType`, sin tocar el script (ver el README). La herramienta `Workflow` de Claude Code ignora ese fichero.
+- **Without a `schema`** it returns the final text of the agent as a string.
+- **With a `schema`** the agent has to call a `StructuredOutput` tool. If the output does not validate, it retries. It returns an object that is already validated.
+- It returns **`null`** if the user skips the agent or if it dies from an API error after the retries. Always handle that case.
+- Subagents get the same `CLAUDE.md` files as the session, except for some built-in types such as `Explore` and `Plan`. They can use the MCP servers of the session through ToolSearch.
+- `model` and `effort` (`low`, `medium`, `high`, `xhigh`, `max`): when you leave them out, they inherit those of the session.
+- With Perigee, a routes file (`.perigee/routes.json` or `~/.perigee/routes.json`) can send an `agent()` to another backend, change its model, or run the `sh` block of its prompt with no model (`"exec": true`), by its `label`, its `phase`, its `model` or its `agentType`, without touching the script (see the README). The `Workflow` tool of Claude Code ignores that file.
 
 ### `agentType`
 
-Nombra un subagente personalizado de `.claude/agents/`: por ejemplo, un `code-reader` que solo lee o un `changelog-writer` que solo escribe las notas de la versión. Cada rol tiene su propio prompt de sistema y sus herramientas; el script solo le pasa la tarea concreta. Se combina con `schema`.
+It names a custom subagent in `.claude/agents/`: for example, a `code-reader` that only reads, or a `changelog-writer` that only writes the release notes. Each role has its own system prompt and its own tools. The script only gives it the task at hand. It works together with `schema`.
 
-### Modelo y effort por niveles
+### Model and effort by tiers
 
-Un patrón útil es dar nombre a unos pocos niveles y elegir uno en cada llamada:
+A useful pattern is to name a few tiers and pick one in each call:
 
 ```js
 const TIERS = {
@@ -70,126 +70,122 @@ const tier = (name) => ({ model: args.model || TIERS[name].model, effort: args.e
 agent(prompt, { …, ...tier('deep') })
 ```
 
-El coste de una ejecución deja de depender del modelo de la sesión que la lanza. `args.model` y `args.effort` suben o bajan todos los niveles a la vez.
+The cost of a run no longer depends on the model of the session that starts it. `args.model` and `args.effort` move every tier up or down at once.
 
-## 5. Esquemas (JSON Schema)
+## 5. Schemas (JSON Schema)
 
-Son el **contrato entre fases**. Cumplen tres funciones:
+They are the contract between phases. They do three jobs:
 
-1. **Dar forma a la salida**: `required`, tipos y `additionalProperties: false`.
-2. **Hacer de mini-prompt**: el `description` de cada campo es una instrucción. En un esquema de análisis, la descripción de `blockingQuestions` puede decir que solo cuentan los callejones sin salida reales y que todo lo demás es una suposición.
-3. **Permitir decisiones en código**: `if (analysis.blockingQuestions.length) throw …`, `if (review.score < MIN_SCORE) …`.
+1. **Shape the output**: `required`, types and `additionalProperties: false`.
+2. **Work as a mini prompt**: the `description` of each field is an instruction. In an analysis schema, the description of `blockingQuestions` can say that only real dead ends count and that everything else is an assumption.
+3. **Allow decisions in code**: `if (analysis.blockingQuestions.length) throw …`, `if (review.score < MIN_SCORE) …`.
 
-Reglas: la raíz tiene que ser `{ type: 'object', properties }` y `required` tiene que ser un subconjunto de `properties`. Un esquema imposible de cumplir lanza error en `agent()`.
+Rules: the root has to be `{ type: 'object', properties }` and `required` has to be a subset of `properties`. A schema that cannot be satisfied throws an error in `agent()`.
 
-Cuando otros programas leen la salida de un workflow, sus esquemas funcionan como una API pública. Un test de contrato puede comprobar que mantienen los campos que esos programas leen.
+When other programs read the output of a workflow, its schemas work as a public API. A contract test can check that they keep the fields those programs read.
 
-## 6. Concurrencia
+## 6. Concurrency
 
-### `parallel(thunks)`: barrera
+### `parallel(thunks)`: a barrier
 
 ```js
 const [a, b] = await parallel([() => agent(…), () => agent(…)])
 ```
 
-- Espera a que terminen **todos**.
-- Nunca rechaza: un thunk que falla da `null`, así que hay que filtrar con `.filter(Boolean)`.
-- Solo cuando hacen falta **todos los resultados juntos**: deduplicar, decidir con el conjunto, salir antes si no hay nada.
+- It waits until all of them finish.
+- It never rejects: a thunk that fails gives `null`, so filter with `.filter(Boolean)`.
+- Use it only when you need all the results together: to deduplicate, to decide with the whole set, to leave early if there is nothing.
 
-### `pipeline(items, stage1, stage2, …)`: el modo por defecto
+### `pipeline(items, stage1, stage2, …)`: the default mode
 
-- Cada item recorre las etapas **por su cuenta, sin barrera**. El item A puede estar en la etapa 3 mientras el B sigue en la 1.
-- Cada etapa recibe `(prevResult, originalItem, index)`.
-- Si una etapa lanza una excepción, ese item queda en `null` y se salta el resto de etapas.
-- Transformaciones como aplanar o filtrar van dentro de una etapa; no justifican una barrera.
+- Each item goes through the stages on its own, with no barrier. Item A can be in stage 3 while item B is still in stage 1.
+- Each stage gets `(prevResult, originalItem, index)`.
+- If a stage throws, that item becomes `null` and skips the rest of the stages.
+- Transformations such as flattening or filtering go inside a stage. They are no reason for a barrier.
 
-### Promesas sin `await`: trabajo en segundo plano
+### Promises without `await`: background work
 
 ```js
-const planReviewPromise = agent(…revisión del plan…)   // sin await
-// … las fases siguientes corren mientras tanto …
-const planReview = await planReviewPromise             // justo antes de usar el resultado
+const planReviewPromise = agent(…review of the plan…)   // no await
+// … the next phases run in the meantime …
+const planReview = await planReviewPromise              // right before you use the result
 ```
 
-Sirve también para preparar un recurso lento, como un entorno de pruebas, mientras otros agentes trabajan. Los prompts tienen que acotar qué puede tocar cada agente concurrente. El de una revisión de plan puede decir: «edita solo el fichero del plan, ningún comando git de escritura».
+It also works for getting a slow resource ready, such as a test environment, while other agents work. The prompts have to limit what each concurrent agent may touch. The prompt of a plan review can say: "edit only the plan file, no git command that writes".
 
-### Composición anidada
+### Nested composition
 
-Un `parallel` puede tener ramas que encadenan otro `parallel`. Por ejemplo, una ronda de revisión con dos ramas:
+A `parallel` can have branches that chain another `parallel`. For example, a review round with two branches:
 
-- Una revisión que **encadena** un `parallel` con un agente por hallazgo.
-- Las comprobaciones mecánicas (tipos, lint y tests).
+- A review that chains a `parallel` with one agent per finding.
+- The mechanical checks (types, lint and tests).
 
-La barrera está justificada cuando el resultado de la ronda necesita todo a la vez.
+The barrier is justified when the result of the round needs everything at once.
 
-### Límites
+### Limits
 
-- En la herramienta `Workflow`, como mucho min(16, CPUs − 2) agentes a la vez por workflow; el resto se encola.
-- 1000 agentes en total por ejecución.
-- 4096 items por llamada a `parallel` o `pipeline`.
-- Con Perigee, el máximo no depende de las CPUs: `maxConcurrency` limita a todos los agentes juntos (16 por defecto) y cada backend tiene su `concurrency` (6 por defecto). `--concurrency` cambia el de los backends y `config.json` cambia los dos.
+- In the `Workflow` tool, at most min(16, CPUs − 2) agents at once per workflow. The rest wait in a queue.
+- 1000 agents in total per run.
+- 4096 items per call to `parallel` or `pipeline`.
+- With Perigee, the maximum does not depend on the CPUs: `maxConcurrency` limits all the agents together (16 by default) and each backend has its own `concurrency` (6 by default). `--concurrency` changes the one of the backends, and `config.json` changes both.
 
-## 7. Control de flujo determinista
+## 7. Deterministic control flow
 
-| Patrón | Ejemplo |
+| Pattern | Example |
 |---|---|
-| Fallar pronto con causa | `throw new Error(…)` si falta un argumento, si el análisis deja preguntas bloqueantes o si una comprobación previa falla |
-| Reintento puntual | si `agent()` devuelve `null`, reintentar **una** vez con el mismo label |
-| Bucle acotado | `while (round < MAX_ROUNDS)`: revisar → corregir → verificar |
-| Gate numérico | salir del bucle solo cuando la nota de la revisión llega a un mínimo |
-| Detección de que no converge | comparar los defectos de una ronda con los de la anterior y parar si son los mismos |
-| Deduplicar en código | una clave por hallazgo (`file + '\|' + title`) y un `Map`: la deduplicación es JS, no un agente |
-| Coste decreciente | las comprobaciones mecánicas corren solo en la primera ronda |
-| Checkpoints | commit tras cada ronda en verde, para no perder trabajo si la ejecución se corta |
-| Liberar recursos siempre | `try { … } finally { … }` con un agente que libera lo que otro reservó |
-| Nada se pierde en silencio | si el agente que valora un hallazgo muere, el hallazgo queda como duda y sale en el resultado |
+| Fail early with a cause | `throw new Error(…)` if an argument is missing, if the analysis leaves blocking questions or if a preflight check fails |
+| One-off retry | if `agent()` returns `null`, retry once with the same label |
+| Bounded loop | `while (round < MAX_ROUNDS)`: review → fix → verify |
+| Numeric gate | leave the loop only when the score of the review reaches a minimum |
+| Detect that it does not converge | compare the defects of a round with those of the one before, and stop if they are the same |
+| Deduplicate in code | one key per finding (`file + '\|' + title`) and a `Map`: deduplication is JS, not an agent |
+| Decreasing cost | the mechanical checks run only in the first round |
+| Checkpoints | commit after each green round, so no work is lost if the run is cut |
+| Always release resources | `try { … } finally { … }` with an agent that releases what another one reserved |
+| Nothing is lost in silence | if the agent that judges a finding dies, the finding stays as a doubt and shows up in the result |
 
-## 8. `args`: parametrizar
+## 8. `args`: parameters
 
-`args` llega tal cual como variable global; los arrays y objetos se pasan como JSON real, no como string. Conviene normalizarlo al principio del script, para aceptar también un string JSON, y dar a cada campo su valor por defecto.
+`args` arrives as it is, as a global variable. Arrays and objects are passed as real JSON, not as a string. Normalize it at the start of the script, so it also accepts a JSON string, and give each field its default.
 
-Con opciones como `baseBranch` o `skipPr`, el mismo script sirve para lanzarlo a mano, para un orquestador y para benchmarks. Con Perigee, `args` es el JSON de `--args`.
+With options such as `baseBranch` or `skipPr`, the same script works for running it by hand, for an orchestrator and for benchmarks. With Perigee, `args` is the JSON of `--args`.
 
-## 9. `return`: el resultado
+## 9. `return`: the result
 
-Lo que devuelve el script es lo que recibe quien lo lanzó. Conviene devolver un objeto con lo que el lanzador necesita para decidir: qué se hizo, qué quedó en duda y qué fase no corrió. Así un orquestador puede distinguir «la fase de PR no corrió» de «se perdió el trabajo».
+What the script returns is what its caller gets. Return an object with what the caller needs to decide: what was done, what was left in doubt and which phase did not run. That way an orchestrator can tell "the PR phase did not run" from "the work was lost".
 
-## 10. Otras capacidades
+## 10. Other features
 
-- **`isolation: 'worktree'`**: worktree propio por agente, autoeliminado si no cambia nada. Solo cuando varios agentes **editan en paralelo**; es caro. Con Perigee: no está admitido todavía y `agent()` lanza un error.
-- **`workflow(name | { scriptPath }, args)`**: ejecuta otro workflow como subpaso y devuelve su resultado. Un solo nivel de anidamiento; comparte límites, contador de agentes, cancelación y presupuesto con el padre. Con Perigee: no está admitido todavía y la llamada lanza un error.
-- **`budget`**: `budget.total`, `spent()` y `remaining()` según una directiva tipo "+500k". Tope **duro**: al alcanzarlo, `agent()` lanza error. Con `budget.total` nulo, `remaining()` es `Infinity`, así que los bucles deben comprobar `budget.total`. Con Perigee, `--budget` fija el total.
+- **`isolation: 'worktree'`**: a worktree of its own for each agent, removed automatically if nothing changes. It is expensive, so use it only when several agents edit in parallel. With Perigee: not supported yet, and `agent()` throws an error.
+- **`workflow(name | { scriptPath }, args)`**: runs another workflow as a step and returns its result. One level of nesting only. It shares limits, agent counter, cancellation and budget with the parent. With Perigee: not supported yet, and the call throws an error.
+- **`budget`**: `budget.total`, `spent()` and `remaining()`, from a directive such as "+500k". It is a hard cap: once it is reached, `agent()` throws. With a null `budget.total`, `remaining()` is `Infinity`, so loops must check `budget.total`. With Perigee, `--budget` sets the total.
 
-## 11. Resume y reproducibilidad
+## 11. Resume and reproducibility
 
-- Se relanza con `{ scriptPath, resumeFromRunId }`. Las llamadas a `agent()` del principio que no han cambiado devuelven el resultado cacheado al instante; desde la primera modificada se ejecuta en vivo. Mismo script y mismos args: 100 % de caché.
-- Por eso **están prohibidos `Date.now()`, `Math.random()` y `new Date()` sin argumentos**. Las marcas de tiempo se pasan por `args`; la variedad se consigue variando prompt o label por índice.
-- `journal.jsonl`, en el directorio de la transcripción, guarda lo que devolvió cada agente. Los labels lo identifican: conviene mantenerlos estables si otros programas los leen. Sin journal quedan los `agent-<id>.jsonl`.
-- Con Perigee se reanuda con `perigee resume <runId>`, y el journal está en `~/.perigee/runs/<runId>/journal.jsonl`.
+- You start it again with `{ scriptPath, resumeFromRunId }`. The `agent()` calls at the start that have not changed return their cached result at once. From the first changed one on, it runs live. Same script and same args: 100% cache.
+- That is why **`Date.now()`, `Math.random()` and `new Date()` with no arguments are forbidden**. Pass timestamps through `args`. Get variety by changing the prompt or the label by index.
+- `journal.jsonl`, in the transcript directory, keeps what each agent returned. The labels identify the entries: keep them stable if other programs read them. With no journal, there are the `agent-<id>.jsonl` files.
+- With Perigee, you resume with `perigee resume <runId>`, and the journal is in `~/.perigee/runs/<runId>/journal.jsonl`.
 
-## 12. Operativa
+## 12. Day to day
 
-- **Workflows guardados**: un script en `.claude/workflows/` queda registrado y se lanza por nombre: `Workflow({ name: 'implement', args: { ticketId: 'DEMO-1234' } })`. También hay workflows integrados.
-- **Iterar**: cada ejecución guarda el script en el directorio de la sesión. Se edita ese fichero y se relanza con `{ scriptPath }`.
-- **Parar**: `TaskStop`. Antes de reanudar con resume hay que parar la ejecución anterior.
-- **Ver el progreso**: `/workflows` muestra en vivo el árbol de fases, agentes y líneas de `log()`.
-- **Opt-in**: Claude solo lanza un workflow si el usuario lo pide expresamente, si escribe `ultracode`, o si lo ordena un skill o comando. Con **ultracode** activado, Claude usa workflows por defecto para toda tarea sustancial.
-- **Tamaño orientativo**: ajuste "Dynamic workflow size" en `/config`. Por defecto *medium*: menos de 10 agentes por workflow. Es una guía; el límite duro son los 1000 agentes.
-- **MCP sin sesión interactiva**: los servidores que se autentican de forma interactiva (los de claude.ai) pueden faltar en ejecuciones sin interfaz, como cron o rutinas programadas.
-- **Con Perigee**, la operativa va por comandos: `perigee run <nombre o ruta>` lanza, `perigee watch <runId>` muestra el progreso, `perigee stop <runId>` para y `perigee runs` lista las ejecuciones. El opt-in, `ultracode` y el tamaño orientativo son de Claude Code y no aplican.
+- **Saved workflows**: a script in `.claude/workflows/` is registered and you start it by name: `Workflow({ name: 'implement', args: { ticketId: 'DEMO-1234' } })`. There are built-in workflows too.
+- **Iterating**: each run saves the script in the session directory. Edit that file and start it again with `{ scriptPath }`.
+- **Stopping**: `TaskStop`. Stop the previous run before you resume.
+- **Watching the progress**: `/workflows` shows the live tree of phases, agents and `log()` lines.
+- **Opt-in**: Claude only starts a workflow if the user asks for it, if they write `ultracode`, or if a skill or command tells it to. With `ultracode` on, Claude uses workflows by default for any substantial task.
+- **Suggested size**: the "Dynamic workflow size" setting in `/config`. *Medium* by default: fewer than 10 agents per workflow. It is a guideline, and the hard limit is 1000 agents.
+- **MCP with no interactive session**: servers that log in interactively (the claude.ai ones) can be missing in runs with no interface, such as cron or scheduled routines.
+- **With Perigee**, you work with commands: `perigee run <name or path>` starts a run, `perigee watch <runId>` shows the progress, `perigee stop <runId>` stops it and `perigee runs` lists the runs. The opt-in, `ultracode` and the suggested size belong to Claude Code and do not apply.
 
-## 13. Patrones de calidad documentados
+## 13. Documented quality patterns
 
-- **Verificación adversarial**: N escépticos intentan **refutar** cada hallazgo; se descarta si la mayoría lo refuta.
-- **Verificación con perspectivas distintas**: un ángulo por verificador (corrección, seguridad, reproducibilidad) en vez de N iguales.
-- **Panel de jueces**: N propuestas independientes, jueces que puntúan y síntesis a partir de la mejor, injertando ideas de las demás.
-- **Bucle hasta agotar**: buscar hasta K rondas seguidas sin nada nuevo, deduplicando contra todo lo visto, no solo contra lo confirmado.
-- **Búsqueda multimodal**: buscadores en paralelo, cada uno por un ángulo distinto.
-- **Crítico de completitud**: un agente final que pregunta qué ha faltado; lo que encuentra es la siguiente ronda.
-- **Sin recortes silenciosos**: si se limita la cobertura (top-N, muestreo, sin reintentos), se cuenta con `log()`.
+- **Adversarial verification**: N skeptics try to refute each finding. It is dropped if most of them refute it.
+- **Verification from different angles**: one angle per verifier (correctness, security, reproducibility) instead of N equal ones.
+- **Panel of judges**: N independent proposals, judges that score them, and a synthesis built from the best one, with ideas grafted from the others.
+- **Loop until dry**: search until K rounds in a row find nothing new, deduplicating against everything seen, not only against what was confirmed.
+- **Multi-angle search**: searchers in parallel, each from a different angle.
+- **Completeness critic**: a final agent that asks what is missing. What it finds is the next round.
+- **No silent cuts**: if you limit the coverage (top-N, sampling, no retries), say so with `log()`.
 
-Una variante de la verificación adversarial es valorar cada hallazgo en paralelo, con un agente por hallazgo, y exigir un motivo concreto para descartar los más delicados.
-
-## Resumen
-
-El script es el director de orquesta determinista; los agentes son los únicos con manos; los esquemas son los contratos entre ellos; `parallel`, `pipeline` y las promesas sueltas deciden qué se solapa; `args`, `return` y el journal lo convierten en una pieza que otros orquestadores pueden componer.
+A variant of adversarial verification is to judge each finding in parallel, with one agent per finding, and to ask for a concrete reason before dropping the most delicate ones.

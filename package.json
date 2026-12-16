@@ -1,7 +1,7 @@
 {
   "name": "@540deg/perigee",
   "version": "1.0.2",
-  "description": "Ejecuta workflows de Claude Code fuera de una sesión de Claude Code, con Claude Code, Codex, OpenCode o Antigravity como backend.",
+  "description": "Runs Claude Code workflows outside a Claude Code session, with Claude Code, Codex, OpenCode or Antigravity as the backend.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

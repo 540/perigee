@@ -1,13 +1,13 @@
 export const meta = {
   name: 'smoke-stop',
-  description: 'Humo de perigee stop contra claude -p real con Haiku',
+  description: 'Smoke test of perigee stop against the real claude -p with Haiku',
 }
 
 try {
-  await agent('Escribe un relato de 3000 palabras sobre un faro. Sin títulos ni comentarios.', {
+  await agent('Write a 3000-word story about a lighthouse. No titles and no comments.', {
     model: 'haiku',
-    label: 'lento',
+    label: 'slow',
   })
 } finally {
-  log('liberado')
+  log('released')
 }

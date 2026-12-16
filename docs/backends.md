@@ -1,21 +1,21 @@
 # Backends
 
-Un backend lanza el CLI de un agente por cada `agent()` del workflow y traduce su salida al resultado que espera el script. Perigee trae cuatro:
+A backend starts the CLI of an agent for each `agent()` of the workflow and translates its output into the result the script expects. Perigee ships four:
 
-| Backend | CLI | Binario |
+| Backend | CLI | Binary |
 | --- | --- | --- |
 | `claude-cli` | Claude Code | `claude` |
 | `codex-cli` | Codex CLI | `codex` |
 | `opencode-cli` | OpenCode | `opencode` |
 | `antigravity-cli` | Antigravity CLI | `agy` |
 
-Por defecto todos los agentes van a `claude-cli`. El [fichero de rutas](routes.md) manda un agente a otro backend.
+By default every agent goes to `claude-cli`. The [routes file](routes.md) sends an agent to another backend.
 
-Ese fichero admite además reglas `"exec": true`. Un agente con esa regla no lanza ningún CLI ni gasta tokens: Perigee ejecuta directamente, con `sh -c`, el bloque de código `sh` que lleva su prompt. Sirve para pasos que no necesitan un modelo, como lanzar los tests. El journal y `watch` lo muestran con el backend `exec`.
+That file also takes `"exec": true` rules. An agent with that rule starts no CLI and spends no tokens: Perigee runs the `sh` code block of its prompt directly, with `sh -c`. It is handy for steps that need no model, such as running the tests. The journal and `watch` show it with the backend `exec`.
 
-## Configuración
+## Configuration
 
-`~/.perigee/config.json` guarda la configuración de cada backend, y `PERIGEE_HOME` cambia esa carpeta. `config.json` no elige backend ni traduce modelos: una clave desconocida, como `defaultBackend` o `models`, para la ejecución con un error.
+`~/.perigee/config.json` holds the settings of each backend, and `PERIGEE_HOME` changes that folder. `config.json` does not pick a backend or translate models: an unknown key, such as `defaultBackend` or `models`, stops the run with an error.
 
 ```json
 {
@@ -28,68 +28,68 @@ Ese fichero admite además reglas `"exec": true`. Un agente con esa regla no lan
 }
 ```
 
-Claves generales. Son límites de quien ejecuta, no del workflow: el script decide qué agentes lanza, pero no tiene forma de fijar cuántos corren a la vez ni cuánto pueden tardar.
+General keys. These are limits of whoever runs the workflow, not of the workflow: the script decides which agents it starts, but it has no way to set how many run at once or how long they may take.
 
-| Clave | Por defecto | Qué fija |
+| Key | Default | What it sets |
 | --- | --- | --- |
-| `maxConcurrency` | 16 | agentes a la vez entre todos los backends |
-| `maxAgents` | 1000 | agentes por ejecución |
-| `agentTimeoutMinutes` | 60 | tiempo máximo de un agente |
+| `maxConcurrency` | 16 | agents at once across all backends |
+| `maxAgents` | 1000 | agents per run |
+| `agentTimeoutMinutes` | 60 | the longest an agent may take |
 
-Claves que admite cada backend, dentro de `backends`:
+Keys every backend takes, inside `backends`:
 
-| Clave | Por defecto | Qué fija |
+| Key | Default | What it sets |
 | --- | --- | --- |
-| `binary` | el de la tabla de arriba | el binario que lanza |
-| `concurrency` | 6 | agentes a la vez en ese backend |
-| `model` | ninguno | el modelo cuando ni la regla ni la llamada a `agent()` dan uno |
+| `binary` | the one in the table above | the binary it starts |
+| `concurrency` | 6 | agents at once on that backend |
+| `model` | none | the model when neither the rule nor the call to `agent()` gives one |
 
-Tres opciones de `run` y `resume` valen para todos los backends:
+Three options of `run` and `resume` work with every backend:
 
-- `--concurrency N` cambia la `concurrency` de cada backend.
-- `--model MODEL` cambia el `model` de cada backend.
-- `--dangerously-skip-permissions` quita los permisos de los agentes. En `claude-cli` pone el modo `bypassPermissions`; en `codex-cli`, el sandbox `danger-full-access`; en `opencode-cli`, `autoApprove`; en `antigravity-cli`, `skipPermissions`.
+- `--concurrency N` changes the `concurrency` of each backend.
+- `--model MODEL` changes the `model` of each backend.
+- `--dangerously-skip-permissions` removes the permissions of the agents. On `claude-cli` it sets the `bypassPermissions` mode, on `codex-cli` the `danger-full-access` sandbox, on `opencode-cli` `autoApprove`, and on `antigravity-cli` `skipPermissions`.
 
 ## claude-cli
 
-| Clave | Por defecto | Qué fija |
+| Key | Default | What it sets |
 | --- | --- | --- |
-| `auth` | `subscription` | con `subscription`, Perigee quita `ANTHROPIC_API_KEY` y `ANTHROPIC_AUTH_TOKEN` del entorno de los agentes para que usen la suscripción; con `api-key` los deja, y `ANTHROPIC_API_KEY` tiene que estar en el entorno |
-| `permissionMode` | `acceptEdits` | el modo de permisos de `claude -p` |
-| `disallowedTools` | `[]` | herramientas prohibidas, que se suman a las de por defecto: `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` y `RemoteTrigger` |
-| `settingSources` | todas | las fuentes de ajustes que lee `claude -p` |
+| `auth` | `subscription` | with `subscription`, Perigee removes `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` from the environment of the agents so they use your subscription; with `api-key` it keeps them, and `ANTHROPIC_API_KEY` must be in the environment |
+| `permissionMode` | `acceptEdits` | the permission mode of `claude -p` |
+| `disallowedTools` | `[]` | tools to forbid, on top of the default ones: `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger` |
+| `settingSources` | all | the setting sources `claude -p` reads |
 
-`--permission-mode` cambia el modo de permisos de `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` o `plan`) y gana al de `config.json`. `--disallowed-tools` se repite, una regla por flag, y cada regla se suma a las herramientas prohibidas por defecto y a las de `config.json`. Los dos solo afectan al backend `claude-cli`.
+`--permission-mode` changes the permission mode of `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` or `plan`) and wins over the one in `config.json`. You can repeat `--disallowed-tools`, one rule per flag, and each rule is added to the tools forbidden by default and to those in `config.json`. Both only affect the `claude-cli` backend.
 
-`--setting-sources` (o `settingSources` en `config.json`) es la lista, separada por comas, de las fuentes de ajustes que lee `claude -p`: `user`, `project` y `local`. Con `project,local`, un agente no carga los plugins, hooks, skills, `CLAUDE.md` ni servidores MCP del usuario, y su contexto por turno baja a la mitad; el `.mcp.json` y el `.claude/settings.json` del repo siguen valiendo. Sin la opción, `claude -p` lee todas, como hasta ahora. Solo afecta al backend `claude-cli`.
+`--setting-sources` (or `settingSources` in `config.json`) is the comma-separated list of the setting sources `claude -p` reads: `user`, `project` and `local`. With `project,local`, an agent does not load the user's plugins, hooks, skills, `CLAUDE.md` or MCP servers, and its context per turn drops by half. The `.mcp.json` and the `.claude/settings.json` of the repo still apply. Without the option, `claude -p` reads all of them. It only affects the `claude-cli` backend.
 
-Claude Code puede arrancar en otro modo sin avisar: con `auto` pedido y el modo auto desactivado (`disableAutoMode`), arranca en `default`, y en `-p` nadie aprueba nada. Perigee lee el modo del evento `init`, lo guarda como `effectivePermissionMode` en el `agent-end` y, si no es el pedido (`manual` cuenta como `default`), corta el agente nada más arrancar y falla la ejecución con un error que nombra los dos modos. El `agent-end` también guarda `permissionDenials`: cuántas veces Claude Code denegó cada herramienta, sin el contenido de la acción.
+Claude Code can start in another mode without telling you: if you ask for `auto` and auto mode is disabled (`disableAutoMode`), it starts in `default`, and in `-p` nobody approves anything. Perigee reads the mode from the `init` event, saves it as `effectivePermissionMode` in the `agent-end` and, if it is not the one you asked for (`manual` counts as `default`), stops the agent as soon as it starts and fails the run with an error that names both modes. The `agent-end` also saves `permissionDenials`: how many times Claude Code denied each tool, without the content of the action.
 
 ## codex-cli
 
-| Clave | Por defecto | Qué fija |
+| Key | Default | What it sets |
 | --- | --- | --- |
-| `sandbox` | `workspace-write` | el sandbox de `codex`: `read-only`, `workspace-write` o `danger-full-access` |
-| `formatTimeoutSeconds` | 300 | el tiempo máximo de cada intento de dar a la respuesta la forma del `schema`; hay tres intentos |
+| `sandbox` | `workspace-write` | the sandbox of `codex`: `read-only`, `workspace-write` or `danger-full-access` |
+| `formatTimeoutSeconds` | 300 | the longest each attempt to shape the answer to the `schema` may take; there are three attempts |
 
-El modelo de la llamada llega a `codex exec -m` tal cual.
+The model of the call reaches `codex exec -m` as written.
 
 ## opencode-cli
 
-| Clave | Por defecto | Qué fija |
+| Key | Default | What it sets |
 | --- | --- | --- |
-| `autoApprove` | `false` | con `true`, pasa `--auto` a `opencode` |
-| `variants` | `low`, `medium` y `high` iguales; `xhigh` y `max` van a `high` | la variante de `opencode` para cada `effort` de `agent()` |
+| `autoApprove` | `false` | with `true`, passes `--auto` to `opencode` |
+| `variants` | `low`, `medium` and `high` as they are; `xhigh` and `max` go to `high` | the `opencode` variant for each `effort` of `agent()` |
 
-El modelo llega a `opencode run --model`, unido a la variante con `#`.
+The model reaches `opencode run --model`, joined to the variant with `#`.
 
 ## antigravity-cli
 
-El backend `antigravity-cli` lanza `agy` con el prompt por stdin (`--input-format stream-json`). En `config.json` admite `binary`, `concurrency`, `model` y `mode` (`accept-edits` por defecto, `auto` o `plan`); `--dangerously-skip-permissions` pone su `skipPermissions` y pasa `--dangerously-skip-permissions` a `agy`. La effort de `agent()` va a `--effort` tal cual. `agy` no da coste: el uso del agente lleva tokens y `costUsd: null`. En `accept-edits`, `agy` deniega en modo headless los comandos que no puede preguntar y termina bien: el `agent-end` lo cuenta en `permissionDenials`. `agy` recibe el entorno de Perigee tal cual: con `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` o `ANTIGRAVITY_APP_DATA_DIR` definidas (por ejemplo, al lanzar Perigee desde una sesión de Antigravity o de T3 Code), `agy` busca la sesión allí y no en `~/.gemini`, y sin sesión el agente falla con `not-authenticated`. Para usar el login habitual, lanza Perigee sin esas variables.
+The `antigravity-cli` backend starts `agy` with the prompt on stdin (`--input-format stream-json`). In `config.json` it takes `binary`, `concurrency`, `model` and `mode` (`accept-edits` by default, `auto` or `plan`). `--dangerously-skip-permissions` sets its `skipPermissions` and passes `--dangerously-skip-permissions` to `agy`. The effort of `agent()` goes to `--effort` as written. `agy` reports no cost: the usage of the agent has tokens and `costUsd: null`. In `accept-edits`, `agy` denies in headless mode the commands it cannot ask about and still ends well: the `agent-end` counts them in `permissionDenials`. `agy` gets the environment of Perigee as it is: with `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` or `ANTIGRAVITY_APP_DATA_DIR` set (for example, when you run Perigee from an Antigravity or a T3 Code session), `agy` looks for the login there and not in `~/.gemini`, and with no login the agent fails with `not-authenticated`. To use your usual login, run Perigee without those variables.
 
-## Cómo añadir un backend
+## Adding a backend
 
-El contrato es la interfaz `Backend` de `src/backends/backend.ts`:
+The contract is the `Backend` interface in `src/backends/backend.ts`:
 
 ```ts
 export interface Backend {
@@ -99,14 +99,14 @@ export interface Backend {
 }
 ```
 
-`run` recibe el prompt, el directorio, el modelo, el `effort`, el `schema` y el `agentType` de la llamada, y devuelve la salida y el uso (tokens, coste, turnos y herramientas). Si el agente falla, lanza un `BackendError` con su motivo; [failures.md](failures.md) lista los motivos.
+`run` gets the prompt, the directory, the model, the `effort`, the `schema` and the `agentType` of the call, and returns the output and the usage (tokens, cost, turns and tools). If the agent fails, it throws a `BackendError` with its reason. [failures.md](failures.md) lists the reasons.
 
-Los pasos, con `antigravity-cli` como ejemplo:
+The steps, with `antigravity-cli` as the example:
 
-1. **El backend.** `src/backends/<nombre>/<nombre>-backend.ts` exporta sus ajustes, sus valores por defecto y la clase. Lanza el binario con `detached: true` y avisa de su grupo de procesos con `request.onProcessGroup`, para que Perigee lo pueda matar. Respeta `request.signal`, escribe la salida en `request.transcriptPath` y guarda en `request.unclassifiedPath` la salida que no sabe clasificar.
-2. **Las piezas compartidas.** `agentInstructions` (`src/backends/agent-definition.ts`) da las instrucciones de un `agentType`. `schemaProblem` (`src/backends/structured-output.ts`) dice por qué una salida no cumple el `schema`. `startFailureReason` distingue un binario que no está de otro fallo al lanzarlo.
-3. **El registro.** En `src/config/config.ts`: el nombre en `BACKEND_NAMES`, el tipo en `Config`, los valores por defecto, las claves en el schema de `config.json`, las opciones del comando y la instancia en `backendsFor`. El fichero de rutas acepta el nombre nuevo sin más cambios.
-4. **El binario falso.** `test/fake-<binario>/` tiene un script que registra sus argumentos, su stdin y su directorio, y devuelve una grabación. `src/testing/fake-<binario>.ts` lo prepara para los tests.
-5. **Las grabaciones.** `test/fixtures/<nombre>/` guarda salidas del CLI real, una por caso: texto, schema, herramientas, modelo desconocido, sin sesión y límite de uso. Un script en `scripts/` las regraba y limpia las rutas de tu máquina. Un caso que no se puede provocar se escribe a mano con el sufijo `.synthetic`.
-6. **Los tests.** `src/backends/<nombre>/<nombre>-backend.test.ts` recorre las grabaciones con el binario falso en el `PATH`. `npm run check` tiene que pasar.
-7. **La documentación.** Una sección en este fichero, la fila del backend en el README y sus motivos de fallo en [failures.md](failures.md).
+1. **The backend.** `src/backends/<name>/<name>-backend.ts` exports its settings, its defaults and the class. Start the binary with `detached: true` and report its process group with `request.onProcessGroup`, so Perigee can kill it. Honor `request.signal`, write the output to `request.transcriptPath` and save the output you cannot classify to `request.unclassifiedPath`.
+2. **The shared pieces.** `agentInstructions` (`src/backends/agent-definition.ts`) gives the instructions of an `agentType`. `schemaProblem` (`src/backends/structured-output.ts`) says why an output does not match the `schema`. `startFailureReason` tells a missing binary from any other failure to start it.
+3. **Registering it.** In `src/config/config.ts`: the name in `BACKEND_NAMES`, the type in `Config`, the defaults, the keys in the schema of `config.json`, the options of the command and the instance in `backendsFor`. The routes file accepts the new name with no other change.
+4. **The fake binary.** `test/fake-<binary>/` has a script that records its arguments, its stdin and its directory, and returns a recording. `src/testing/fake-<binary>.ts` sets it up for the tests.
+5. **The recordings.** `test/fixtures/<name>/` keeps outputs of the real CLI, one per case: text, schema, tools, unknown model, not logged in and usage limit. A script in `scripts/` records them again and removes the paths of your machine. A case you cannot trigger is written by hand with the `.synthetic` suffix.
+6. **The tests.** `src/backends/<name>/<name>-backend.test.ts` walks the recordings with the fake binary on the `PATH`. `npm run check` has to pass.
+7. **The docs.** A section in this file, the row of the backend in the README and its failure reasons in [failures.md](failures.md).

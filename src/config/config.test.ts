@@ -341,7 +341,7 @@ describe('configuration', () => {
     const child = perigee({
       config: claudeConfig({ model: 'sonnet' }),
       flags: ['--model', 'haiku'],
-      body: "return [await agent('sin modelo'), await agent('con modelo', { model: 'opus' })]",
+      body: "return [await agent('no model'), await agent('with model', { model: 'opus' })]",
     })
 
     assert.deepEqual(
@@ -441,7 +441,7 @@ describe('configuration', () => {
     )
     const cwd = makeTempDir()
     writeFileSync(join(cwd, 'wf.mjs'), `${META}return await agent('hola', { model: 'haiku' })`)
-    const fake = fakeOpencode([opencodeTurn('ses_1', 'adiós')])
+    const fake = fakeOpencode([opencodeTurn('ses_1', 'bye')])
 
     const child = spawnSync(
       process.execPath,

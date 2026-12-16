@@ -1,12 +1,12 @@
 export const meta = {
   name: 'smoke-resume',
-  description: 'Humo del resume de perigee contra claude -p real con Haiku',
+  description: 'Smoke test of perigee resume against the real claude -p with Haiku',
 }
 
 const words = await parallel(
-  ['norte', 'sur'].map(
+  ['north', 'south'].map(
     (word) => () =>
-      agent(`Devuelve word con el valor ${word}.`, {
+      agent(`Return word with the value ${word}.`, {
         model: 'haiku',
         schema: {
           type: 'object',
@@ -18,5 +18,5 @@ const words = await parallel(
   ),
 )
 const joined = words.map(({ word }) => word).join(' ')
-if (joined !== 'norte sur') throw new Error(`smoke-resume esperaba norte sur y recibió: ${joined}`)
+if (joined !== 'north south') throw new Error(`smoke-resume expected north south and got: ${joined}`)
 return joined

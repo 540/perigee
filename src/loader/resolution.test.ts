@@ -118,7 +118,7 @@ describe('workflow resolution', () => {
 })
 
 describe('run directory of a workflow resolved by name', () => {
-  const body = "return 'año ✓'"
+  const body = "return 'ångström ✓'"
   const origins = [
     { origin: 'repo', workflowPath: (repo: string) => join(repo, '.claude/workflows/implement.mjs'), plugins: [] },
     {
@@ -182,7 +182,7 @@ describe('perigee list', () => {
       "{ name: 'implement', description: 'Implementa un ticket', whenToUse: 'args: { ticket }' }",
     )
     const installPath = join(configDir, 'plugins', 'cache', 'acme-shop')
-    writeWorkflow(join(installPath, 'workflows', 'review.mjs'), 'return 1', "{ name: 'review', description: 'Revisa' }")
+    writeWorkflow(join(installPath, 'workflows', 'review.mjs'), 'return 1', "{ name: 'review', description: 'Review' }")
     writeFileSync(
       join(configDir, 'plugins', 'installed_plugins.json'),
       JSON.stringify({ plugins: { 'acme-shop@market': [{ scope: 'user', installPath }] } }),
@@ -197,7 +197,7 @@ describe('perigee list', () => {
         '  description: Implementa un ticket',
         '  whenToUse: args: { ticket }',
         'acme-shop:review  [acme-shop]',
-        '  description: Revisa',
+        '  description: Review',
         '',
       ].join('\n'),
     )

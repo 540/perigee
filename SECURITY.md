@@ -1,24 +1,24 @@
-# Seguridad
+# Security
 
-## Cómo avisar de un problema
+## Reporting a problem
 
-No abras un issue público para un problema de seguridad.
+Please don't open a public issue for a security problem.
 
-1. Usa el aviso privado de GitHub: pestaña **Security** de este repositorio, botón **Report a vulnerability**.
-2. Si no puedes usar GitHub, escribe a hola@540deg.com con el asunto «Seguridad Perigee».
+1. Use GitHub's private report: the **Security** tab of this repository, then **Report a vulnerability**.
+2. If you can't use GitHub, write to hola@540deg.com with the subject "Perigee security".
 
-Cuenta qué encontraste, cómo se reproduce y qué versión de Perigee usas (`perigee --version`). Respondemos en un plazo de cinco días laborables.
+Tell us what you found, how to reproduce it and which version of Perigee you use (`perigee --version`). We answer within five working days.
 
-## Qué cubre
+## What this covers
 
-El comando `perigee` de este repositorio.
+The `perigee` command of this repository.
 
-## Qué debes saber antes de usarlo
+## What to know before you use it
 
-- Un workflow es código. Perigee lo ejecuta con tus permisos, y sus agentes también actúan con ellos, así que lanza solo los que conoces.
-- Un fichero de rutas es un JSON, pero una regla `"exec": true` ejecuta con `sh -c` el bloque de código del prompt de un agente. Revisa las rutas de un repositorio ajeno antes de usarlas.
-- `--dangerously-skip-permissions` quita los permisos de los agentes. Úsalo solo en un entorno aislado.
+- A workflow is code. Perigee runs it with your permissions, and its agents act with them too, so only run the ones you know.
+- A routes file is JSON, but an `"exec": true` rule runs the code block of an agent's prompt with `sh -c`. Check the routes of someone else's repository before you use them.
+- `--dangerously-skip-permissions` removes the permissions of the agents. Use it only in an isolated environment.
 
-## Versiones con soporte
+## Supported versions
 
-Solo la última versión de `main` recibe correcciones.
+Only the latest version on `main` gets fixes.

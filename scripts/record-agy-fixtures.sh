@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Regraba test/fixtures/antigravity-cli/ con el agy real y gemini-4-carbon-low. Cada grabación guarda stdout en
-# <nombre>.jsonl y stderr en <nombre>.stderr, con el mismo stdin y los mismos flags que pasa el backend. La limpieza
-# deja el cwd del init en /srv/repo y su lista de tools vacía. usage-limit.synthetic no sale de aquí: se escribe a mano.
+# Records test/fixtures/antigravity-cli/ again with the real agy and gemini-4-carbon-low. Each recording keeps stdout in
+# <name>.jsonl and stderr in <name>.stderr, with the same stdin and the same flags the backend passes. The cleanup
+# leaves the cwd of the init as /srv/repo and its list of tools empty. usage-limit.synthetic does not come from here:
+# it is written by hand.
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 out="$root/test/fixtures/antigravity-cli"
@@ -44,7 +45,7 @@ record() {
   clean "$name" "$HOME"
 }
 
-# Sin sesión: un HOME vacío y un entorno sin nada heredado, así que agy no lee ~/.gemini.
+# Not logged in: an empty HOME and an environment with nothing inherited, so agy does not read ~/.gemini.
 record_not_logged_in() {
   local home
   home="$(cd "$(mktemp -d "$work/home.XXXXXX")" && pwd -P)"

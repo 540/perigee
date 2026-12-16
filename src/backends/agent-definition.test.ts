@@ -11,7 +11,7 @@ describe('agentsWithStructuredOutput', () => {
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
     writeFileSync(
       join(cwd, '.claude', 'agents', 'rev.md'),
-      '---\r\nname: rev\r\ntools: Read\r\n---\r\nRevisa el cambio\r\n',
+      '---\r\nname: rev\r\ntools: Read\r\n---\r\nReview the change\r\n',
     )
 
     const agents = agentsWithStructuredOutput('rev', cwd)
@@ -25,7 +25,7 @@ describe('agentsWithStructuredOutput', () => {
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
     writeFileSync(
       join(cwd, '.claude', 'agents', 'rev.md'),
-      '---\nname: rev\ntools: [Read, Grep]\n---\nRevisa el cambio\n',
+      '---\nname: rev\ntools: [Read, Grep]\n---\nReview the change\n',
     )
 
     const agents = agentsWithStructuredOutput('rev', cwd)
@@ -37,7 +37,7 @@ describe('agentsWithStructuredOutput', () => {
   test('drops the quotes around a tool name and the empty names of a tools list', () => {
     const cwd = makeTempDir()
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
-    writeFileSync(join(cwd, '.claude', 'agents', 'rev.md'), '---\nname: rev\ntools: ["Read", \'Grep\',]\n---\nRevisa\n')
+    writeFileSync(join(cwd, '.claude', 'agents', 'rev.md'), '---\nname: rev\ntools: ["Read", \'Grep\',]\n---\nReview\n')
 
     const agents = agentsWithStructuredOutput('rev', cwd)
 
@@ -55,19 +55,19 @@ const agentFile = (text: string) => {
 
 describe('agentInstructions', () => {
   test('returns the text after the closing --- line, trimmed', () => {
-    const cwd = agentFile('---\nname: rev\n---  \n\n  Revisa el cambio\n\n')
+    const cwd = agentFile('---\nname: rev\n---  \n\n  Review the change\n\n')
 
-    assert.equal(agentInstructions('rev', cwd), 'Revisa el cambio')
+    assert.equal(agentInstructions('rev', cwd), 'Review the change')
   })
 
   test('returns undefined when the file does not start with a --- line', () => {
-    const cwd = agentFile('name: rev\n---\nRevisa el cambio\n')
+    const cwd = agentFile('name: rev\n---\nReview the change\n')
 
     assert.equal(agentInstructions('rev', cwd), undefined)
   })
 
   test('returns undefined when the frontmatter is never closed', () => {
-    const cwd = agentFile('---\nname: rev\nRevisa el cambio\n')
+    const cwd = agentFile('---\nname: rev\nReview the change\n')
 
     assert.equal(agentInstructions('rev', cwd), undefined)
   })
@@ -80,7 +80,7 @@ describe('agentInstructions', () => {
 describe('agentsWithStructuredOutput frontmatter', () => {
   test('splits comma-separated tools and disallowedTools into lists and drops name', () => {
     const cwd = agentFile(
-      '---\nname: rev\ntools: Read, Grep\ndisallowedTools: Bash, Write\nmodel: haiku\n---\nRevisa\n',
+      '---\nname: rev\ntools: Read, Grep\ndisallowedTools: Bash, Write\nmodel: haiku\n---\nReview\n',
     )
 
     const agents = agentsWithStructuredOutput('rev', cwd)
@@ -91,7 +91,7 @@ describe('agentsWithStructuredOutput frontmatter', () => {
         disallowedTools: ['Bash', 'Write'],
         model: 'haiku',
         tools: ['Read', 'Grep', 'StructuredOutput'],
-        prompt: 'Revisa',
+        prompt: 'Review',
       },
     })
   })

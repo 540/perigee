@@ -67,8 +67,8 @@ describe('differential comparison of the recorded runs', () => {
     runEnd.result = { ...(runEnd.result as object), pipe: [{ s: 'x-1' }, { s: 'y-1' }] }
     assert.equal(
       rowsFor(journal, state).result,
-      'los dos {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-1"},{"s":"y-1"}]}, ' +
-        'se esperaba {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]}',
+      'both {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-1"},{"s":"y-1"}]}, ' +
+        'expected {"seed":{"n":3},"fan":[{"v":"a"},null,{"v":"c"}],"pipe":[{"s":"x-2"},{"s":"y-2"}]}',
     )
   })
 
@@ -144,7 +144,7 @@ describe('locating the Claude Code run from the claude -p stream', () => {
 
   test('an orchestrator that never calls Workflow fails saying so', () => {
     const stream = claudeStream().filter((event) => event.type !== 'assistant' || !workflowCall(event))
-    assert.throws(() => locateClaudeCodeRun(stream), /el orquestador de claude -p no llamó a la herramienta Workflow/)
+    assert.throws(() => locateClaudeCodeRun(stream), /the orchestrator of claude -p did not call the Workflow tool/)
   })
 
   test('an orchestrator that launches the workflow but never resumes it fails saying so', () => {
@@ -152,7 +152,7 @@ describe('locating the Claude Code run from the claude -p stream', () => {
     const resumeCall = stream.findLast((event) => event.type === 'assistant' && workflowCall(event))
     assert.throws(
       () => locateClaudeCodeRun(stream.filter((event) => event !== resumeCall)),
-      new RegExp(`no reanudó ${recordedRunId()} con resumeFromRunId`),
+      new RegExp(`did not resume ${recordedRunId()} with resumeFromRunId`),
     )
   })
 
@@ -163,7 +163,7 @@ describe('locating the Claude Code run from the claude -p stream', () => {
     result.content = 'Workflow is not available'
     assert.throws(
       () => locateClaudeCodeRun(stream),
-      /la herramienta Workflow no lanzó la ejecución: Workflow is not available/,
+      /the Workflow tool did not start the run: Workflow is not available/,
     )
   })
 })

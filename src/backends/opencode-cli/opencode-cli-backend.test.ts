@@ -156,7 +156,7 @@ describe('OpencodeCliBackend', () => {
     const cwd = makeTempDir()
     writeFileSync(join(cwd, 'CLAUDE.md'), '# Reglas\n')
     mkdirSync(join(cwd, '.claude'))
-    writeFileSync(join(cwd, '.claude', 'CLAUDE.md'), '# Más reglas\n')
+    writeFileSync(join(cwd, '.claude', 'CLAUDE.md'), '# More rules\n')
 
     await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd })
 
@@ -181,7 +181,7 @@ describe('OpencodeCliBackend', () => {
   test('defines the agent type as a primary opencode agent for this process only', async () => {
     const cwd = makeTempDir()
     mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
-    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nRevisa con cuidado.\n')
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
 
     await backend([recordedTurn('text')]).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
 
@@ -190,7 +190,7 @@ describe('OpencodeCliBackend', () => {
     assert.equal(call.stdin, 'uno')
     assert.deepEqual(JSON.parse(String(call.config)), {
       permissions: [STAY_IN_REPO],
-      agents: { 'perigee-reviewer': { mode: 'primary', system: `${SKILL_NOTE}\n\nRevisa con cuidado.` } },
+      agents: { 'perigee-reviewer': { mode: 'primary', system: `${SKILL_NOTE}\n\nReview with care.` } },
     })
   })
 
@@ -235,7 +235,7 @@ describe('OpencodeCliBackend', () => {
 
   test(`gives up as schema-mismatch after ${FORMAT_ATTEMPTS} answers that are not JSON`, async () => {
     await rejectsWith(
-      backend([opencodeTurn(SESSION, 'Listo, ya está.')]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA }),
+      backend([opencodeTurn(SESSION, 'Done, that is all.')]).run({ prompt: 'uno', cwd: makeTempDir(), schema: SCHEMA }),
       'schema-mismatch',
       /after 3 attempts: the answer is not JSON/,
     )
@@ -387,7 +387,7 @@ describe('OpencodeCliBackend', () => {
 describe('extractJson', () => {
   for (const [name, text] of [
     ['bare', '{"a":1}'],
-    ['fenced', 'Aquí está:\n```json\n{"a":1}\n```'],
+    ['fenced', 'Here it is:\n```json\n{"a":1}\n```'],
     ['inside a sentence', 'El resultado es {"a":1}.'],
   ]) {
     test(`reads the object of a ${name} answer`, () => {

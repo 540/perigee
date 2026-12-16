@@ -1,6 +1,6 @@
-# Rutas de agentes
+# Agent routes
 
-Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un fichero de rutas JSON, que solo lee Perigee, es el único sitio que elige el backend y el modelo de un agente:
+By default every agent of a run goes to the `claude-cli` backend. A JSON routes file, which only Perigee reads, is the one place that picks the backend and the model of an agent:
 
 ```json
 {
@@ -13,35 +13,35 @@ Por defecto todos los agentes de una ejecución van al backend `claude-cli`. Un 
 }
 ```
 
-- Cada clave es el `meta.name` de un workflow; `*` aplica a todos. Las reglas de `*` van primero y las del workflow después.
-- Gana la última regla que coincide, entera: sus campos no se mezclan con los de otras reglas.
-- `match` acepta `label`, `phase`, `model` y `agentType`, y todos los que aparecen tienen que coincidir. `match: {}` coincide con todos los agentes.
-- Un valor admite el comodín `*` y ninguna otra sintaxis. Un agente sin valor para un selector no coincide con él.
-- `model` es la opción `model` tal como la escribe la llamada a `agent()`. `phase` es la fase que el journal registra para el agente.
-- Una regla da `backend` (`claude-cli`, `codex-cli`, `opencode-cli` o `antigravity-cli`), `model` o los dos. Sin `backend`, el agente va a `claude-cli`.
-- El modelo es el de la regla; si no tiene, el de la llamada; si no tiene, el `model` del backend al que va en `config.json`.
-- Perigee no traduce nombres de modelo: el backend recibe el modelo tal cual. Si una regla manda a `codex-cli`, `opencode-cli` o `antigravity-cli` una llamada con `model: 'haiku'` y no da `model`, el backend recibe `haiku` y falla con su error normal de modelo desconocido, y `agent()` devuelve `null`. Para traducir un modelo de Claude, la regla da el `model` del otro backend.
-- Un agente sin regla corre como sin fichero.
-- Una regla `"exec": true` no arranca ningún modelo: Perigee ejecuta con `sh -c` el primer bloque de código del prompt con lenguaje `sh` o `bash`, en el directorio de la ejecución y con el entorno de Perigee. En Claude Code, un agente con `Bash` lee el mismo prompt y ejecuta el mismo bloque, así que el script no cambia. Una regla `exec` no admite `backend` ni `model`.
-- Con salida 0, el agente devuelve el stdout sin espacios al principio ni al final; con `schema`, el stdout tiene que ser un JSON que cumpla el schema. Un prompt sin bloque `sh` o `bash`, una salida distinta de 0 (el error lleva el código y el final del stderr) o un JSON que no cumple el schema hacen fallar al agente, y `agent()` devuelve `null`. Un comando en segundo plano no bloquea al agente `exec` aunque no redirija `stdout`/`stderr`, y al terminar, fallar o pararse la ejecución Perigee mata los grupos de procesos registrados de sus agentes (`SIGTERM`, 5 s de gracia y `SIGKILL`).
-- Un agente `exec` no gasta tokens ni `--budget`, ocupa un hueco de `maxConcurrency` y cuenta para el límite de agentes, pero no ocupa hueco de ningún backend. El journal y `watch` lo muestran con el backend `exec`.
-- Cada backend mantiene su `concurrency`, y `maxConcurrency` limita a todos juntos. Un cambio de backend o de modelo, o añadir o quitar una regla `exec`, invalida la caché de `resume` para ese agente.
+- Each key is the `meta.name` of a workflow. `*` applies to all of them. The rules of `*` come first and those of the workflow after.
+- The last rule that matches wins, as a whole: its fields are not merged with those of other rules.
+- `match` takes `label`, `phase`, `model` and `agentType`, and every one you write has to match. `match: {}` matches every agent.
+- A value takes the `*` wildcard and no other syntax. An agent with no value for a selector does not match it.
+- `model` is the `model` option as the call to `agent()` writes it. `phase` is the phase the journal records for the agent.
+- A rule gives `backend` (`claude-cli`, `codex-cli`, `opencode-cli` or `antigravity-cli`), `model` or both. With no `backend`, the agent goes to `claude-cli`.
+- The model is the one of the rule. If the rule has none, it is the one of the call. If the call has none, it is the `model` of the backend it goes to in `config.json`.
+- Perigee does not translate model names: the backend gets the model as written. If a rule sends a call with `model: 'haiku'` to `codex-cli`, `opencode-cli` or `antigravity-cli` and gives no `model`, the backend gets `haiku` and fails with its usual unknown-model error, and `agent()` returns `null`. To translate a Claude model, the rule gives the `model` of the other backend.
+- An agent with no rule runs as if there were no file.
+- An `"exec": true` rule starts no model: Perigee runs with `sh -c` the first code block of the prompt whose language is `sh` or `bash`, in the directory of the run and with the environment of Perigee. In Claude Code, an agent with `Bash` reads the same prompt and runs the same block, so the script does not change. An `exec` rule takes no `backend` and no `model`.
+- With exit code 0, the agent returns the stdout with no spaces at the start or the end. With a `schema`, the stdout has to be JSON that matches the schema. A prompt with no `sh` or `bash` block, a non-zero exit (the error has the code and the end of the stderr) or JSON that does not match the schema make the agent fail, and `agent()` returns `null`. A background command does not block the `exec` agent even if it does not redirect `stdout`/`stderr`, and when the run ends, fails or is stopped, Perigee kills the recorded process groups of its agents (`SIGTERM`, 5 s of grace, then `SIGKILL`).
+- An `exec` agent spends no tokens and no `--budget`. It takes a slot of `maxConcurrency` and counts towards the agent limit, but it takes no slot of any backend. The journal and `watch` show it with the backend `exec`.
+- Each backend keeps its own `concurrency`, and `maxConcurrency` limits all of them together. Changing the backend or the model, or adding or removing an `exec` rule, invalidates the `resume` cache for that agent.
 
-Dos reglas habituales:
+Two common rules:
 
-- Toda la ejecución en Codex: `{ "*": [ { "match": {}, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
-- Un alias de modelo, que manda a Codex cada llamada con `model: 'haiku'`: `{ "*": [ { "match": { "model": "haiku" }, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
+- The whole run on Codex: `{ "*": [ { "match": {}, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
+- A model alias, which sends to Codex every call with `model: 'haiku'`: `{ "*": [ { "match": { "model": "haiku" }, "backend": "codex-cli", "model": "gpt-6-luna" } ] }`.
 
-Perigee usa el primer fichero que existe, sin mezclar:
+Perigee uses the first file that exists, and does not merge them:
 
-1. `--routes FILE` de `run` o `resume`. Un fichero que no existe es un error.
-2. `.perigee/routes.json` en el directorio de la ejecución (`--cwd`).
-3. `routes.json` en `PERIGEE_HOME` (`~/.perigee/routes.json`).
+1. `--routes FILE` of `run` or `resume`. A file that does not exist is an error.
+2. `.perigee/routes.json` in the directory of the run (`--cwd`).
+3. `routes.json` in `PERIGEE_HOME` (`~/.perigee/routes.json`).
 
-Sin fichero, Perigee no cambia nada y no avisa. Perigee valida el fichero al empezar: un JSON inválido, una clave desconocida, un backend desconocido, una regla sin `backend`, `model` ni `exec`, o una regla `exec` con `backend` o `model` paran la ejecución antes del primer agente, con el fichero y la ruta del fallo en el mensaje.
+With no file, Perigee changes nothing and says nothing. Perigee validates the file before it starts: invalid JSON, an unknown key, an unknown backend, a rule with no `backend`, `model` or `exec`, or an `exec` rule with `backend` or `model` stop the run before the first agent, with the file and the path of the problem in the message.
 
-Al terminar, el journal registra un evento `unmatched-route` por cada regla de `*` o del workflow que no coincidió con ningún agente, y `watch` lo muestra. `resume` vuelve a buscar el fichero con el mismo orden desde el directorio de la ejecución, y `run.json` guarda la ruta del fichero usado en `effectiveConfig.routes`.
+At the end, the journal records an `unmatched-route` event for each rule of `*` or of the workflow that matched no agent, and `watch` shows it. `resume` looks for the file again in the same order from the directory of the run, and `run.json` saves the path of the file it used in `effectiveConfig.routes`.
 
-Si un orquestador lanza Perigee en un worktree del repositorio, solo un `.perigee/routes.json` incluido en el repositorio llega a ese worktree. El fichero de `PERIGEE_HOME` aplica a todas las ejecuciones de esa máquina cuyo repositorio no tiene uno.
+If an orchestrator runs Perigee in a worktree of the repository, only a `.perigee/routes.json` committed to the repository reaches that worktree. The file in `PERIGEE_HOME` applies to every run on that machine whose repository has none.
 
-La configuración de cada backend está en [backends.md](backends.md).
+The settings of each backend are in [backends.md](backends.md).
