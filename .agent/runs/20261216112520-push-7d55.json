@@ -240,6 +240,53 @@
       "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
       "tool": "toolu_01VXsGCA5tbRe7tHyuqJ8gKp",
       "description": "Notify and read run reasons and RunDirectory methods"
+    },
+    {
+      "at": "2026-12-16T11:29:25.453Z",
+      "verb": "Wrote",
+      "detail": "…/src/testing/fakes.test.ts",
+      "tool": "toolu_019m11qWnY63qYFTuVWTNNev"
+    },
+    {
+      "at": "2026-12-16T11:29:25.454Z",
+      "verb": "Ran",
+      "detail": "node --test src/testing/fakes.test.ts 2>&1",
+      "tool": "toolu_01QbAhXYjMVmKgEMqVVvZqTw",
+      "description": "Run the new testing-fakes tests"
+    },
+    {
+      "at": "2026-12-16T11:29:28.830Z",
+      "verb": "Ran",
+      "detail": "ls test/fixtures/opencode-cli",
+      "tool": "toolu_01W4yNrVnqQT8XtKm3Gs8cj2",
+      "description": "List recorded fixtures for opencode and agy"
+    },
+    {
+      "at": "2026-12-16T11:29:35.671Z",
+      "verb": "Ran",
+      "detail": "python3 - <<'EOF'",
+      "tool": "toolu_015weib6hMNSpbUuXsB3H2Qm",
+      "description": "Add recordedTurn test and rerun the fakes tests"
+    },
+    {
+      "at": "2026-12-16T11:29:54.490Z",
+      "verb": "Wrote",
+      "detail": "…/src/backends/constructors.test.ts",
+      "tool": "toolu_0137etWahxQpfbioSKqKe7Td"
+    },
+    {
+      "at": "2026-12-16T11:29:54.490Z",
+      "verb": "Ran",
+      "detail": "ls src/backends/settings.ts 2>&1; grep -rln \"CODEX_CLI_DEFAULTS…",
+      "tool": "toolu_015YdUDNceebf8AeoMxRTPz3",
+      "description": "Locate the defaults module and run the constructor tests"
+    },
+    {
+      "at": "2026-12-16T11:29:54.490Z",
+      "verb": "Ran",
+      "detail": "grep -rn \"export const \\(CODEX\\",
+      "tool": "toolu_01RTDTrsbRFdWDhA9rynxnAU",
+      "description": "Find where the backend default settings are exported"
     }
   ],
   "messages": [],
@@ -258,5 +305,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:29:04.898Z"
+  "updatedAt": "2026-12-16T11:29:55.076Z"
 }
