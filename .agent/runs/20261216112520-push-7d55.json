@@ -49,6 +49,10 @@
     {
       "at": "2026-12-16T11:29:03.399Z",
       "text": "Writing tests for the four described capabilities"
+    },
+    {
+      "at": "2026-12-16T11:30:23.069Z",
+      "text": "Fixing type errors in the new tests, then full check"
     }
   ],
   "steps": [
@@ -308,6 +312,20 @@
       "detail": "cat > src/backends/prompt-texts.test.ts <<'EOF'",
       "tool": "toolu_01QihdL4yUPsQWCjS8sRx7xS",
       "description": "Add tests for the prompt texts and case table shape, then run them"
+    },
+    {
+      "at": "2026-12-16T11:30:19.785Z",
+      "verb": "Ran",
+      "detail": "date -u; npx biome check --write src/testing/fakes.test.ts src/…",
+      "tool": "toolu_01CzXZjPgeAeJaqifQ7dBUat",
+      "description": "Format the new tests and run the project's full check"
+    },
+    {
+      "at": "2026-12-16T11:30:23.068Z",
+      "verb": "Ran",
+      "detail": "…/predictable-runtime-installed/bin/predictable agent notify \"F…",
+      "tool": "toolu_01QTPj3FerQDVRnFjgv5Zvfh",
+      "description": "Notify, widen env types in the fakes test, and rerun the full check"
     }
   ],
   "messages": [],
@@ -326,5 +344,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:30:20.184Z"
+  "updatedAt": "2026-12-16T11:30:24.432Z"
 }
