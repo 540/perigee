@@ -436,6 +436,13 @@
       "detail": "N=$(cat /tmp/d1); P='…/predictable-runtime-installed/bin/predic…",
       "tool": "toolu_01R6RGVkjLghxQVoifd7BFFN",
       "description": "Report the close-handler crash with the state directory named"
+    },
+    {
+      "at": "2026-12-16T11:25:08.996Z",
+      "verb": "Ran",
+      "detail": "set -e",
+      "tool": "toolu_01YGQLHnSJS47zRTfPxoAb6Z",
+      "description": "Write anonymised reproductions for c2, c3 and c4"
     }
   ],
   "messages": [],
@@ -451,5 +458,6 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:24:49.117Z"
+  "updatedAt": "2026-12-16T11:25:29.445Z",
+  "stepsDropped": 3
 }
