@@ -1,0 +1,30 @@
+{
+  "id": "20261216112302-pull-request-merged-18-79ba",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 18,
+    "title": "docs(specs): describe agent-definition.ts, now that it reads CRLF agent files",
+    "author": "predictable-code[bot]",
+    "url": "https://github.com/540/perigee/pull/18",
+    "ref": "main",
+    "sha": "23235b2ae9a58ff6d0425bfde2f9a9f769bbaf39",
+    "body": "## Why\n\nThe per-file spec of src/backends/agent-definition.ts (SPEC-069) still said 'No requirements recorded yet', so nothing stated how Perigee finds and parses a Claude Code agent file. #16 just changed that parsing (CRLF line endings, a trimmed closing --- line), and the only direct test covered CRLF; a file without frontmatter, an unclosed frontmatter, comma-separated tool lists and the trimmed prompt had no direct test.\n\n## What changed\n\n- Queued a new description of SPEC-069 (backends/agent-definition.ts), checked against the code: where an agent file is looked up (plugin install path, <cwd>/.claude/agents, then CLAUDE_CONFIG_DIR or ~/.claude), LF/CRLF splitting and the trimmed --- delimiters, frontmatter fields and lists, comma-split tools/disallowedTools, the trimmed prompt, and what agentInstructions and agentsWithStructuredOutput return.\n- src/backends/agent-definition.test.ts: five direct tests for the parts nothing tested directly (trimmed prompt after a '---  ' closing line, no opening ---, unclosed frontmatter, no agent file, comma-separated tools/disallowedTools with name dropped). The plugin, user-dir and StructuredOutput cases are already covered by src/backends/claude-cli/agent-definition.test.ts.\n- No code changed. The capability specs Testing fakes (SPEC-131) and Case tables (SPEC-133), which specs undocumented listed as changed, still match their code claim for claim, so I left them as they are.\n- npm run check: tsc and biome pass, and the new tests pass. 6 tests in tools/mutate-cases/mutate.test.ts fail on this runner, both with and without this change ('no-test' where 'killed' is expected); main's CI passes them, so the failure is down to this runner, not to this change.\n\n## How it was verified\n\nNot verified by the analysis: no `predictable fix-check` in this session reported a defect gone for this change. Review it as an unverified change.\n\n<!-- predictable-code:auto-merge off method=squash -->\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T11:23:02.638Z",
+  "updatedAt": "2026-12-16T11:23:02.638Z"
+}
