@@ -173,6 +173,20 @@
       "detail": "P=…/predictable-runtime-installed/bin/predictable; $P specs cov…",
       "tool": "toolu_01SyNgE6FatPXX9Qimn1Pyhf",
       "description": "Record the prompt constants and constructors on the new capabilities"
+    },
+    {
+      "at": "2026-12-16T11:28:20.930Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P specs und…",
+      "tool": "toolu_01N76LPUv61mTj4mM9hyzvWn",
+      "description": "Recheck undocumented exports and see how the constants are used"
+    },
+    {
+      "at": "2026-12-16T11:28:20.931Z",
+      "verb": "Ran",
+      "detail": "sed -n 82,92p src/backends/codex-cli/codex-cli-backend.ts; sed …",
+      "tool": "toolu_01SdpEveNM6jJobupzCukYf8",
+      "description": "Read where the backends use the prompt constants"
     }
   ],
   "messages": [],
@@ -191,5 +205,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:28:22.539Z"
+  "updatedAt": "2026-12-16T11:28:25.101Z"
 }
