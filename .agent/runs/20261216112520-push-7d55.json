@@ -326,6 +326,27 @@
       "detail": "…/predictable-runtime-installed/bin/predictable agent notify \"F…",
       "tool": "toolu_01QTPj3FerQDVRnFjgv5Zvfh",
       "description": "Notify, widen env types in the fakes test, and rerun the full check"
+    },
+    {
+      "at": "2026-12-16T11:30:57.563Z",
+      "verb": "Ran",
+      "detail": "npm run check > tmp/check.log 2>&1; echo exit=$?; grep -E \"^# (…",
+      "tool": "toolu_01JYSHaRsWM9euHn4wwN3sJG",
+      "description": "Run the full check again and show the totals and any failure"
+    },
+    {
+      "at": "2026-12-16T11:31:31.158Z",
+      "verb": "Ran",
+      "detail": "mkdir -p /tmp/aside && mv src/testing/fakes.test.ts src/testing…",
+      "tool": "toolu_01CEjjxqFdbDk35CEct5jPr3",
+      "description": "Run the tools tests without my new files to see if the failure predates them"
+    },
+    {
+      "at": "2026-12-16T11:31:31.159Z",
+      "verb": "Ran",
+      "detail": "gh run list --limit 5 2>&1",
+      "tool": "toolu_01REsprGD67zt6dh4AP8Xaba",
+      "description": "Check CI status on main and what the mutate test depends on"
     }
   ],
   "messages": [],
@@ -344,5 +365,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:30:24.432Z"
+  "updatedAt": "2026-12-16T11:31:31.868Z"
 }
