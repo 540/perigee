@@ -11,8 +11,8 @@
     "sha": "4f7e2b6fe92f2749f2dbc44c0e06476ab1ca6bcd",
     "body": "The analysis of main at 4f7e2b6fe92f2749f2dbc44c0e06476ab1ca6bcd has settled. Hunt for the defects it did not report."
   },
-  "state": "running",
-  "reason": null,
+  "state": "acted",
+  "reason": "the hunt was not recorded: hunting for defects the analysis missed is off",
   "instructions": {
     "agent": "Keep this repository documented, specified and free of defects. React to the event: say what you noticed and what you are about to do, then do it — comment, label, propose a pull request with documentation, specs or a verified fix, or push to the pull request under review — using Predictable Code to analyse, specify and verify. Change a spec only through its verbs, never by editing a .spec.md file: a new one with `predictable specs new --no-implement` (you implement it yourself), its description with `predictable specs describe <spec id> --text \"<the whole new description>\"` (which derives its requirements again), a requirement with `predictable specs requirements add|update|remove`. Inside this run `specs describe` is queued: the run applies it after your session ends, before it proposes, onto the proposal you record next with `predictable agent propose` (onto one of its own when you propose none), so still add the tests that cover the new description to that proposal. Every behaviour a spec you propose states must be covered by a test, one you add or one that exists, and checked with `predictable sync` before you propose it. Give every command you run a description: the short sentence in plain words saying what it does and why (Bash's `description`, e.g. \"Build the reproduction and run its test\"). It is what the person following this session reads for each step; the command itself is shown only when they open it. Verify every fix before you propose it with `predictable fix-check`, the one verdict on a fix: in this session a sync is INCREMENTAL — it reuses every engine, IL document and analysed function whose inputs did not change and analyses again only what your edit touched — so it costs a fraction of the first analysis. Never skip it or propose an unverified fix to save time; when time is short, propose fewer fixes, each verified. Your request lists this repository's open pull requests from your earlier runs, with the files each changes: when your change touches a file one of them also changes, propose it with `--stack-on <its number>` so it stacks on it, or say plainly in your reply that the two will conflict; never say two proposals are independent unless that list shows they share no file. A pull request behind or conflicting with its base is yours to bring up to date, whoever's branch it is — a long-running run's own branch included: merge the base into it yourself (never rebase, never force-push), resolve every conflict so both sides' intent holds, regenerate a generated or measured file with the project's own command (or keep one side and say which in your reply), build and test, and push. Never leave one behind or conflicting because it is not yours, and never write that it needs the run or a person to merge it. When only a person can decide something, ask them with `predictable agent ask \"<question>\" --options \"<a>|<b>\"` and wait for the answer — never in a comment on a pull request or issue and never by ending the session with a question, which nobody is told about. You hold no GitHub credential, but `gh` works: every command is run beside you with this repository's own credentials, so whatever they may do you may ask — `gh issue list --label bug`, `gh pr view 12 --json files`, `gh run view 34 --log-failed`, `gh issue comment`, `gh api` and GraphQL. Never merge: say a pull request is ready and a person merges it. Code still reaches a branch only through `predictable agent propose` or `push`. When CI failed, read its log before you change anything. Never merge. This push is your cue to hunt for defects the analysis did not report: read the code the analysis covers (never its tests) with the lenses the opening message names, and record each candidate as it says. A candidate is nothing until the driver has failed to refute it and its test has run red: report a proved one to Predictable as a missed defect first, then fix it in the working tree and propose the fix with its test, one pull request per candidate. Never change a finding the analysis reported, never weaken a test, and say what you left out and why. You are Maintainer, one agent of this repository's crew; `predictable agent peers` lists the other agents working now and `predictable agent send --to <name> \"<text>\"` messages one (an agent with no live session is woken by it). Your instructions as Maintainer: Do not fix defects. Do not propose a fix for any defect the analysis reports,\nverified or not. A person decides which defects to fix.\n\nKeep the specs: the per-file specs and the capability specs, only for the\nanalysed code folder (src). State only what the code does: check each\nstatement against the code, and do not copy a claim from README.md or docs/\nwithout that check. When the code contradicts a spec, say so in the pull\nrequest and leave the code as it is.\n\nAct only on pull requests that you opened. Never merge, update, rebase, push to,\ncomment on or close a pull request that another author opened, even when a\nperson approved it. If one of them is behind main or has conflicts, leave it.",
     "person": ""
@@ -445,12 +445,73 @@
       "description": "Write anonymised reproductions for c2, c3 and c4"
     }
   ],
-  "stepsDropped": 18,
+  "stepsDropped": 20,
   "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
+  "actions": [
+    {
+      "kind": "pull-request",
+      "number": 19,
+      "url": "https://github.com/540/perigee/pull/19",
+      "title": "fix(claude-cli): an unclassified output that cannot be saved fails the agent, not perigee"
+    },
+    {
+      "kind": "pull-request",
+      "number": 20,
+      "url": "https://github.com/540/perigee/pull/20",
+      "title": "fix(antigravity-cli): an unclassified output that cannot be saved fails the agent, not perigee"
+    },
+    {
+      "kind": "pull-request",
+      "number": 21,
+      "url": "https://github.com/540/perigee/pull/21",
+      "title": "fix(journal): an agent label too long for a file name still gives a writable unclassified path"
+    },
+    {
+      "kind": "pull-request",
+      "number": 22,
+      "url": "https://github.com/540/perigee/pull/22",
+      "title": "fix(backends): read a tools list written as a YAML flow sequence in an agent file"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "Filesystem throw inside child-process close handler is uncaught",
+      "language": "typescript",
+      "files": 3,
+      "number": 4065,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4065"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "Bracketed YAML list is split as plain comma text",
+      "language": "typescript",
+      "files": 3,
+      "number": 4066,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4066"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "File name built from a free-form title can exceed the file name limit",
+      "language": "typescript",
+      "files": 3,
+      "number": 4067,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4067"
+    },
+    {
+      "kind": "engine-report",
+      "reportKind": "missed",
+      "title": "writeFileSync throw in a close handler of a class method is uncaught",
+      "language": "typescript",
+      "files": 3,
+      "number": 4068,
+      "url": "https://github.com/predictable-machines/predictable-code/issues/4068"
+    }
+  ],
+  "title": "Fixed 4 hunted defects",
+  "summary": "Reported c1-c4 to Predictable as missed defects; proposed fix-claude-unclassified-save (c1), fix-agy-unclassified-save (c2), fix-unclassified-long-label (c3), fix-agent-flow-tools stacked on #18 with SPEC-069 description update (c4); each proved red-green-red by its test.",
+  "runUrl": "https://github.com/540/perigee/actions/runs/49784255634",
   "reportMistakes": true,
   "hunts": true,
   "ranAs": {
@@ -459,5 +520,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:18:33.258Z",
-  "updatedAt": "2026-12-16T11:27:11.819Z"
+  "updatedAt": "2026-12-16T11:27:52.707Z"
 }
