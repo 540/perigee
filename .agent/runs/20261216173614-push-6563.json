@@ -29,24 +29,12 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "mayClose": {
-    "issues": true,
-    "ownPullRequests": true
-  },
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-16T17:36:15.103Z",
-  "updatedAt": "2026-12-16T17:37:24.253Z",
+  "notices": [
+    {
+      "at": "2026-12-16T17:37:23.558Z",
+      "text": "Push #28 translated compare.ts errors; checking specs and docs drift"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-16T17:37:07.998Z",
@@ -90,5 +78,22 @@
       "tool": "toolu_0113EaeF3gmAYMkYAwTXkSuU",
       "description": "Tell the watcher what I'm doing and list undocumented or stale capabilities"
     }
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "mayClose": {
+    "issues": true,
+    "ownPullRequests": true
+  },
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-16T17:36:15.103Z",
+  "updatedAt": "2026-12-16T17:37:26.824Z"
 }
