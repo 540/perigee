@@ -95,6 +95,13 @@
       "detail": "cat src/testing/*.ts",
       "tool": "toolu_018KDxQY72Rtn7NHhwyV5UMH",
       "description": "Read the testing helpers to check the Testing fakes prose"
+    },
+    {
+      "at": "2026-12-16T11:27:42.561Z",
+      "verb": "Ran",
+      "detail": "grep -n \"^export\" src/*/__cases__/*.ts src/*/*/__cases__/*.ts; …",
+      "tool": "toolu_01Bhc6Y918UQiYzxcRtGfB4Y",
+      "description": "List exported case tables and which tests import them"
     }
   ],
   "messages": [],
@@ -113,5 +120,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:27:42.460Z"
+  "updatedAt": "2026-12-16T11:27:44.911Z"
 }
