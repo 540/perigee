@@ -1,10 +1,27 @@
-import { randomBytes } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, renameSync, truncateSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export type JournalEventInput = { type: string } & Record<string, unknown>
 
 export type JournalEvent = JournalEventInput & { seq: number; at: string }
+
+// The longest file name the file systems perigee runs on accept, in bytes.
+const MAX_FILE_NAME_BYTES = 255
+
+// The file name of a label: the label itself while it fits, else its start and a hash of the whole label, so two
+// long labels with the same start still get files of their own.
+const fileNameOf = (label: string, extension: string) => {
+  const whole = `${label}${extension}`
+  if (Buffer.byteLength(whole) <= MAX_FILE_NAME_BYTES) return whole
+  const suffix = `-${createHash('sha256').update(label).digest('hex').slice(0, 16)}${extension}`
+  let start = ''
+  for (const char of label) {
+    if (Buffer.byteLength(start + char + suffix) > MAX_FILE_NAME_BYTES) break
+    start += char
+  }
+  return `${start}${suffix}`
+}
 
 const pad = (value: number) => String(value).padStart(2, '0')
 
@@ -49,7 +66,7 @@ export class RunDirectory {
   }
 
   unclassifiedPath(label: string) {
-    return join(this.path, 'unclassified', `${label}.jsonl`)
+    return join(this.path, 'unclassified', fileNameOf(label, '.jsonl'))
   }
 
   writeFile(name: string, content: string) {
