@@ -9,9 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Implements the Opencode CLI backend, running workflow agents through the Opencode command line tool and translating its events and errors, including dedicated handling for rate-limit conditions. -->
 **Areas:** Opencode CLI Backend
 
-`modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `opencode` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigeo does not crash.
-
-`opencode-cli-backend.ts` — Opencode-cli-backend. REFUTED: “`OpencodeCliBackend.constructor` only works when `settings` is not null.” 5 requirements: 1 violated, 4 verified. 15 stated failures.
+`modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `opencode` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
 
 ### Declarations
 
@@ -77,7 +75,7 @@ Calling `run` can fail with the error `BackendError`.
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0001.md -->
 
@@ -88,7 +86,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0007.md -->
 
@@ -99,7 +97,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0008.md -->
 
@@ -110,7 +108,7 @@ Calling `run` can be rejected with the error "#unclassified" — it delegates to
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0009.md -->
 
@@ -121,7 +119,7 @@ Calling `run` can be rejected with the error "BackendError" — it delegates to 
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0010.md -->
 
@@ -132,7 +130,7 @@ Calling `run` can be rejected with the error "RateLimited" — it delegates to `
 
 <!-- predictable:subject=OpencodeCliBackend.run -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0011.md -->
 
@@ -145,7 +143,7 @@ When `«#read»` is called, if `the events equals null OR the error is not null 
 
 <!-- predictable:subject=OpencodeCliBackend.«#read» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:283-309](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L283-L309)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:276-304](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L276-L304)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0002.md -->
 
@@ -156,7 +154,7 @@ Calling `«#read»` can fail with the error `BackendError`.
 
 <!-- predictable:subject=OpencodeCliBackend.«#read» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:283-309](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L283-L309)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:276-304](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L276-L304)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0003.md -->
 
@@ -167,7 +165,7 @@ When `«#read»` is called, if `the error is not null AND the status equals 429`
 
 <!-- predictable:subject=OpencodeCliBackend.«#read» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:283-309](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L283-L309)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:276-304](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L276-L304)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0004.md -->
 
@@ -180,7 +178,7 @@ Calling `«#turn»` can fail with the error `BackendError`.
 
 <!-- predictable:subject=OpencodeCliBackend.«#turn» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:261-281](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L261-L281)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:252-274](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L252-L274)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0005.md -->
 
@@ -191,7 +189,7 @@ Calling `«#turn»` can be rejected with the error "#unclassified" — it delega
 
 <!-- predictable:subject=OpencodeCliBackend.«#turn» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:261-281](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L261-L281)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:252-274](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L252-L274)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0012.md -->
 
@@ -202,7 +200,7 @@ Calling `«#turn»` can be rejected with the error "BackendError" — it delegat
 
 <!-- predictable:subject=OpencodeCliBackend.«#turn» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:261-281](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L261-L281)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:252-274](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L252-L274)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0013.md -->
 
@@ -213,7 +211,7 @@ Calling `«#turn»` can be rejected with the error "RateLimited" — it delegate
 
 <!-- predictable:subject=OpencodeCliBackend.«#turn» -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:261-281](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L261-L281)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:252-274](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L252-L274)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0014.md -->
 
@@ -226,7 +224,7 @@ When `configContent` is called, if `the system equals the undefined` then the ca
 
 <!-- predictable:subject=«opencode-cli-backend».configContent -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:119-132](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L119-L132)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:114-127](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L114-L127)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/REQ-0006.md -->
 
@@ -243,7 +241,7 @@ When `configContent` is called, if `the system equals the undefined` then the ca
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:232-235](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L232-L235)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:224-227](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L224-L227)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0047.md -->
 
@@ -262,7 +260,7 @@ When `configContent` is called, if `the system equals the undefined` then the ca
 
 <!-- predictable:canonical=`OpencodeCliBackend.run` only works when the `schema` of `request` is present and is not empty, zero or false or the `message` of `work` is not null. -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0048.md -->
 
@@ -279,7 +277,7 @@ When `configContent` is called, if `the system equals the undefined` then the ca
 
 <!-- predictable:canonical=`OpencodeCliBackend.run` only works when the `schema` of `request` is missing, empty, zero or false or the `ok` of `result` is present and is not empty, zero or false or `attempt` is not equal to 3 and the `sessionId` of `work` is present and is not empty, zero or false. -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:237-259](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L237-L259)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0049.md -->
 
@@ -296,7 +294,7 @@ Calling `configContent` can fail with the error `error`.
 
 <!-- predictable:throws=error -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:119-132](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L119-L132)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:114-127](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L114-L127)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0050.md -->
 
@@ -311,7 +309,7 @@ Calling `configContent` can fail with the error `error`.
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:87-90](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L87-L90)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:82-85](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L82-L85)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0051.md -->
 
@@ -326,6 +324,6 @@ Calling `configContent` can fail with the error `error`.
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:92-99](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L92-L99)
+- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:87-94](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L87-L94)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0052.md -->
