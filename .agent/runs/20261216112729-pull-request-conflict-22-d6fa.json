@@ -133,6 +133,41 @@
       "detail": "cd …/work/perigee/perigee; npm run check > tmp/check.log 2>&1; …",
       "tool": "toolu_01Ed5k395gzEJ7kiKsksd9r1",
       "description": "Rerun the check and get its exit code and totals"
+    },
+    {
+      "at": "2026-12-16T11:30:00.884Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -B2 -A12 '^not ok\\",
+      "tool": "toolu_01NKcaBNDxG31U4u1eXBaZra",
+      "description": "Show the failing tests"
+    },
+    {
+      "at": "2026-12-16T11:30:04.002Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git worktree add -q /tmp/mainwt orig…",
+      "tool": "toolu_01EfQwWGtdb5QNVzReGKhZoi",
+      "description": "Run the failing mutate test on a clean main checkout and check main's CI"
+    },
+    {
+      "at": "2026-12-16T11:30:10.260Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git worktree remove --force /tmp/mai…",
+      "tool": "toolu_01PFwdCEezxAeDqP5Ehi4bV4",
+      "description": "Remove temp worktree, list top-level failures, run the agent-definition tests"
+    },
+    {
+      "at": "2026-12-16T11:30:13.369Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat tmp/sync.log",
+      "tool": "toolu_012RK69pim5uLsEbhNvQy7Uk",
+      "description": "Check sync output and restore sync-modified spec files"
+    },
+    {
+      "at": "2026-12-16T11:30:16.485Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "tool": "toolu_014AgKZJBBkNRMKe4VK1tnSz",
+      "description": "Summarise the sync verdict and any agent-definition findings"
     }
   ],
   "messages": [],
@@ -147,5 +182,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:27:32.364Z",
-  "updatedAt": "2026-12-16T11:29:22.963Z"
+  "updatedAt": "2026-12-16T11:30:17.202Z"
 }
