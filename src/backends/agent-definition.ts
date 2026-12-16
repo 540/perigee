@@ -34,7 +34,14 @@ const parseFrontmatter = (lines: string[]) => {
   }
   for (const key of LIST_KEYS) {
     const value = fields[key]
-    if (typeof value === 'string') fields[key] = value.split(',').map((tool) => tool.trim())
+    if (typeof value !== 'string') continue
+    // YAML writes a list on one line as a flow sequence, [Read, Grep], or as plain comma-separated text.
+    const flow = value.match(/^\[(.*)\]$/)
+    const items = flow ? flow[1] : value
+    fields[key] = items
+      .split(',')
+      .map((tool) => tool.trim().replace(/^(['"])(.*)\1$/, '$2'))
+      .filter((tool) => tool !== '')
   }
   return fields
 }
