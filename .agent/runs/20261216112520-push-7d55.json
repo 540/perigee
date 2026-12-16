@@ -41,6 +41,10 @@
     {
       "at": "2026-12-16T11:27:51.939Z",
       "text": "Rewriting SPEC-131/133 prose; covering 16 undocumented exports"
+    },
+    {
+      "at": "2026-12-16T11:28:11.516Z",
+      "text": "Drafting capabilities for backend prompt texts and class constructors"
     }
   ],
   "steps": [
@@ -187,5 +191,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:28:16.713Z"
+  "updatedAt": "2026-12-16T11:28:22.539Z"
 }
