@@ -307,6 +307,14 @@ describe('AntigravityCliBackend', () => {
     assert.equal(readFileSync(unclassifiedPath, 'utf8'), '{"event":"init","init":{}}\n')
   })
 
+  test('fails the agent with reason error, with no crash, when the unclassified output cannot be saved', async () => {
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', `${'x'.repeat(300)}.jsonl`)
+
+    const failure = await failureOf(run(recordedTurn('unknown-model', 1), { unclassifiedPath }))
+
+    assert.equal(failure.reason, 'error')
+  })
+
   test('names a recorded unknown model unclassified, with the error of agy, and keeps the output', async () => {
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')
 
