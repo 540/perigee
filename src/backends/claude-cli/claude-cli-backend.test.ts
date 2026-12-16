@@ -291,6 +291,13 @@ describe('ClaudeCliBackend', () => {
     assert.equal(existsSync(unclassifiedPath), false)
   })
 
+  test('fails with reason error, with no crash, when the unclassified output cannot be saved', async () => {
+    useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
+    const unclassifiedPath = join(makeTempDir(), 'unclassified', `${'x'.repeat(300)}.jsonl`)
+
+    await rejectsWith(new ClaudeCliBackend().run({ prompt: 'hola', cwd: makeTempDir(), unclassifiedPath }), 'error')
+  })
+
   test('saves the whole output it cannot classify and fails with reason error', async () => {
     useFake({ FAKE_CLAUDE_FIXTURE: claudeFixture('interrupted.jsonl'), FAKE_CLAUDE_EXIT_CODE: '1' })
     const unclassifiedPath = join(makeTempDir(), 'unclassified', 'agent.jsonl')

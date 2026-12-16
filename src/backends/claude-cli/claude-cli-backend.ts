@@ -384,9 +384,15 @@ export class ClaudeCliBackend implements Backend {
       })
       request.signal?.addEventListener('abort', killGroup, { once: true })
       const unclassified = (code: number | null, signal: NodeJS.Signals | null, details: FailureDetails) => {
+        // Saving the output is a help to the person, not the outcome: a path it cannot write still fails the agent,
+        // never the process, which this handler of a child event would crash.
         if (request.unclassifiedPath) {
-          mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
-          writeFileSync(request.unclassifiedPath, stdout)
+          try {
+            mkdirSync(dirname(request.unclassifiedPath), { recursive: true })
+            writeFileSync(request.unclassifiedPath, stdout)
+          } catch {
+            // The agent fails with its own error below.
+          }
         }
         if (signal)
           return new BackendError('error', `claude -p was killed by ${signal}: ${stderr.trim()}`, {
