@@ -19,6 +19,31 @@ describe('agentsWithStructuredOutput', () => {
     assert.ok(agents !== undefined)
     assert.deepEqual(JSON.parse(agents).rev.tools, ['Read', 'StructuredOutput'])
   })
+
+  test('reads a tools list written in YAML flow style', () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(
+      join(cwd, '.claude', 'agents', 'rev.md'),
+      '---\nname: rev\ntools: [Read, Grep]\n---\nRevisa el cambio\n',
+    )
+
+    const agents = agentsWithStructuredOutput('rev', cwd)
+
+    assert.ok(agents !== undefined)
+    assert.deepEqual(JSON.parse(agents).rev.tools, ['Read', 'Grep', 'StructuredOutput'])
+  })
+
+  test('drops the quotes around a tool name and the empty names of a tools list', () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'rev.md'), '---\nname: rev\ntools: ["Read", \'Grep\',]\n---\nRevisa\n')
+
+    const agents = agentsWithStructuredOutput('rev', cwd)
+
+    assert.ok(agents !== undefined)
+    assert.deepEqual(JSON.parse(agents).rev.tools, ['Read', 'Grep', 'StructuredOutput'])
+  })
 })
 
 const agentFile = (text: string) => {
