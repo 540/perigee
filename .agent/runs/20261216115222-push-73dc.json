@@ -33,6 +33,10 @@
     {
       "at": "2026-12-16T11:53:18.237Z",
       "text": "Push #27 (spec descriptions): checking undocumented specs and open issues"
+    },
+    {
+      "at": "2026-12-16T11:55:50.157Z",
+      "text": "Nothing to do: specs current, issues unchanged"
     }
   ],
   "steps": [
@@ -84,6 +88,41 @@
       "detail": "python3 -c \"",
       "tool": "toolu_01DLrDAR8qYrczqFnGSwDs5V",
       "description": "Summarise sync verdict and list requirements owed a test"
+    },
+    {
+      "at": "2026-12-16T11:55:34.694Z",
+      "verb": "Ran",
+      "detail": "head -c 600 tmp/sync.json; echo; grep -o '\"verdict[^,]*' tmp/sy…",
+      "tool": "toolu_01G7RxRFU1DvjGiVSg9CYVqZ",
+      "description": "Inspect sync output header and verdict counts"
+    },
+    {
+      "at": "2026-12-16T11:55:37.785Z",
+      "verb": "Ran",
+      "detail": "tail -n +1 tmp/sync.json",
+      "tool": "toolu_012dV7GNqEiyG6jrr8NdFsNw",
+      "description": "List violated requirements from final sync result"
+    },
+    {
+      "at": "2026-12-16T11:55:40.879Z",
+      "verb": "Ran",
+      "detail": "python3 -c \"",
+      "tool": "toolu_01LgHq9dSHjcivbAWvhqYyS1",
+      "description": "Show violated behaviour requirements in detail"
+    },
+    {
+      "at": "2026-12-16T11:55:43.973Z",
+      "verb": "Ran",
+      "detail": "git show HEAD -- specs",
+      "tool": "toolu_019jxTm3rc74Re7cjhHDNdXL",
+      "description": "Show the description text added by #27"
+    },
+    {
+      "at": "2026-12-16T11:55:47.064Z",
+      "verb": "Ran",
+      "detail": "cat > tmp/tmp.XXiJeV76/reply.json <<'EOF'",
+      "tool": "toolu_019W3qGzkYPqcYUCcSberMJY",
+      "description": "Write the reply file and notify that nothing was needed"
     }
   ],
   "messages": [],
@@ -102,5 +141,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:52:22.362Z",
-  "updatedAt": "2026-12-16T11:55:32.525Z"
+  "updatedAt": "2026-12-16T11:55:50.911Z"
 }
