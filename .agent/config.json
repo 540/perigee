@@ -21,7 +21,7 @@
         "own-pull-requests": true,
         "main-green": true,
         "dependency-updates": true,
-        "hunt-defects": true,
+        "hunt-defects": false,
         "report-mistakes": true,
         "improve-from-reports": true,
         "requirement-tests": true,
