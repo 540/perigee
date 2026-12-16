@@ -33,6 +33,10 @@
     {
       "at": "2026-12-16T11:50:07.415Z",
       "text": "Release 1.0.2 push: checking specs, docs and issues"
+    },
+    {
+      "at": "2026-12-16T11:51:43.368Z",
+      "text": "Nothing to change: specs and docs current, issues unchanged"
     }
   ],
   "steps": [
@@ -84,6 +88,34 @@
       "detail": "cd …/work/perigee/perigee; python3 -c \"",
       "tool": "toolu_018AtVVL1pGRNjFABkMKUgNR",
       "description": "Summarise the sync verdict and list requirements owed a test"
+    },
+    {
+      "at": "2026-12-16T11:51:30.866Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; head -c 600 tmp/sync.json; echo; gre…",
+      "tool": "toolu_01Uwoxgwq5EtTsyMq92D265q",
+      "description": "Inspect the sync output's summary lines"
+    },
+    {
+      "at": "2026-12-16T11:51:34.006Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n '66,$p' tmp/sync.json > /tmp/…",
+      "tool": "toolu_01A1gZYJ5WLGD3Hok6CcZvno",
+      "description": "List the violated requirements from the sync"
+    },
+    {
+      "at": "2026-12-16T11:51:37.132Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn \"1\\.0\\.1\\",
+      "tool": "toolu_01PJJeZz2QrDbFGi7B4aVW8q",
+      "description": "Look for version mentions in docs and specs"
+    },
+    {
+      "at": "2026-12-16T11:51:43.368Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; …/predictable-runtime-installed/bin/…",
+      "tool": "toolu_016eUfTcTSBbhrm1mqpLVavW",
+      "description": "Notify the outcome and write the reply file"
     }
   ],
   "messages": [],
@@ -102,5 +134,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:49:02.419Z",
-  "updatedAt": "2026-12-16T11:51:28.421Z"
+  "updatedAt": "2026-12-16T11:51:46.396Z"
 }
