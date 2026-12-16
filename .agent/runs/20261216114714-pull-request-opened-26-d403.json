@@ -1,0 +1,30 @@
+{
+  "id": "20261216114714-pull-request-opened-26-d403",
+  "event": {
+    "kind": "pull-request-opened",
+    "number": 26,
+    "title": "chore(release): 1.0.2",
+    "author": "gorkma",
+    "url": "https://github.com/540/perigee/pull/26",
+    "ref": "chore/release-1.0.2",
+    "sha": "be08ce844433fb94e1d15cd2c7d95ccc836c1590",
+    "body": "## Summary\n\nVersion 1.0.2: the four fixes merged after 1.0.1.\n\n```diff\n- \"version\": \"1.0.1\"\n+ \"version\": \"1.0.2\"\n```\n\nFixes already on `main` that this version carries: #19, #20, #21 and #22.\n\n## Evidence\n\n- **Before:** `node dist/cli/main.js --version` → `perigee 1.0.1`\n  **After:** `perigee 1.0.2`\n- `npm run check`: 650 tests, 650 pass.\n\n## Merge Danger\n\n**Door:** two-way\n\nA version number.\n\n**Blast Radius:** none\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request opened is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T11:47:14.554Z",
+  "updatedAt": "2026-12-16T11:47:14.554Z"
+}
