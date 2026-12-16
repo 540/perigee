@@ -1,0 +1,30 @@
+{
+  "id": "20261216173439-pull-request-merged-28-451b",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 28,
+    "title": "docs: everything in English, and a CONTRIBUTING.md",
+    "author": "gorkma",
+    "url": "https://github.com/540/perigee/pull/28",
+    "ref": "main",
+    "sha": "d83c65ee62ae5ecfb72bb2e3193b2decf1eda1ec",
+    "body": "## Summary\n\nThe code, the commits, the error messages and the specs were already in English. The docs were the exception, in Spanish. This PR puts them in English and adds a `CONTRIBUTING.md`.\n\n```diff\n perigee/\n ├── README.md            # English\n+├── CONTRIBUTING.md      # how to report a bug, what a PR needs, where to start to add a backend\n ├── CLAUDE.md            # English, plus one line: code, comments, commits, docs and issues are in English\n ├── AGENTS.md            # English\n ├── SECURITY.md          # English\n ├── package.json         # description in English\n └── docs/\n     ├── workflows.md     # English; the marker is now \"With Perigee\"\n     ├── backends.md      # English; anchors are #configuration and #adding-a-backend\n     ├── routes.md        # English\n     └── failures.md      # English\n```\n\nThe content is the same: every section, table, key and command is where it was. The README section \"Contributing\" is now two lines that point to `CONTRIBUTING.md`, which holds what that section said and adds the setup steps and the things that are easy to miss (generated case tables, recorded fixtures, Conventional Commits).\n\nThe same PR translates what was in Spanish outside the docs: the smoke tests (descriptions, prompts, expected words and error messages), the free-text sentences of the unit tests, the four error messages of `src/differential/compare.ts` and the comments of the recording scripts.\n\nStill in Spanish, on purpose: the prompts that produced the recordings under `test/fixtures/`, those recordings, the differential reference workflow, and placeholder words such as `uno`, `dos` and `hola`, which the generated case tables and the recordings share. A recording is real output of a CLI, so it changes with the next recording. There is an issue for it.\n\nA second commit cleans the wording of the English docs: no semicolons that hang a clause, bold only on the term that opens a list item, and no closing summary in `docs/workflows.md`.\n\n## Evidence\n\n- **Before:** `README.md` opens with \"Perigee ejecuta workflows de Claude Code…\".\n  **After:** \"Perigee runs Claude Code workflows…\".\n- A scan of the ten doc files for Spanish words and accented letters finds none.\n- Every relative link and every `#anchor` in the docs resolves: 0 broken.\n- `npm run check`: 650 tests, 650 pass.\n- `npm run smoke`, with the translated smoke tests against the real `claude` and `codex`: it ends with `exec: {\"word\":\"pong\"} with the exec backend and 0 tokens`, exit 0.\n\n## Merge Danger\n\n**Door:** two-way\n\nText files and one description string.\n\n**Blast Radius:** docs\n\n- Links from outside to the Spanish anchors stop working: `docs/backends.md#configuración` and `#cómo-añadir-un-backend` are now `#configuration` and `#adding-a-backend`. The 1.0.0 release notes link to the README, not to those anchors.\n- Predictable Code reads `docs/` and the root: it may propose spec changes after this merge.\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-16T17:34:39.028Z",
+  "updatedAt": "2026-12-16T17:34:39.028Z"
+}
