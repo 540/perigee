@@ -84,6 +84,13 @@
       "detail": "git log --oneline -5 -- src/testing; git log --oneline -5 -- 's…",
       "tool": "toolu_01WwuDFFxoEjbMpQHCNXU15z",
       "description": "See when the testing helpers and case tables last changed vs their prose"
+    },
+    {
+      "at": "2026-12-16T11:27:39.437Z",
+      "verb": "Ran",
+      "detail": "cat src/testing/*.ts",
+      "tool": "toolu_018KDxQY72Rtn7NHhwyV5UMH",
+      "description": "Read the testing helpers to check the Testing fakes prose"
     }
   ],
   "messages": [],
@@ -102,5 +109,5 @@
     "model": null
   },
   "startedAt": "2026-12-16T11:25:20.684Z",
-  "updatedAt": "2026-12-16T11:27:37.730Z"
+  "updatedAt": "2026-12-16T11:27:40.178Z"
 }
