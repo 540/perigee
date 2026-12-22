@@ -395,6 +395,17 @@ describe('extractJson', () => {
     })
   }
 
+  test('keeps a code fence that is inside a string of the JSON', () => {
+    const value = { body: 'Before\n```ts\nreturn { b: 2 }\n```\nAfter' }
+
+    assert.deepEqual(extractJson(JSON.stringify(value)), { ok: true, value })
+    assert.deepEqual(extractJson(`Here it is:\n\`\`\`json\n${JSON.stringify(value)}\n\`\`\``), { ok: true, value })
+  })
+
+  test('finds the fenced JSON after a sentence with braces', () => {
+    assert.deepEqual(extractJson('For {x}:\n```json\n{"a":1}\n```'), { ok: true, value: { a: 1 } })
+  })
+
   test('fails on text with no object', () => {
     assert.deepEqual(extractJson('nada'), { ok: false })
   })
