@@ -1,0 +1,30 @@
+{
+  "id": "20261222155522-pull-request-opened-34-457c",
+  "event": {
+    "kind": "pull-request-opened",
+    "number": 34,
+    "title": "fix(opencode-cli): read a JSON answer that has a code fence inside a string",
+    "author": "Manex142",
+    "url": "https://github.com/540/perigee/pull/34",
+    "ref": "fix/opencode-json-code-fence",
+    "sha": "47baa79b80a192301a736d99c20da13190ce2d5d",
+    "body": "## Why\n\n`extractJson` looked for a code fence before anything else. When a field of the JSON holds a code block (an issue body, a review comment with a snippet), that inner fence matched first, and the backend tried to parse the snippet instead of the answer.\n\nThe answer was valid, but the agent was asked for it again, and after 3 attempts it failed with `schema-mismatch`.\n\n## What changed\n\n`extractJson` now tries, in this order, and keeps the first one that parses:\n\n1. the whole answer\n2. its outermost object\n3. the content of the first fence\n4. the outermost object in that fence\n\nThe fence goes last because it may be part of a string.\n\n## How often it happens\n\nIt is a small bug. I ran the old and the new reader over the 2,319 distinct text messages saved in my own runs:\n\n| | Messages |\n|---|---|\n| Read by the new version | 542 |\n| Read only by the new version | 2 |\n| Read only by the old version | 0 |\n| Read by both with a different value | 0 |\n\nOf those 2, one was usable and would have saved a retry. The other is a bare array, which its schema refuses anyway. Both agents recovered when asked again, and I found no saved run that failed because of this.\n\n## Other backends\n\nThey are not affected. `claude-cli` and `antigravity-cli` read the `structured_output` of the CLI, and `codex-cli` uses `--output-schema` and parses the whole answer.\n\n## Tests\n\n- `keeps a code fence that is inside a string of the JSON`: fails on `main`, passes here.\n- `finds the fenced JSON after a sentence with braces`: passes on both. It protects the case that the new order could have broken.\n\n`npm run check` is green. I have not run `npm run smoke`, and this adds no case to it.\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request opened is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-22T15:55:22.893Z",
+  "updatedAt": "2026-12-22T15:55:22.893Z"
+}
