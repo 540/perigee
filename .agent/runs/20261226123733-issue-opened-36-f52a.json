@@ -29,24 +29,12 @@
     "wontfix"
   ],
   "openPullRequests": [],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "mayClose": {
-    "issues": true,
-    "ownPullRequests": false
-  },
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-26T12:37:34.259Z",
-  "updatedAt": "2026-12-26T12:38:57.269Z",
+  "notices": [
+    {
+      "at": "2026-12-26T12:39:09.577Z",
+      "text": "Triaging #36: confirmed in code, commenting"
+    }
+  ],
   "steps": [
     {
       "at": "2026-12-26T12:38:56.656Z",
@@ -54,6 +42,27 @@
       "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.log…",
       "tool": "toolu_011nrVxewfMC6jfR53Fmi5j4",
       "description": "Start background sync, list open issues, find FailureDetails"
+    },
+    {
+      "at": "2026-12-26T12:38:59.806Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 95,120p src/backends/backend.…",
+      "tool": "toolu_019tbAaw4VobmJfq2pc8guad",
+      "description": "Read FailureDetails type and agent-end writers"
+    },
+    {
+      "at": "2026-12-26T12:39:03.076Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 255,295p src/runtime/run-work…",
+      "tool": "toolu_01U6bTBifTf7vda1tF4LoFNY",
+      "description": "Read where agent-end is recorded for success and failure"
+    },
+    {
+      "at": "2026-12-26T12:39:09.577Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P='…/predictable-runtime-installed/b…",
+      "tool": "toolu_01Pw4VAX9MFa1nWNxVEjaAMR",
+      "description": "Notify and post a confirming triage comment on issue 36"
     }
   ],
   "commands": [
@@ -125,5 +134,22 @@
       }
     ],
     "truncated": false
-  }
+  },
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "mayClose": {
+    "issues": true,
+    "ownPullRequests": false
+  },
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-26T12:37:34.259Z",
+  "updatedAt": "2026-12-26T12:39:10.295Z"
 }
