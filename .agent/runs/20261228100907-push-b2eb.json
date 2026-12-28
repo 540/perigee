@@ -35,6 +35,72 @@
       "text": "Push on main: reviewing specs for src against the code; defects are left to a person"
     }
   ],
+  "steps": [
+    {
+      "at": "2026-12-28T10:10:04.000Z",
+      "verb": "Ran",
+      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
+      "tool": "toolu_01HKn3Rcd5bwVtGUfSShRuDt",
+      "description": "Start background sync, check time, look at repo and recent commits"
+    },
+    {
+      "at": "2026-12-28T10:10:07.144Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git show c4e5710 -- src/backends/ope…",
+      "tool": "toolu_01MJXJoxnX3YQS41NQWdqZDC",
+      "description": "Show the opencode fix diff and its spec page"
+    },
+    {
+      "at": "2026-12-28T10:10:13.420Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_011n2aeeFT1GtGQNEp62u8yK",
+      "description": "Notify, list spec commands, peek at sync progress"
+    },
+    {
+      "at": "2026-12-28T10:11:15.665Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "tool": "toolu_01ViEz7ceM34Ch3KCgdyhp9S",
+      "description": "Summarise the sync result's top-level fields",
+      "failed": true
+    },
+    {
+      "at": "2026-12-28T10:11:18.782Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; head -c 300 tmp/sync.json; echo; gre…",
+      "tool": "toolu_01JYYHDYt5tSRXxHxvH819NK",
+      "description": "Inspect sync output header and key counters"
+    },
+    {
+      "at": "2026-12-28T10:11:21.908Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01Nc4PLyrmz9Mh9qHdakcCZ1",
+      "description": "Show sync summary, owed tests, and specs lacking summaries"
+    },
+    {
+      "at": "2026-12-28T10:11:25.004Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01V4KGqqQHdhKAvkdnx4JQdb",
+      "description": "List specs as JSON to find undocumented ones"
+    },
+    {
+      "at": "2026-12-28T10:11:28.111Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; for f in $(find specs -name '*.ts.sp…",
+      "tool": "toolu_011ynx1rmEqBFNB5kpADrXNC",
+      "description": "Print the first description line of each per-file spec"
+    },
+    {
+      "at": "2026-12-28T10:11:31.226Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; wc -l src/runtime/semaphore…",
+      "tool": "toolu_01J8JWAU6uVJRi5MeLfePV1x",
+      "description": "Read the semaphore and strict-schema sources"
+    }
+  ],
   "commands": [
     "deep-research",
     "predictable-code:report",
@@ -90,42 +156,6 @@
     "list-agents",
     "team-onboarding"
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-28T10:09:07.888Z",
-  "updatedAt": "2026-12-28T10:10:14.116Z",
-  "steps": [
-    {
-      "at": "2026-12-28T10:10:04.000Z",
-      "verb": "Ran",
-      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
-      "tool": "toolu_01HKn3Rcd5bwVtGUfSShRuDt",
-      "description": "Start background sync, check time, look at repo and recent commits"
-    },
-    {
-      "at": "2026-12-28T10:10:07.144Z",
-      "verb": "Ran",
-      "detail": "cd …/work/perigee/perigee; git show c4e5710 -- src/backends/ope…",
-      "tool": "toolu_01MJXJoxnX3YQS41NQWdqZDC",
-      "description": "Show the opencode fix diff and its spec page"
-    },
-    {
-      "at": "2026-12-28T10:10:13.420Z",
-      "verb": "Ran",
-      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
-      "tool": "toolu_011n2aeeFT1GtGQNEp62u8yK",
-      "description": "Notify, list spec commands, peek at sync progress"
-    }
-  ],
   "changes": {
     "at": "2026-12-28T10:10:10.269Z",
     "base": "6982e8432907598259a5c5c2dfc3246ff0f3c8d0",
@@ -148,5 +178,18 @@
       }
     ],
     "truncated": false
-  }
+  },
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-28T10:09:07.888Z",
+  "updatedAt": "2026-12-28T10:11:31.950Z"
 }
