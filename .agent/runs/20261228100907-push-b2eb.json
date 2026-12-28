@@ -134,6 +134,34 @@
       "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
       "tool": "toolu_01Pys68v1b8FVmDsHtVvzGkn",
       "description": "Queue new descriptions for the strict-schema and resolve-workflow specs"
+    },
+    {
+      "at": "2026-12-28T10:12:02.449Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 40,100p src/runtime/process-g…",
+      "tool": "toolu_01KgcAofcHkPYrMEkDUSBE7M",
+      "description": "Read the process-groups tests to bound the description"
+    },
+    {
+      "at": "2026-12-28T10:12:08.674Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01UvHiZDSo8iJvJqBupchsdT",
+      "description": "Queue a new description for the process-groups spec"
+    },
+    {
+      "at": "2026-12-28T10:12:11.794Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rn \"cleanupRunProcessGroups\\",
+      "tool": "toolu_01AXWoxoQVSft1FWHovjwEE9",
+      "description": "Confirm where cleanup and stopProcess are called"
+    },
+    {
+      "at": "2026-12-28T10:12:14.921Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 85,105p src/runtime/execute-r…",
+      "tool": "toolu_01EEhLzTSBTexDBWM2s1KPoH",
+      "description": "Read the call sites of process-group cleanup"
     }
   ],
   "commands": [
@@ -192,9 +220,33 @@
     "team-onboarding"
   ],
   "changes": {
-    "at": "2026-12-28T10:10:10.269Z",
+    "at": "2026-12-28T10:12:11.794Z",
     "base": "6982e8432907598259a5c5c2dfc3246ff0f3c8d0",
     "files": [
+      {
+        "filename": "specs/backends/codex-cli/strict-schema.ts.spec.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 5,
+        "patch": "@@ -9,7 +9,7 @@ predictable: spec\n <!-- predictable:module-summary=Provides a schema-tightening utility that normalizes a JSON-like schema by stripping nulls added during generation, used by the Codex CLI backend when formatting and writing agent schemas. -->\n **Areas:** Codex CLI Backend\n \n-`strict-schema.ts` — Strict-schema. Observed: “`strictSchema` can recurse forever along `items`.” 2 requirements: 2 violated.\n+`strict-schema.ts` adapts a JSON Schema to the strict structured-output mode of `codex exec` and undoes, in the answer, the nulls that adaptation adds. `strictSchema(schema)` returns any value that is not a plain object unchanged. For an object schema with `properties`, it lists every property in `required`, wraps each property that the original `required` did not list in `{ anyOf: [<property>, { type: \"null\" }] }`, and sets `additionalProperties: false`; a property named `properties` is treated as a property, not as a keyword. It applies the same conversion to `items`, to the schemas under `$defs` and `definitions`, and to the branches of `anyOf`, `oneOf` and `allOf`. A combinator is dropped whole when one of its branches has no `type` and only constrains the parent through `properties` or `required`. `withoutAddedNulls(schema, value)` walks the value against the schema and its combinator branches and removes each field whose value is `null` when some branch declares that property and none of the declaring branches requires it; a `null` that a declaring branch requires is kept, and arrays are walked item by item against the `items` of the branches.\n \n ### Declarations\n \n@@ -50,8 +50,6 @@ The recursion precondition must hold.\n \n <!-- predictable:vc=il1.recursion -->\n \n-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/ANL-0045.md -->\n \n ### Behaviours\n@@ -67,6 +65,4 @@ The recursion precondition must hold.\n \n <!-- predictable:vc=site.recursion-along-unproven-link.items.31d18602 -->\n \n-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/BEH-0001.md -->",
+        "patchTruncated": false
+      },
+      {
+        "filename": "specs/loader/resolve-workflow.ts.spec.md",
+        "status": "modified",
+        "additions": 7,
+        "deletions": 7,
+        "patch": "@@ -9,7 +9,7 @@ predictable: spec\n <!-- predictable:module-summary=Resolves a named workflow reference to its concrete script source, searching installed plugins and project locations and raising an error if no matching workflow is found. -->\n **Areas:** Workflow Resolution\n \n-`resolve-workflow.ts` — Resolve-workflow. Can fail: “`resolveWorkflow` can be rejected with the error \"workflow not found:\" when `the length of the candidates equals 0`.” 3 requirements: 1 violated, 2 verified. 3 stated failures.\n+`resolve-workflow.ts` finds a workflow script by path or by name. A request that contains `/` or ends in `.mjs` is a path: it is resolved against the current directory and gives the origin `path`, or throws `workflow not found: <request>` when no file exists there. Otherwise a workflow named in `<repo>/.claude/workflows` (every `.mjs` file except `*.test.mjs`, named by its base name) wins with the origin `repo`. Failing that, the plugins installed in `<CLAUDE_CONFIG_DIR or ~/.claude>/plugins/installed_plugins.json` are searched: a plugin counts when one of its installs has the scope `user` or a `projectPath` equal to the repo, and its workflows are named `<plugin>:<file>` (the plugin id up to `@`). A request with `:` must match that full name; a bare request matches every plugin workflow ending in `:<request>`. No match throws `workflow not found: <request>`, and more than one throws `ambiguous workflow <request>: ` followed by every candidate name. `installedPlugins` gives no plugin when the registry is missing or its `plugins` is not an object. `findWorkflows(repo)` lists the repo workflows followed by the plugin workflows.\n \n ### Declarations\n \n@@ -50,7 +50,7 @@ When `resolveWorkflow` is called, if `the length of the candidates equals 0` the\n \n <!-- predictable:subject=«resolve-workflow».resolveWorkflow -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)\n+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/REQ-0001.md -->\n \n@@ -61,7 +61,7 @@ When `resolveWorkflow` is called, if `the length of the candidates is greater th\n \n <!-- predictable:subject=«resolve-workflow».resolveWorkflow -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)\n+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/REQ-0002.md -->\n \n@@ -78,7 +78,7 @@ When `resolveWorkflow` is called, if `the length of the candidates is greater th\n \n <!-- predictable:vc=il1.null-dereference -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:18-26](../../src/loader/resolve-workflow.ts#L18-L26)\n+- **Code locations:** [src/loader/resolve-workflow.ts:21-34](../../src/loader/resolve-workflow.ts#L21-L34)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0062.md -->\n \n@@ -97,7 +97,7 @@ Calling `resolveWorkflow` can fail with the error `Error`.\n \n <!-- predictable:throws=Error -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)\n+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0063.md -->\n \n@@ -110,7 +110,7 @@ Calling `resolveWorkflow` can fail with the error `Error`.\n \n <!-- predictable:vc=il2.null-dereference -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)\n+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0064.md -->\n \n@@ -127,6 +127,6 @@ Calling `resolveWorkflow` can fail with the error `Error`.\n \n <!-- predictable:vc=site.payload-shape-assumed._dest0.f2cee308 -->\n \n-- **Code locations:** [src/loader/resolve-workflow.ts:18-26](../../src/loader/resolve-workflow.ts#L18-L26)\n+- **Code locations:** [src/loader/resolve-workflow.ts:21-34](../../src/loader/resolve-workflow.ts#L21-L34)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/BEH-0005.md -->",
+        "patchTruncated": false
+      },
+      {
+        "filename": "specs/runtime/process-groups.ts.spec.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "patch": "@@ -9,7 +9,7 @@ predictable: spec\n <!-- predictable:module-summary=Manages tracked OS process groups and their coordinated cleanup, recording start metadata and applying grace, poll, and kill-wait timing to stop processes. -->\n **Areas:** Execution\n \n-`process-groups.ts` — Process-groups. Observed: “At line 65: A failure is caught and cannot be reported.” 2 requirements: 2 violated.\n+`process-groups.ts` records the process groups a run starts and kills them when the run ends or is stopped. `recordProcessGroup(runDir, pgid)` appends `{ pgid, startedAt: null }` to `<runDir>/process-groups.jsonl` at once, then appends the line again with the start time `ps -o lstart=` reports, unless `ps` gives none or the run directory is gone. `readProcessGroups(runDir)` gives no group when the file is missing, skips blank and unparsable lines and lines whose `pgid` is not a positive integer, and gives one entry per `pgid`, keeping the last non-empty `startedAt` it read for it. `killProcessGroups(groups, options)` skips each group that is no longer alive or whose leader pid is alive with a start time different from the recorded one (a reused pid), sends SIGTERM to the rest, waits up to `graceMs` (default 5 s, polled every `pollMs`, default 100 ms) for them to die, then sends SIGKILL to the survivors and waits up to `killWaitMs` (default 1 s). `cleanupRunProcessGroups(runDir)` kills the groups recorded in the run directory; `executeRun` calls it when the workflow ends or fails, and `resumeRun` calls it for the groups recorded before the resume. `stopProcess(pid, options)` does nothing for a reused pid or a pid that no longer exists, sends SIGTERM, waits up to `graceMs` (default 12 s), then sends SIGKILL and waits up to `killWaitMs`. `pidAlive` and `groupAlive` treat a signal-0 probe that fails with `EPERM` as alive.\n \n ### Declarations\n ",
+        "patchTruncated": false
+      },
       {
         "filename": ".claude/settings.local.json",
         "status": "added",
@@ -226,5 +278,5 @@
     "model": null
   },
   "startedAt": "2026-12-28T10:09:07.888Z",
-  "updatedAt": "2026-12-28T10:11:56.923Z"
+  "updatedAt": "2026-12-28T10:12:15.678Z"
 }
