@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Provides a schema-tightening utility that normalizes a JSON-like schema by stripping nulls added during generation, used by the Codex CLI backend when formatting and writing agent schemas. -->
 **Areas:** Codex CLI Backend
 
-`strict-schema.ts` — Strict-schema. Observed: “`strictSchema` can recurse forever along `items`.” 2 requirements: 2 violated.
+`strict-schema.ts` adapts a JSON Schema to the strict structured-output mode of `codex exec` and undoes, in the answer, the nulls that adaptation adds. `strictSchema(schema)` returns any value that is not a plain object unchanged. For an object schema with `properties`, it lists every property in `required`, wraps each property that the original `required` did not list in `{ anyOf: [<property>, { type: "null" }] }`, and sets `additionalProperties: false`; a property named `properties` is treated as a property, not as a keyword. It applies the same conversion to `items`, to the schemas under `$defs` and `definitions`, and to the branches of `anyOf`, `oneOf` and `allOf`. A combinator is dropped whole when one of its branches has no `type` and only constrains the parent through `properties` or `required`. `withoutAddedNulls(schema, value)` walks the value against the schema and its combinator branches and removes each field whose value is `null` when some branch declares that property and none of the declaring branches requires it; a `null` that a declaring branch requires is kept, and arrays are walked item by item against the `items` of the branches.
 
 ### Declarations
 
@@ -50,8 +50,6 @@ The recursion precondition must hold.
 
 <!-- predictable:vc=il1.recursion -->
 
-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)
-
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/ANL-0045.md -->
 
 ### Behaviours
@@ -66,7 +64,5 @@ The recursion precondition must hold.
 <!-- predictable:subject=strict-schema.strictSchema -->
 
 <!-- predictable:vc=site.recursion-along-unproven-link.items.31d18602 -->
-
-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/BEH-0001.md -->

@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Resolves a named workflow reference to its concrete script source, searching installed plugins and project locations and raising an error if no matching workflow is found. -->
 **Areas:** Workflow Resolution
 
-`resolve-workflow.ts` — Resolve-workflow. Can fail: “`resolveWorkflow` can be rejected with the error "workflow not found:" when `the length of the candidates equals 0`.” 3 requirements: 1 violated, 2 verified. 3 stated failures.
+`resolve-workflow.ts` finds a workflow script by path or by name. A request that contains `/` or ends in `.mjs` is a path: it is resolved against the current directory and gives the origin `path`, or throws `workflow not found: <request>` when no file exists there. Otherwise a workflow named in `<repo>/.claude/workflows` (every `.mjs` file except `*.test.mjs`, named by its base name) wins with the origin `repo`. Failing that, the plugins installed in `<CLAUDE_CONFIG_DIR or ~/.claude>/plugins/installed_plugins.json` are searched: a plugin counts when one of its installs has the scope `user` or a `projectPath` equal to the repo, and its workflows are named `<plugin>:<file>` (the plugin id up to `@`). A request with `:` must match that full name; a bare request matches every plugin workflow ending in `:<request>`. No match throws `workflow not found: <request>`, and more than one throws `ambiguous workflow <request>: ` followed by every candidate name. `installedPlugins` gives no plugin when the registry is missing or its `plugins` is not an object. `findWorkflows(repo)` lists the repo workflows followed by the plugin workflows.
 
 ### Declarations
 
@@ -50,7 +50,7 @@ When `resolveWorkflow` is called, if `the length of the candidates equals 0` the
 
 <!-- predictable:subject=«resolve-workflow».resolveWorkflow -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)
+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/REQ-0001.md -->
 
@@ -61,7 +61,7 @@ When `resolveWorkflow` is called, if `the length of the candidates is greater th
 
 <!-- predictable:subject=«resolve-workflow».resolveWorkflow -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)
+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/REQ-0002.md -->
 
@@ -78,7 +78,7 @@ When `resolveWorkflow` is called, if `the length of the candidates is greater th
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:18-26](../../src/loader/resolve-workflow.ts#L18-L26)
+- **Code locations:** [src/loader/resolve-workflow.ts:21-34](../../src/loader/resolve-workflow.ts#L21-L34)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0062.md -->
 
@@ -97,7 +97,7 @@ Calling `resolveWorkflow` can fail with the error `Error`.
 
 <!-- predictable:throws=Error -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)
+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0063.md -->
 
@@ -110,7 +110,7 @@ Calling `resolveWorkflow` can fail with the error `Error`.
 
 <!-- predictable:vc=il2.null-dereference -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:39-55](../../src/loader/resolve-workflow.ts#L39-L55)
+- **Code locations:** [src/loader/resolve-workflow.ts:47-63](../../src/loader/resolve-workflow.ts#L47-L63)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/ANL-0064.md -->
 
@@ -127,6 +127,6 @@ Calling `resolveWorkflow` can fail with the error `Error`.
 
 <!-- predictable:vc=site.payload-shape-assumed._dest0.f2cee308 -->
 
-- **Code locations:** [src/loader/resolve-workflow.ts:18-26](../../src/loader/resolve-workflow.ts#L18-L26)
+- **Code locations:** [src/loader/resolve-workflow.ts:21-34](../../src/loader/resolve-workflow.ts#L21-L34)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-061/BEH-0005.md -->
