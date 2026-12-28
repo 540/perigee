@@ -90,4 +90,5 @@
   {"parent": null,
    "name": "Testing Fakes",
    "description":
-   "Stand-in versions of Claude, Codex, Opencode, and git used to test workflows without calling the real tools."}]}
+   "Stand-in versions of Claude, Codex, Opencode, and git used to test workflows without calling the real tools."},
+  {"parent": null, "name": "Antigravity CLI Backend", "description": ""}]}

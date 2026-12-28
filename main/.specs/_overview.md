@@ -3,7 +3,7 @@ predictable: overview
 ---
 ## Project overview
 
-`src` is made of 10 areas — backends, cli, config, differential, exec, journal, loader, routes, runtime and testing — plus the project root, described area by area below. This run looked at `src` only — `tools` (4 source files) are in this repository and were not examined, so nothing below describes them. At run time it is built on `ajv` (imported by 3 of its modules) and `acorn` (1), as `package.json` lists them. Written by the run of 2026-12-28T10:05:07+00:00[UTC].
+`src` is made of 10 areas — backends, cli, config, differential, exec, journal, loader, routes, runtime and testing — plus the project root, described area by area below. This run looked at `src` only — `tools` (4 source files) are in this repository and were not examined, so nothing below describes them. At run time it is built on `ajv` (imported by 3 of its modules) and `acorn` (1), as `package.json` lists them. Written by the run of 2026-12-28T10:08:33+00:00[UTC].
 
 `main` — “Perigee runs Claude Code workflows (the `.mjs` scripts of the `Workflow` tool) outside a Claude Code session.” 49 modules. 22 carry an inferred requirement, 56 requirements: 21 violated, 35 verified. 101 stated failures. Here `verified` means the operation performs that check in its own code, read from the code — nothing in this run was proved as a theorem.
 
