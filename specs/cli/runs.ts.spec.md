@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Documents the Runs module, which models individual workflow run records and facts, exposing inspection utilities used by the CLI and watch logic to check run state such as pid liveness and journal closure. -->
 **Areas:** Run Directory, Run Watching, Run Listing
 
-`runs.ts` — Runs. Checks: “`runs.inspectRun` only works when `end` is not null.” 2 requirements: 1 violated, 1 verified.
+`runs.ts` tells the state of a run and lists the runs. `runState(facts)` gives the `status` of the `run-end` event when the journal is closed by one, else `running` when the pid of the run is alive and `orphaned` when it is not. `inspectRun(runDir)` reads `run.json` and `journal.jsonl` of the run directory, probes the recorded `pid` with `pidAlive` (re-exported from `process-groups.ts`), and gives the metadata, the events and that state; the journal is closed when its last event is `run-end`. `listRuns(stateDir)` inspects every directory under `<stateDir>/runs` that has a `journal.jsonl`, sorts them by `startedAt`, oldest first, and writes to stdout a table with the header `RUN WORKFLOW REPO STATE STARTED`, one row per run with its `runId`, workflow, repo, state and start date, columns padded to their widest cell and separated by two spaces, trailing spaces trimmed. With no runs directory it writes only the header.
 
 ### Declarations
 
@@ -48,7 +48,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=il1.null-dereference -->
 
-- **Code locations:** [src/cli/runs.ts:21-32](../../src/cli/runs.ts#L21-L32)
+- **Code locations:** [src/cli/runs.ts:15-26](../../src/cli/runs.ts#L15-L26)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-064/ANL-0053.md -->
 
@@ -65,6 +65,6 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 <!-- predictable:vc=site.payload-shape-assumed.metadata.b6a66cd3 -->
 
-- **Code locations:** [src/cli/runs.ts:21-32](../../src/cli/runs.ts#L21-L32)
+- **Code locations:** [src/cli/runs.ts:15-26](../../src/cli/runs.ts#L15-L26)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-064/BEH-0003.md -->
