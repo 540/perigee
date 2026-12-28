@@ -11,8 +11,8 @@
     "sha": "b8ddd2c647911f66ebd0b1e96f099eab774bd32e",
     "body": "The analysis of main at b8ddd2c647911f66ebd0b1e96f099eab774bd32e reports 11 defects. Fix them, proposing each verified fix as a pull request."
   },
-  "state": "running",
-  "reason": null,
+  "state": "nothing",
+  "reason": "the run recorded no action",
   "instructions": {
     "agent": "Keep this repository documented, specified and free of defects. React to the event: say what you noticed and what you are about to do, then do it — comment, label, propose a pull request with documentation, specs or a verified fix, or push to the pull request under review — using Predictable Code to analyse, specify and verify. To verify part of the code with an external tool (a model checker, a prover, a property checker), read `predictable tools guide` and hold the tool to the repository with `predictable tools check` before proposing it. Change a spec only through its verbs, never by editing a .spec.md file: a new one with `predictable specs new --no-implement` (you implement it yourself), its description with `predictable specs describe <spec id> --text \"<the whole new description>\"` (which derives its requirements again), a requirement with `predictable specs requirements add|update|remove`. Inside this run `specs describe` is queued: the run applies it after your session ends, before it proposes, onto the proposal you record next with `predictable agent propose` (onto one of its own when you propose none), so still add the tests that cover the new description to that proposal. Every behaviour a spec you propose states must be covered by a test, one you add or one that exists, and checked with `predictable sync` before you propose it. Give every command you run a description: the short sentence in plain words saying what it does and why (Bash's `description`, e.g. \"Build the reproduction and run its test\"). It is what the person following this session reads for each step; the command itself is shown only when they open it. Verify every fix before you propose it with `predictable fix-check`, the one verdict on a fix: in this session a sync is INCREMENTAL — it reuses every engine, IL document and analysed function whose inputs did not change and analyses again only what your edit touched — so it costs a fraction of the first analysis. Never skip it or propose an unverified fix to save time; when time is short, propose fewer fixes, each verified. Your request lists this repository's open pull requests from your earlier runs, with the files each changes: when your change touches a file one of them also changes, propose it with `--stack-on <its number>` so it stacks on it, or say plainly in your reply that the two will conflict; never say two proposals are independent unless that list shows they share no file. A pull request behind or conflicting with its base is yours to bring up to date, whoever's branch it is — a long-running run's own branch included: merge the base into it yourself (never rebase, never force-push), resolve every conflict so both sides' intent holds, regenerate a generated or measured file with the project's own command (or keep one side and say which in your reply), build and test, and push. Never leave one behind or conflicting because it is not yours, and never write that it needs the run or a person to merge it. When only a person can decide something, ask them with `predictable agent ask \"<question>\" --options \"<a>|<b>\"` and wait for the answer — never in a comment on a pull request or issue and never by ending the session with a question, which nobody is told about. You hold no GitHub credential, but `gh` works: every command is run beside you with this repository's own credentials, so whatever they may do you may ask — `gh issue list --label bug`, `gh pr view 12 --json files`, `gh run view 34 --log-failed`, `gh issue comment`, `gh api` and GraphQL. Never merge: say a pull request is ready and a person merges it. Code still reaches a branch only through `predictable agent propose` or `push`. When CI failed, read its log before you change anything. Never open a pull request as a draft and never turn one into a draft, unless the person who started this session asked for a draft in it. Unfinished work is pushed with `predictable agent push` and continued; it is proposed when it is done. A red — a reproduction or catalogue case that fails until its fix exists — is never proposed alone: it travels in the same pull request as the fix that turns it green, and a defect-catalogue case travels with the IL its front end generates for it (`make gen-defect-catalogue LANGS=<language>`). Never merge. This push is your cue to maintain the whole repository, not only what it changed: bring the specs in line with the code, keep the documentation current, and fix defects the analysis reports when a fix verifies (`predictable defects` lists them; `--language csharp,typescript` narrows them to some languages). If the repository has a `MAINTAINING.md` at its root, read it first and follow it: it is how this repository asks to be maintained. Propose each change as its own pull request. If nothing needs doing, say so. You are Maintainer, one agent of this repository's crew; `predictable agent peers` lists the other agents working now and `predictable agent send --to <name> \"<text>\"` messages one (an agent with no live session is woken by it). Your instructions as Maintainer: Do not fix defects. Do not propose a fix for any defect the analysis reports,\nverified or not. A person decides which defects to fix.\n\nKeep the specs: the per-file specs and the capability specs, only for the\nanalysed code folder (src). State only what the code does: check each\nstatement against the code, and do not copy a claim from README.md or docs/\nwithout that check. When the code contradicts a spec, say so in the pull\nrequest and leave the code as it is.\n\nAct only on pull requests that you opened. Never merge, update, rebase, push to,\ncomment on or close a pull request that another author opened, even when a\nperson approved it. If one of them is behind main or has conflicts, leave it.",
     "person": ""
@@ -33,6 +33,57 @@
     {
       "at": "2026-12-28T10:08:04.662Z",
       "text": "No code change in this push; specifying extractJson of the opencode backend (I do not fix defects)"
+    }
+  ],
+  "steps": [
+    {
+      "at": "2026-12-28T10:07:51.173Z",
+      "verb": "Ran",
+      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
+      "tool": "toolu_01RiU1SpbTWaWdSAxy277MDw",
+      "description": "Start the background sync, check time and recent changes"
+    },
+    {
+      "at": "2026-12-28T10:07:54.325Z",
+      "verb": "Ran",
+      "detail": "ls specs specs/*",
+      "tool": "toolu_01E9PmQwHyVxMX8ckPrwzxF1",
+      "description": "List specs and look at the last code change and its spec mentions"
+    },
+    {
+      "at": "2026-12-28T10:07:54.325Z",
+      "verb": "Ran",
+      "detail": "cat specs/backends/opencode-cli/opencode-cli-backend.ts.spec.md…",
+      "tool": "toolu_017ymGjo6e85LBVYSkazbGWb",
+      "description": "Read the opencode backend spec and where extractJson is used"
+    },
+    {
+      "at": "2026-12-28T10:07:57.482Z",
+      "verb": "Ran",
+      "detail": "sed -n 380,415p src/backends/opencode-cli/opencode-cli-backend.…",
+      "tool": "toolu_018g7tfUp9XerrbJeLZXgGac",
+      "description": "Read the extractJson tests and its caller"
+    },
+    {
+      "at": "2026-12-28T10:08:04.662Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
+      "tool": "toolu_01JxSW2rJEhFUDB4izSkY2mK",
+      "description": "Notify the plan, check the repair problem is tested, peek at the sync"
+    },
+    {
+      "at": "2026-12-28T10:08:07.801Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P specs des…",
+      "tool": "toolu_01Lnzzb3AskoGBRKhCYZBQ77",
+      "description": "Queue the new description of the opencode backend spec with extractJson"
+    },
+    {
+      "at": "2026-12-28T10:08:14.071Z",
+      "verb": "Ran",
+      "detail": "git status --short",
+      "tool": "toolu_014Fd6dqbyx1uxpZMszKaP7B",
+      "description": "Confirm the tree is clean and write the reply"
     }
   ],
   "commands": [
@@ -90,60 +141,18 @@
     "list-agents",
     "team-onboarding"
   ],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-28T10:06:47.897Z",
-  "updatedAt": "2026-12-28T10:08:05.372Z",
-  "steps": [
-    {
-      "at": "2026-12-28T10:07:51.173Z",
-      "verb": "Ran",
-      "detail": "(…/predictable-plugin/bin/predictable sync --json > tmp/sync.js…",
-      "tool": "toolu_01RiU1SpbTWaWdSAxy277MDw",
-      "description": "Start the background sync, check time and recent changes"
-    },
-    {
-      "at": "2026-12-28T10:07:54.325Z",
-      "verb": "Ran",
-      "detail": "ls specs specs/*",
-      "tool": "toolu_01E9PmQwHyVxMX8ckPrwzxF1",
-      "description": "List specs and look at the last code change and its spec mentions"
-    },
-    {
-      "at": "2026-12-28T10:07:54.325Z",
-      "verb": "Ran",
-      "detail": "cat specs/backends/opencode-cli/opencode-cli-backend.ts.spec.md…",
-      "tool": "toolu_017ymGjo6e85LBVYSkazbGWb",
-      "description": "Read the opencode backend spec and where extractJson is used"
-    },
-    {
-      "at": "2026-12-28T10:07:57.482Z",
-      "verb": "Ran",
-      "detail": "sed -n 380,415p src/backends/opencode-cli/opencode-cli-backend.…",
-      "tool": "toolu_018g7tfUp9XerrbJeLZXgGac",
-      "description": "Read the extractJson tests and its caller"
-    },
-    {
-      "at": "2026-12-28T10:08:04.662Z",
-      "verb": "Ran",
-      "detail": "P=…/predictable-runtime-installed/bin/predictable; $P agent not…",
-      "tool": "toolu_01JxSW2rJEhFUDB4izSkY2mK",
-      "description": "Notify the plan, check the repair problem is tested, peek at the sync"
-    }
-  ],
   "changes": {
-    "at": "2026-12-28T10:07:57.481Z",
+    "at": "2026-12-28T10:08:10.947Z",
     "base": "b8ddd2c647911f66ebd0b1e96f099eab774bd32e",
     "files": [
+      {
+        "filename": "specs/backends/opencode-cli/opencode-cli-backend.ts.spec.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 12,
+        "patch": "@@ -11,6 +11,8 @@ predictable: spec\n \n `modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `opencode` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.\n \n+`extractJson(text)` reads the JSON of an answer by trying four candidates in order and taking the first that `JSON.parse` accepts: the whole text; the text from its first `{` to its last `}`; the body of its first code fence (three backticks, optionally followed by `json`); and that body from its first `{` to its last `}`. It gives `{ ok: true, value }` for the first that parses, and `{ ok: false }` when none does. Because the fence is tried last, a valid JSON answer that has a code fence inside one of its strings is read whole, and a fenced answer after a sentence that has braces is still read from its fence. When the answer of a turn with a schema is not JSON, the backend asks again with the problem `the answer is not JSON`.\n+\n ### Declarations\n \n `RateLimited` — Declares 1 operation:\n@@ -241,8 +243,6 @@ When `configContent` is called, if `the system equals the undefined` then the ca\n \n <!-- predictable:vc=il1.null-dereference -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:224-227](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L224-L227)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0047.md -->\n \n #### OpencodeCliBackend.run <!-- predictable:group -->\n@@ -260,8 +260,6 @@ When `configContent` is called, if `the system equals the undefined` then the ca\n \n <!-- predictable:canonical=`OpencodeCliBackend.run` only works when the `schema` of `request` is present and is not empty, zero or false or the `message` of `work` is not null. -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0048.md -->\n \n ##### ANL-0049 [implemented, verified]\n@@ -277,8 +275,6 @@ When `configContent` is called, if `the system equals the undefined` then the ca\n \n <!-- predictable:canonical=`OpencodeCliBackend.run` only works when the `schema` of `request` is missing, empty, zero or false or the `ok` of `result` is present and is not empty, zero or false or `attempt` is not equal to 3 and the `sessionId` of `work` is present and is not empty, zero or false. -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:229-250](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L229-L250)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0049.md -->\n \n #### opencode-cli-backend.configContent <!-- predictable:group -->\n@@ -294,8 +290,6 @@ Calling `configContent` can fail with the error `error`.\n \n <!-- predictable:throws=error -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:114-127](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L114-L127)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0050.md -->\n \n #### opencode-cli-backend.retryAfterMs <!-- predictable:group -->\n@@ -309,8 +303,6 @@ Calling `configContent` can fail with the error `error`.\n \n <!-- predictable:vc=il1.null-dereference -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:82-85](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L82-L85)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0051.md -->\n \n #### opencode-cli-backend.sleep <!-- predictable:group -->\n@@ -324,6 +316,4 @@ Calling `configContent` can fail with the error `error`.\n \n <!-- predictable:vc=il1.null-dereference -->\n \n-- **Code locations:** [src/backends/opencode-cli/opencode-cli-backend.ts:87-94](../../../src/backends/opencode-cli/opencode-cli-backend.ts#L87-L94)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-055/ANL-0052.md -->",
+        "patchTruncated": false
+      },
       {
         "filename": ".claude/settings.local.json",
         "status": "added",
@@ -250,5 +259,18 @@
       }
     ],
     "truncated": false
-  }
+  },
+  "messages": [],
+  "actions": [],
+  "title": "Specified opencode extractJson",
+  "summary": "Queued SPEC-055 description stating extractJson's candidate order and fence handling (covered by existing extractJson tests); fixed no defects per Maintainer role.",
+  "runUrl": "https://github.com/540/perigee/actions/runs/52272448162",
+  "reportMistakes": true,
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-28T10:06:47.897Z",
+  "updatedAt": "2026-12-28T10:08:23.716Z"
 }
