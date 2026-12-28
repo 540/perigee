@@ -217,6 +217,41 @@
       "detail": "cd …/work/perigee/perigee; git status --short; …/predictable-ru…",
       "tool": "toolu_01DCcyVt3tbA3xedGxMaYrrW",
       "description": "Propose the four spec descriptions with the new semaphore test"
+    },
+    {
+      "at": "2026-12-28T10:13:03.382Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; wc -l src/config/config.ts src/cli/r…",
+      "tool": "toolu_01B2ZxKf8dG9uJY44xbxEkbg",
+      "description": "Read the runs and config sources"
+    },
+    {
+      "at": "2026-12-28T10:13:03.382Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; ls src/config src/cli; grep -rn \"tes…",
+      "tool": "toolu_01BqWf3ZqLqSZqwQfWvA3JxL",
+      "description": "List config tests and tests touching runs.ts"
+    },
+    {
+      "at": "2026-12-28T10:13:12.760Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01XYvWGMRJvoetg6xWvS3vmk",
+      "description": "Queue a description for the config spec"
+    },
+    {
+      "at": "2026-12-28T10:13:15.882Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -n \"agentTimeoutMinutes\\",
+      "tool": "toolu_012HeygrbgP5QvU3BbHGojQi",
+      "description": "Confirm the CLI flag names feeding loadConfig and runs tests"
+    },
+    {
+      "at": "2026-12-28T10:13:25.239Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_017u7PrfuYsFaNreofmYXuWy",
+      "description": "Requeue the config description and queue the runs description"
     }
   ],
   "commands": [
@@ -275,7 +310,7 @@
     "team-onboarding"
   ],
   "changes": {
-    "at": "2026-12-28T10:12:55.497Z",
+    "at": "2026-12-28T10:13:25.240Z",
     "base": "6982e8432907598259a5c5c2dfc3246ff0f3c8d0",
     "files": [
       {
@@ -284,6 +319,14 @@
         "additions": 1,
         "deletions": 5,
         "patch": "@@ -9,7 +9,7 @@ predictable: spec\n <!-- predictable:module-summary=Provides a schema-tightening utility that normalizes a JSON-like schema by stripping nulls added during generation, used by the Codex CLI backend when formatting and writing agent schemas. -->\n **Areas:** Codex CLI Backend\n \n-`strict-schema.ts` — Strict-schema. Observed: “`strictSchema` can recurse forever along `items`.” 2 requirements: 2 violated.\n+`strict-schema.ts` adapts a JSON Schema to the strict structured-output mode of `codex exec` and undoes, in the answer, the nulls that adaptation adds. `strictSchema(schema)` returns any value that is not a plain object unchanged. For an object schema with `properties`, it lists every property in `required`, wraps each property that the original `required` did not list in `{ anyOf: [<property>, { type: \"null\" }] }`, and sets `additionalProperties: false`; a property named `properties` is treated as a property, not as a keyword. It applies the same conversion to `items`, to the schemas under `$defs` and `definitions`, and to the branches of `anyOf`, `oneOf` and `allOf`. A combinator is dropped whole when one of its branches has no `type` and only constrains the parent through `properties` or `required`. `withoutAddedNulls(schema, value)` walks the value against the schema and its combinator branches and removes each field whose value is `null` when some branch declares that property and none of the declaring branches requires it; a `null` that a declaring branch requires is kept, and arrays are walked item by item against the `items` of the branches.\n \n ### Declarations\n \n@@ -50,8 +50,6 @@ The recursion precondition must hold.\n \n <!-- predictable:vc=il1.recursion -->\n \n-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/ANL-0045.md -->\n \n ### Behaviours\n@@ -67,6 +65,4 @@ The recursion precondition must hold.\n \n <!-- predictable:vc=site.recursion-along-unproven-link.items.31d18602 -->\n \n-- **Code locations:** [src/backends/codex-cli/strict-schema.ts:36-51](../../../src/backends/codex-cli/strict-schema.ts#L36-L51)\n-\n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-063/BEH-0001.md -->",
+        "patchTruncated": false
+      },
+      {
+        "filename": "specs/config/config.ts.spec.md",
+        "status": "modified",
+        "additions": 4,
+        "deletions": 8,
+        "patch": "@@ -9,11 +9,7 @@ predictable: spec\n <!-- predictable:module-summary=Loads and validates the project configuration, including per-backend settings for the Claude, Codex, and Opencode CLI backends, that governs how workflow runs behave. -->\n **Areas:** Config\n \n-`config.ts` — Config. Checks: “`loadConfig` throws `Error` unless `validate`(`file`) returns true.” and 1 more. 2 requirements: 2 verified. 1 stated failure.\n-\n-`loadConfig(stateDir, flags)` reads `config.json` of `stateDir` (no file is an empty config) and fails with `invalid config <path>: …` when it does not match the schema. The `settingSources` of `claude-cli` must be a non-empty list of distinct names from `SETTING_SOURCES` (`user`, `project`, `local`); `flags.settingSources`, when given, replaces the one of the file, and with neither the effective value is `null`.\n-\n-The `antigravity-cli` entry takes `binary`, `concurrency`, `mode` (`accept-edits`, `auto` or `plan`), `skipPermissions` and `model`; `--dangerously-skip-permissions` sets its `skipPermissions`, as it sets `bypassPermissions` for `claude-cli`, `danger-full-access` for `codex-cli` and `autoApprove` for `opencode-cli`. `BACKEND_NAMES`, and with it the backends a route can name, includes `antigravity-cli`.\n+`loadConfig(stateDir, flags)` reads `<stateDir>/config.json`, or an empty object when the file is missing, and validates it against a closed schema: only the keys `backends` (with `claude-cli`, `codex-cli`, `opencode-cli` and `antigravity-cli`), `maxConcurrency`, `maxAgents` and `agentTimeoutMinutes` are allowed, counts are integers of at least 1, `agentTimeoutMinutes` is a number above 0, and each backend accepts only its own keys and enum values. An invalid file throws `invalid config <path>: ` followed by every problem joined with `; ` (an unknown key reads `unknown key <path>/<key>`, an enum reads `<path> must be one of …`). `claude-cli` with `auth: \"api-key\"` and no `ANTHROPIC_API_KEY` in the environment throws as well. Each backend gets its defaults overlaid by the file; the defaults are `maxConcurrency` 16, `maxAgents` 1000, `agentTimeoutMinutes` 60 and no default model. The flags then win over the file: `concurrency` (`--concurrency`) sets the `concurrency` of every backend (not `maxConcurrency`), `model` (`--model`) sets the default model of every backend, `agentTimeoutMinutes` (`--agent-timeout`) sets the timeout, and `skipPermissions` (`--dangerously-skip-permissions`) gives `claude-cli` the permission mode `bypassPermissions` (over `--permission-mode`), `codex-cli` the sandbox `danger-full-access`, and `opencode-cli` `autoApprove` and `antigravity-cli` `skipPermissions` true. The forbidden tools of `claude-cli` are the union, without duplicates, of its defaults, the file and every `--disallowed-tools` flag; `--setting-sources` replaces those of the file. `configuredRunOptions(config, routes)` builds one backend of each kind with its settings and its configured model as default model, uses `claude-cli` as the default backend, converts the timeout to milliseconds, and records the config with the path of the routes file (or null) as `effectiveConfig`.\n \n ### Declarations\n \n@@ -51,7 +47,7 @@ Calling `loadConfig` can fail with the error \"invalid config\".\n \n <!-- predictable:subject=config.loadConfig -->\n \n-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)\n+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/REQ-0001.md -->\n \n@@ -72,7 +68,7 @@ Calling `loadConfig` can fail with the error \"invalid config\".\n \n <!-- predictable:canonical=`config.loadConfig` only works when `validate`(`file`) returns true. -->\n \n-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)\n+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0055.md -->\n \n@@ -89,6 +85,6 @@ Calling `loadConfig` can fail with the error \"invalid config\".\n \n <!-- predictable:canonical=`config.loadConfig` only works when it is not the case that (`validate`(`file`) returns true and the `auth` of `claude` is equal to \"api-key\" and the `ANTHROPIC_API_KEY` of the `env` of `process` is missing, empty, zero or false). -->\n \n-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)\n+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)\n \n <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0056.md -->",
         "patchTruncated": false
       },
       {
@@ -349,5 +392,5 @@
     "model": null
   },
   "startedAt": "2026-12-28T10:09:07.888Z",
-  "updatedAt": "2026-12-28T10:12:56.177Z"
+  "updatedAt": "2026-12-28T10:13:25.930Z"
 }
