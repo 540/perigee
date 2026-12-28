@@ -1,0 +1,30 @@
+{
+  "id": "20261228100524-security-alert-110-c651",
+  "event": {
+    "kind": "security-alert",
+    "number": 110,
+    "title": "Code scanning: A call may pass arguments that violate the called method's requirement.",
+    "author": "",
+    "url": "https://github.com/540/perigee/security/code-scanning/110",
+    "ref": "main",
+    "sha": null,
+    "body": "Code scanning: A call may pass arguments that violate the called method's requirement.",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Security alert is turned off for the agent",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-28T10:05:24.527Z",
+  "updatedAt": "2026-12-28T10:05:24.527Z"
+}
