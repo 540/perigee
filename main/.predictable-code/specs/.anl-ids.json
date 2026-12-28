@@ -151,5 +151,8 @@
    "id": "ANL-0060"},
   {"key":
    "runtime/run-workflow.ts|runWithTimeout.lambda_197_25|il1.domain-guard",
-   "id": "ANL-0061"}],
- "next": 62}
+   "id": "ANL-0061"},
+  {"key":
+   "backends/agent-definition.ts|agent-definition.agentsWithStructuredOutput|il1.null-dereference",
+   "id": "ANL-0062"}],
+ "next": 63}
