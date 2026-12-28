@@ -61,9 +61,9 @@
       "at": "2026-12-28T10:11:15.665Z",
       "verb": "Ran",
       "detail": "cd …/work/perigee/perigee; python3 -c \"",
+      "failed": true,
       "tool": "toolu_01ViEz7ceM34Ch3KCgdyhp9S",
-      "description": "Summarise the sync result's top-level fields",
-      "failed": true
+      "description": "Summarise the sync result's top-level fields"
     },
     {
       "at": "2026-12-28T10:11:18.782Z",
@@ -99,6 +99,41 @@
       "detail": "cd …/work/perigee/perigee; date -u; wc -l src/runtime/semaphore…",
       "tool": "toolu_01J8JWAU6uVJRi5MeLfePV1x",
       "description": "Read the semaphore and strict-schema sources"
+    },
+    {
+      "at": "2026-12-28T10:11:34.406Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; cat src/runtime/process-groups.ts sr…",
+      "tool": "toolu_019dZ5yWCGCc19xZ1zJrcDvM",
+      "description": "Read process-groups and resolve-workflow sources"
+    },
+    {
+      "at": "2026-12-28T10:11:37.543Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; ls src/runtime/ src/backends/codex-c…",
+      "tool": "toolu_01VciwFKmYeocmbb9KdiyD4x",
+      "description": "Find existing tests for the four files to describe"
+    },
+    {
+      "at": "2026-12-28T10:11:43.772Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -n \"test(\\",
+      "tool": "toolu_019x6VJM8iya4DBsbMyytkB9",
+      "description": "Read resolution tests and cases and the strict-schema test fixtures"
+    },
+    {
+      "at": "2026-12-28T10:11:46.874Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; sed -n 1,70p src/loader/__cases__/re…",
+      "tool": "toolu_01UwZ3H3P9rVcuuqZGAGwbBr",
+      "description": "Check resolution case outcomes and strictSchema test assertions"
+    },
+    {
+      "at": "2026-12-28T10:11:56.207Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01Pys68v1b8FVmDsHtVvzGkn",
+      "description": "Queue new descriptions for the strict-schema and resolve-workflow specs"
     }
   ],
   "commands": [
@@ -191,5 +226,5 @@
     "model": null
   },
   "startedAt": "2026-12-28T10:09:07.888Z",
-  "updatedAt": "2026-12-28T10:11:31.950Z"
+  "updatedAt": "2026-12-28T10:11:56.923Z"
 }
