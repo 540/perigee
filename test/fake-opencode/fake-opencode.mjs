@@ -1,4 +1,5 @@
 import { appendFileSync, existsSync, readFileSync, writeSync } from 'node:fs'
+import { isAbsolute } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const stdin = readFileSync(0, 'utf8')
@@ -12,6 +13,10 @@ const call = {
   runPid: process.env.PERIGEE_RUN_PID ?? null,
   config: process.env.OPENCODE_CONFIG_CONTENT ?? null,
 }
+const instructions = call.config ? (JSON.parse(call.config).instructions ?? []) : []
+call.instructionFiles = Object.fromEntries(
+  instructions.filter((file) => isAbsolute(file) && existsSync(file)).map((file) => [file, readFileSync(file, 'utf8')]),
+)
 appendFileSync(record, `${JSON.stringify(call)}\n`)
 
 const turns = JSON.parse(readFileSync(process.env.FAKE_OPENCODE_TURNS, 'utf8'))
