@@ -154,5 +154,8 @@
    "id": "ANL-0061"},
   {"key":
    "backends/agent-definition.ts|agent-definition.agentsWithStructuredOutput|il1.null-dereference",
-   "id": "ANL-0062"}],
- "next": 63}
+   "id": "ANL-0062"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.agentDefinition|il1.domain-guard",
+   "id": "ANL-0063"}],
+ "next": 64}
