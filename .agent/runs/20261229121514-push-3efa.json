@@ -174,9 +174,51 @@
       "at": "2026-12-29T12:18:07.766Z",
       "verb": "Ran",
       "detail": "cd …/work/perigee/perigee; grep -n '\"check\"\\",
+      "failed": true,
       "tool": "toolu_01XU2aySpRQsTnhnUH4agw6D",
-      "description": "Run the failing mutate tests on main without my change",
-      "failed": true
+      "description": "Run the failing mutate tests on main without my change"
+    },
+    {
+      "at": "2026-12-29T12:28:11.346Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git status --short; git stash list; …",
+      "tool": "toolu_01GKpLBATRJxrqcy6iSy1AAf",
+      "description": "Check whether my changes are still stashed"
+    },
+    {
+      "at": "2026-12-29T12:28:11.347Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; grep -rln \"rowExecuted true\" tools s…",
+      "tool": "toolu_018p6gdKXCRP8t8VN4dj2FWX",
+      "description": "Locate the mutate tests while my change sits stashed on clean main"
+    },
+    {
+      "at": "2026-12-29T12:28:14.472Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; timeout 240 node --test tools/mutate…",
+      "tool": "toolu_01CMKYhJ9titpNX3MnC9dWgo",
+      "description": "Run the mutate tests on clean main to see if they fail there too"
+    },
+    {
+      "at": "2026-12-29T12:28:17.587Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git stash pop -q; git status --short…",
+      "tool": "toolu_015NreDKjnTVrHgUaDwLwE1Z",
+      "description": "Restore my changes, read the mutate failure and check main's CI"
+    },
+    {
+      "at": "2026-12-29T12:28:20.720Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; npx tsc --noEmit && npx biome check …",
+      "tool": "toolu_01P7hYtN2m3C67jUEmMDZvYN",
+      "description": "Typecheck, lint and run the opencode backend tests with my change"
+    },
+    {
+      "at": "2026-12-29T12:28:30.115Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; date -u; P=…/predictable-runtime-ins…",
+      "tool": "toolu_01GbxuKmznhtFVwe8FiH8ozk",
+      "description": "Run an incremental sync over my change and list open issues"
     }
   ],
   "commands": [
@@ -235,9 +277,25 @@
     "team-onboarding"
   ],
   "changes": {
-    "at": "2026-12-29T12:18:07.766Z",
+    "at": "2026-12-29T12:28:20.720Z",
     "base": "948d2bf41d3722e19a1da70c7731d3a471b270a8",
     "files": [
+      {
+        "filename": "specs/backend-prompt-texts.spec.md",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 1,
+        "patch": "@@ -10,6 +10,6 @@ The fixed texts the codex-cli and opencode-cli backends add to what they send th\n \n - SKILL_NOTE of codex-cli tells the agent it runs under Codex, which has no tool named Skill, and that when an instruction names the Skill tool, for example Skill(skill: \"plugin:name\"), it uses the Codex skill with that name instead and never stops because the Skill tool is missing. The codex backend's developer instructions are SKILL_NOTE alone when the request has no agentType, and SKILL_NOTE, a blank line and the agent definition's instructions when it has one.\n - FORMAT_PROMPT of codex-cli is 'Return the result of the work above as one JSON object that matches the output schema. Do not run any more commands.' It is the prompt of the first format turn the codex backend runs after the work turn of a request with a schema.\n-- SKILL_NOTE of opencode-cli tells the agent it runs under opencode, whose skill tool is named skill, and that when an instruction names the Skill tool it calls the skill tool with the part of the name after the colon instead. The opencode backend puts it, then a blank line, before the prompt of a request with no agentType, and before the system text of the agent it writes in the config for a request with one.\n+- SKILL_NOTE of opencode-cli tells the agent it runs under opencode, whose skill tool is named skill, and that when an instruction names the Skill tool it calls the skill tool with the part of the name after the colon instead. The opencode backend puts it, then a blank line, before the prompt of a request with no agentType. For a request with one, it writes SKILL_NOTE, a blank line and the agent definition's instructions to a file agent.md in a new temporary directory, lists that file in the instructions of the config after any CLAUDE.md and .claude/CLAUDE.md of the working directory, declares the agent in the config with mode primary and no system text of its own, so opencode adds the definition to its own system prompt instead of replacing it, and removes the temporary directory when the run ends, whether it succeeded or failed.\n - CONTINUE_PROMPT of opencode-cli says the provider interrupted the last step with a transient error and asks the agent to continue exactly where it stopped without redoing work already done. After a rate-limited attempt whose session can be resumed, the opencode backend sends it in that session in place of the original prompt.\n - STAY_IN_REPO of opencode-cli is the permission rule { action: 'external_directory', resource: '*', effect: 'ask' }; it is the one entry of permissions in every config the opencode backend writes.",
+        "patchTruncated": false
+      },
+      {
+        "filename": "src/backends/opencode-cli/opencode-cli-backend.test.ts",
+        "status": "modified",
+        "additions": 15,
+        "deletions": 0,
+        "patch": "@@ -208,6 +208,21 @@ describe('OpencodeCliBackend', () => {\n     assert.ok(!existsSync(definition))\n   })\n \n+  test('removes the agent definition file when the run of an agent type fails', async () => {\n+    const cwd = makeTempDir()\n+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })\n+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\\nname: reviewer\\n---\\nReview with care.\\n')\n+\n+    await rejectsWith(\n+      backend([recordedTurn('invalid-key', 1)]).run({ prompt: 'uno', cwd, agentType: 'reviewer' }),\n+      'spawn-failed',\n+    )\n+\n+    const [definition] = JSON.parse(String(fake.calls()[0].config)).instructions\n+    assert.equal(fake.calls()[0].instructionFiles[definition], `${SKILL_NOTE}\\n\\nReview with care.`)\n+    assert.ok(!existsSync(definition))\n+  })\n+\n   test('fails before running when the agent type has no definition', async () => {\n     await rejectsWith(\n       backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), agentType: 'ghost' }),",
+        "patchTruncated": false
+      },
       {
         "filename": ".claude/settings.local.json",
         "status": "added",
@@ -273,5 +331,5 @@
     "model": null
   },
   "startedAt": "2026-12-29T12:15:16.499Z",
-  "updatedAt": "2026-12-29T12:28:08.899Z"
+  "updatedAt": "2026-12-29T12:28:30.827Z"
 }
