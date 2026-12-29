@@ -79,6 +79,10 @@
     {
       "at": "2026-12-29T12:29:54.052Z",
       "text": "Looking for a verification tool the analysis does not cover"
+    },
+    {
+      "at": "2026-12-29T12:30:19.099Z",
+      "text": "No verification tool needed: runtime concurrency is small and covered by tests"
     }
   ],
   "steps": [
@@ -130,6 +134,13 @@
       "detail": "head -c 600 tmp/sync.log; echo; grep -oE '\"(verified",
       "tool": "toolu_01PP4JgAcKgV9TUzK6su2UPf",
       "description": "Read the head of the sync output for its verdict"
+    },
+    {
+      "at": "2026-12-29T12:30:19.099Z",
+      "verb": "Ran",
+      "detail": "…/predictable-runtime-installed/bin/predictable agent notify \"N…",
+      "tool": "toolu_01WxdmYghT3ZaKdHRx4hVYyh",
+      "description": "Notify the decision and write the reply file"
     }
   ],
   "commands": [
@@ -222,5 +233,5 @@
     "model": null
   },
   "startedAt": "2026-12-29T12:28:55.799Z",
-  "updatedAt": "2026-12-29T12:30:13.561Z"
+  "updatedAt": "2026-12-29T12:30:19.765Z"
 }
