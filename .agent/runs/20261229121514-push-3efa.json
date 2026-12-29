@@ -65,25 +65,12 @@
       ]
     }
   ],
-  "notices": [],
-  "messages": [],
-  "actions": [],
-  "title": null,
-  "summary": null,
-  "runUrl": null,
-  "reportMistakes": true,
-  "mayClose": {
-    "issues": true,
-    "ownPullRequests": true
-  },
-  "ranAs": {
-    "id": "maintainer",
-    "name": "Maintainer",
-    "model": null
-  },
-  "startedAt": "2026-12-29T12:15:16.499Z",
-  "updatedAt": "2026-12-29T12:16:06.469Z",
-  "steps": [],
+  "notices": [
+    {
+      "at": "2026-12-29T12:16:13.520Z",
+      "text": "Push #42 changed opencode-cli backend; checking its spec and docs"
+    }
+  ],
   "commands": [
     "deep-research",
     "predictable-code:report",
@@ -138,5 +125,61 @@
     "design-revoke",
     "list-agents",
     "team-onboarding"
-  ]
+  ],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "reportMistakes": true,
+  "mayClose": {
+    "issues": true,
+    "ownPullRequests": true
+  },
+  "ranAs": {
+    "id": "maintainer",
+    "name": "Maintainer",
+    "model": null
+  },
+  "startedAt": "2026-12-29T12:15:16.499Z",
+  "updatedAt": "2026-12-29T12:16:14.243Z",
+  "steps": [
+    {
+      "at": "2026-12-29T12:16:10.338Z",
+      "verb": "Ran",
+      "detail": "…/predictable-plugin/bin/predictable sync --json > tmp/sync.jso…",
+      "tool": "toolu_01Eb6qoXPFcdToMUk56xJdwK",
+      "description": "Start the background sync, check the time and see what the push changed",
+      "failed": true
+    },
+    {
+      "at": "2026-12-29T12:16:10.338Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; git show HEAD -- src/backends/openco…",
+      "tool": "toolu_01Eh2ENcYhgwpT7CKR58pJ6t",
+      "description": "Read the pushed change, notify, and list undocumented capabilities"
+    },
+    {
+      "at": "2026-12-29T12:16:13.520Z",
+      "verb": "Ran",
+      "detail": "cd …/work/perigee/perigee; P=…/predictable-runtime-installed/bi…",
+      "tool": "toolu_01RpVHpXyAgMAYiWbLuEvHJN",
+      "description": "Run the documentation check and read the opencode backend spec"
+    }
+  ],
+  "changes": {
+    "at": "2026-12-29T12:16:10.337Z",
+    "base": "948d2bf41d3722e19a1da70c7731d3a471b270a8",
+    "files": [
+      {
+        "filename": ".claude/settings.local.json",
+        "status": "added",
+        "additions": 8,
+        "deletions": 0,
+        "patch": "@@ -0,0 +1,8 @@\n+{\n+  \"statusLine\": {\n+    \"type\": \"command\",\n+    \"command\": \"/home/runner/work/_temp/predictable-plugin/scripts/statusline.sh\",\n+    \"refreshInterval\": 2,\n+    \"padding\": 0\n+  }\n+}",
+        "patchTruncated": false
+      }
+    ],
+    "truncated": false
+  }
 }
