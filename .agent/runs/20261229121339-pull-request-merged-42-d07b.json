@@ -1,0 +1,30 @@
+{
+  "id": "20261229121339-pull-request-merged-42-d07b",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 42,
+    "title": "fix(opencode-cli): keep opencode's system prompt for an agent type",
+    "author": "Manex142",
+    "url": "https://github.com/540/perigee/pull/42",
+    "ref": "main",
+    "sha": "948d2bf41d3722e19a1da70c7731d3a471b270a8",
+    "body": "## Why\n\nWhen a workflow calls `agent(prompt, { agentType })`, the opencode backend defines an opencode agent and puts the Claude agent definition in its `system` field. opencode reads that field as a replacement, not an addition. In opencode 2.3.0 and 2.6.7 the system prompt is built as:\n\n```js\n[agent.system ? agent.system : defaultPrompt(tools), dateEnvAndInstructions]\n```\n\nSo every agent with an `agentType` lost opencode's own base prompt: how to use `edit` and `write`, to prefer dedicated tools over the shell, not to chain shell commands with `echo \"===\"` separators, to run independent tool calls in parallel. The date, the `<env>` block and the `CLAUDE.md` instructions still arrived; only that base prompt was dropped.\n\n`codex-cli` and `antigravity-cli` add the definition to their harness prompt. `opencode-cli` was the only one that replaced it, and nothing showed it.\n\n## What changed\n\nThe definition, with `SKILL_NOTE` in front, is written to a temporary file and passed in `instructions`, after the `CLAUDE.md` files. The opencode agent no longer sets `system`, so opencode keeps its base prompt and adds the definition to it. The file is removed when the agent ends.\n\nThe definition moves from the start of the system prompt to the end of it, after the base prompt and the `CLAUDE.md` instructions. That is the tradeoff: if a model followed a definition less when it comes last, this change would show it.\n\n## How I checked it\n\n- `opencode debug agents`: `build` has no `system` and gets the base prompt; `explore` and `summary` bring their own, which replaces it.\n- A one-agent workflow with an `agentType`, asking the agent whether its system prompt mentions OpenCode and for a keyword that is only in its definition. On `main` it quotes `SKILL_NOTE` and gives the keyword. With this branch it quotes \"You are an AI agent running in OpenCode, a coding agent harness.\" and gives the keyword.\n- 18 triage runs with an open model through opencode, 3 issues × 3 runs × `main` and this branch, launched at the same time: same verdicts and output format, no schema failures, fewer chained `echo` separators, and no difference in time or tokens beyond run-to-run noise. It checks that nothing breaks, not that results improve.\n\n## Tests\n\n- `adds the agent definition to opencode's own system prompt instead of replacing it`: fails on `main`, passes here.\n- `defines the agent type as a primary opencode agent for this process only` now expects the agent without `system`.\n- The fake opencode records the content of each absolute instructions file at call time, because the backend removes it afterwards.\n\n`npm run check` is green. I have not run `npm run smoke`, and this adds no case to it.\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-29T12:13:39.408Z",
+  "updatedAt": "2026-12-29T12:13:39.408Z"
+}
