@@ -208,6 +208,21 @@ describe('OpencodeCliBackend', () => {
     assert.ok(!existsSync(definition))
   })
 
+  test('removes the agent definition file when the run of an agent type fails', async () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
+
+    await rejectsWith(
+      backend([recordedTurn('invalid-key', 1)]).run({ prompt: 'uno', cwd, agentType: 'reviewer' }),
+      'spawn-failed',
+    )
+
+    const [definition] = JSON.parse(String(fake.calls()[0].config)).instructions
+    assert.equal(fake.calls()[0].instructionFiles[definition], `${SKILL_NOTE}\n\nReview with care.`)
+    assert.ok(!existsSync(definition))
+  })
+
   test('fails before running when the agent type has no definition', async () => {
     await rejectsWith(
       backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), agentType: 'ghost' }),
