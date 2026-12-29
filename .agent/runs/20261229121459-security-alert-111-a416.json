@@ -1,0 +1,30 @@
+{
+  "id": "20261229121459-security-alert-111-a416",
+  "event": {
+    "kind": "security-alert",
+    "number": 111,
+    "title": "Code scanning: A path provably reaches a throw, so the code can fail at runtime.",
+    "author": "",
+    "url": "https://github.com/540/perigee/security/code-scanning/111",
+    "ref": "main",
+    "sha": null,
+    "body": "Code scanning: A path provably reaches a throw, so the code can fail at runtime.",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Security alert is turned off for the agent",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-29T12:14:59.355Z",
+  "updatedAt": "2026-12-29T12:14:59.355Z"
+}
