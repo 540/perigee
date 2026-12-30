@@ -13,6 +13,7 @@ import {
   type Backend,
   BackendError,
   countToolCalls,
+  languageNote,
   NO_TOKENS,
   startFailureReason,
 } from '../backend.ts'
@@ -48,6 +49,7 @@ export type OpencodeCliSettings = {
   concurrency: number
   autoApprove: boolean
   variants: Record<string, string>
+  language: string | null
 }
 
 export const OPENCODE_CLI_DEFAULTS: OpencodeCliSettings = {
@@ -55,6 +57,7 @@ export const OPENCODE_CLI_DEFAULTS: OpencodeCliSettings = {
   concurrency: 6,
   autoApprove: false,
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
+  language: null,
 }
 
 export const FORMAT_ATTEMPTS = 3
@@ -112,10 +115,10 @@ const CLAUDE_INSTRUCTIONS = ['CLAUDE.md', join('.claude', 'CLAUDE.md')]
 export const STAY_IN_REPO = { action: 'external_directory', resource: '*', effect: 'ask' }
 
 // Read only with --standalone: the shared background service owns its config and ignores this variable.
-export const configContent = ({ agentType, cwd }: AgentRequest, definitionFile?: string) => {
+export const configContent = ({ agentType, cwd }: AgentRequest, instructionsFile?: string) => {
   const instructions = [
     ...CLAUDE_INSTRUCTIONS.filter((file) => existsSync(join(cwd, file))),
-    ...(definitionFile ? [definitionFile] : []),
+    ...(instructionsFile ? [instructionsFile] : []),
   ]
   return JSON.stringify({
     permissions: [STAY_IN_REPO],
@@ -125,11 +128,12 @@ export const configContent = ({ agentType, cwd }: AgentRequest, definitionFile?:
 }
 
 // An agent's own system field would replace opencode's system prompt; an instructions file is added to it.
-const agentDefinition = ({ agentType, cwd }: AgentRequest) => {
-  if (!agentType) return undefined
+const addedInstructions = ({ agentType, cwd }: AgentRequest, { language }: OpencodeCliSettings) => {
+  const note = language ? [languageNote(language)] : []
+  if (!agentType) return note[0]
   const definition = agentInstructions(agentType, cwd)
   if (definition === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)
-  return `${SKILL_NOTE}\n\n${definition}`
+  return [SKILL_NOTE, ...note, definition].join('\n\n')
 }
 
 const modelRef = ({ model, effort }: AgentRequest, settings: OpencodeCliSettings) => {
@@ -233,13 +237,13 @@ export class OpencodeCliBackend implements Backend {
   }
 
   async run(request: AgentRequest): Promise<AgentResult> {
-    const definition = agentDefinition(request)
-    if (definition === undefined) return this.#run(request, configContent(request))
+    const instructions = addedInstructions(request, this.#settings)
+    if (instructions === undefined) return this.#run(request, configContent(request))
     const dir = mkdtempSync(join(tmpdir(), 'perigee-agent-'))
-    const definitionFile = join(dir, 'agent.md')
-    writeFileSync(definitionFile, definition)
+    const instructionsFile = join(dir, 'agent.md')
+    writeFileSync(instructionsFile, instructions)
     try {
-      return await this.#run(request, configContent(request, definitionFile))
+      return await this.#run(request, configContent(request, instructionsFile))
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

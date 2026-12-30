@@ -19,6 +19,7 @@ const CODEX_DEFAULTS = {
   concurrency: 6,
   sandbox: 'workspace-write',
   formatTimeoutSeconds: 300,
+  language: null,
   model: null,
 }
 const OPENCODE_DEFAULTS = {
@@ -26,6 +27,7 @@ const OPENCODE_DEFAULTS = {
   concurrency: 6,
   autoApprove: false,
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
+  language: null,
   model: null,
 }
 const ANTIGRAVITY_DEFAULTS = {
@@ -33,6 +35,7 @@ const ANTIGRAVITY_DEFAULTS = {
   concurrency: 6,
   mode: 'accept-edits',
   skipPermissions: false,
+  language: null,
   model: null,
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
@@ -183,6 +186,27 @@ describe('configuration', () => {
     assert.ok(!argv.includes('--setting-sources'))
   })
 
+  test('--language reaches every backend, claude beside the output style, and wins over the file', () => {
+    const child = perigee({ config: claudeConfig({ language: 'Deutsch' }), flags: ['--language', 'English'] })
+
+    assert.equal(child.status, 0, child.stderr)
+    const { backends } = child.effective()
+    for (const name of ['claude-cli', 'codex-cli', 'opencode-cli', 'antigravity-cli'])
+      assert.equal(backends[name].language, 'English', name)
+    assert.deepEqual(JSON.parse(argAfter(child.calls()[0].argv, '--settings')), {
+      outputStyle: 'default',
+      language: 'English',
+    })
+  })
+
+  test('an empty language in the file exits 1 before launching any agent', () => {
+    const child = perigee({ config: claudeConfig({ language: '' }) })
+
+    assert.equal(child.status, 1)
+    assert.match(child.stderr, /invalid config .*\/backends\/claude-cli\/language/)
+    assert.equal(child.launched(), false)
+  })
+
   test('--setting-sources with an unknown source exits 1 before launching any agent', () => {
     const child = perigee({ flags: ['--setting-sources', 'project,global'] })
 
@@ -225,6 +249,7 @@ describe('configuration', () => {
           permissionMode: 'acceptEdits',
           disallowedTools: FORBIDDEN,
           settingSources: null,
+          language: null,
           model: null,
         },
         'codex-cli': CODEX_DEFAULTS,
@@ -249,6 +274,7 @@ describe('configuration', () => {
             permissionMode: 'plan',
             disallowedTools: ['Bash', 'Workflow'],
             settingSources: ['project'],
+            language: 'Deutsch',
             model: 'sonnet',
           },
         },
@@ -269,6 +295,7 @@ describe('configuration', () => {
           permissionMode: 'plan',
           disallowedTools: [...FORBIDDEN, 'Bash'],
           settingSources: ['project'],
+          language: 'Deutsch',
           model: 'sonnet',
         },
         'codex-cli': CODEX_DEFAULTS,

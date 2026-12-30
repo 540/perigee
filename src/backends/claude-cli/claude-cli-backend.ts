@@ -45,6 +45,7 @@ export type ClaudeCliSettings = {
   permissionMode: string
   disallowedTools: string[]
   settingSources: string[] | null
+  language: string | null
 }
 
 export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
@@ -54,6 +55,7 @@ export const CLAUDE_CLI_DEFAULTS: ClaudeCliSettings = {
   permissionMode: 'acceptEdits',
   disallowedTools: ['Workflow', 'ScheduleWakeup', 'CronCreate', 'CronDelete', 'RemoteTrigger'],
   settingSources: null,
+  language: null,
 }
 
 export const SETTING_SOURCES = ['user', 'project', 'local']
@@ -81,7 +83,7 @@ const buildArgs = (request: AgentRequest, settings: ClaudeCliSettings) => [
   settings.permissionMode,
   '--no-session-persistence',
   '--settings',
-  JSON.stringify({ outputStyle: 'default' }),
+  JSON.stringify({ outputStyle: 'default', ...(settings.language ? { language: settings.language } : {}) }),
   ...(settings.settingSources ? ['--setting-sources', settings.settingSources.join(',')] : []),
   '--disallowedTools',
   ...settings.disallowedTools,

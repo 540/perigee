@@ -208,6 +208,29 @@ describe('OpencodeCliBackend', () => {
     assert.ok(!existsSync(definition))
   })
 
+  test('asks for the language in an instructions file, not in the prompt, when there is no agent type', async () => {
+    await backend([recordedTurn('text')], { language: 'English' }).run({ prompt: 'uno', cwd: makeTempDir() })
+
+    const call = fake.calls()[0]
+    const [file, ...rest] = JSON.parse(String(call.config)).instructions
+    assert.deepEqual(rest, [])
+    assert.equal(call.instructionFiles[file], 'Write every answer in English.')
+    assert.equal(call.stdin, `${SKILL_NOTE}\n\nuno`)
+    assert.ok(!existsSync(file))
+  })
+
+  test('asks for the language before the agent definition', async () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
+
+    await backend([recordedTurn('text')], { language: 'English' }).run({ prompt: 'uno', cwd, agentType: 'reviewer' })
+
+    const call = fake.calls()[0]
+    const [file] = JSON.parse(String(call.config)).instructions
+    assert.equal(call.instructionFiles[file], `${SKILL_NOTE}\n\nWrite every answer in English.\n\nReview with care.`)
+  })
+
   test('fails before running when the agent type has no definition', async () => {
     await rejectsWith(
       backend([recordedTurn('text')]).run({ prompt: 'uno', cwd: makeTempDir(), agentType: 'ghost' }),
