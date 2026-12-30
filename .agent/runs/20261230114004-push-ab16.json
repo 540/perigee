@@ -79,6 +79,10 @@
     {
       "at": "2026-12-30T11:41:20.469Z",
       "text": "Push #44 (--language): checking specs/docs and my open PRs for conflicts"
+    },
+    {
+      "at": "2026-12-30T11:42:18.345Z",
+      "text": "Proposing SPEC-132 update: backend defaults now have language null"
     }
   ],
   "steps": [
@@ -166,6 +170,34 @@
       "detail": "P=…/predictable-runtime-installed/bin/predictable; date -u; $P …",
       "tool": "toolu_01UkRrwuUCJpZkS679c8FDVU",
       "description": "Queue the new SPEC-132 description with language null defaults, then run the docs check"
+    },
+    {
+      "at": "2026-12-30T11:42:04.387Z",
+      "verb": "Ran",
+      "detail": "git show HEAD -- specs/",
+      "tool": "toolu_01LfqaAudFaBDXUbCmNJK7uN",
+      "description": "Read the spec lines the push itself changed"
+    },
+    {
+      "at": "2026-12-30T11:42:10.635Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; date -u; $P …",
+      "tool": "toolu_01HHsGo3ac3GKgKxnVF8k56X",
+      "description": "Propose the documentation pull request for the SPEC-132 update"
+    },
+    {
+      "at": "2026-12-30T11:42:18.345Z",
+      "verb": "Ran",
+      "detail": "git show --stat 603cd79",
+      "tool": "toolu_011AfsXjbrQEcsezSzWmdRZj",
+      "description": "Check what the proposal committed and list open issues"
+    },
+    {
+      "at": "2026-12-30T11:42:18.345Z",
+      "verb": "Ran",
+      "detail": "cat > tmp/tmp.XXWiPVwo/reply.json <<'EOF'",
+      "tool": "toolu_01WcQzz5Y3jCS6WTRc23Jwxr",
+      "description": "Write the session reply file"
     }
   ],
   "commands": [
@@ -270,5 +302,5 @@
     "model": null
   },
   "startedAt": "2026-12-30T11:40:06.655Z",
-  "updatedAt": "2026-12-30T11:42:01.941Z"
+  "updatedAt": "2026-12-30T11:42:18.927Z"
 }
