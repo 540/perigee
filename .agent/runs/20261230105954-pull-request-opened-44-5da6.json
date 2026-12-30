@@ -1,0 +1,30 @@
+{
+  "id": "20261230105954-pull-request-opened-44-5da6",
+  "event": {
+    "kind": "pull-request-opened",
+    "number": 44,
+    "title": "feat(cli): choose the language the agents answer in with --language",
+    "author": "mikelros",
+    "url": "https://github.com/540/perigee/pull/44",
+    "ref": "feat/agent-language",
+    "sha": "3d76bb2535070774804884e1e282eeaf3a47f6c7",
+    "body": "## Why\n\nA `claude -p` agent answers in the `language` of the user's Claude Code settings, even when the prompt is in another language. So the same workflow writes in a different language on each machine.\n\n## What changed\n\n`run` and `resume` take `--language LANGUAGE`, and `claude-cli` and `codex-cli` take `language` in `config.json`. The option wins over the file.\n\n- `claude-cli`: it goes in the `--settings` Perigee already passes, so it wins over the user's settings.\n- `codex-cli`: it goes in the developer instructions of every turn.\n- `opencode-cli` and `antigravity-cli` ignore it.\n\nWithout the option, nothing changes.\n\n## How I checked it\n\nAn English prompt with the real `claude`, with `language` set to Spanish in the settings: it answers in Spanish without the option and in English with `--language English`. The real `codex` answered in English both ways, so only the test covers that backend.\n\n## Tests\n\nNew tests for the option, the config file, the detached run and the codex instructions. `npm run check` is green. I have not run `npm run smoke`, and this adds no case to it.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request opened is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-30T10:59:54.193Z",
+  "updatedAt": "2026-12-30T10:59:54.193Z"
+}
