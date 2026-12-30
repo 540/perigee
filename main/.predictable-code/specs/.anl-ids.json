@@ -157,5 +157,8 @@
    "id": "ANL-0062"},
   {"key":
    "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.agentDefinition|il1.domain-guard",
-   "id": "ANL-0063"}],
- "next": 64}
+   "id": "ANL-0063"},
+  {"key":
+   "backends/opencode-cli/opencode-cli-backend.ts|opencode-cli-backend.addedInstructions|il1.domain-guard",
+   "id": "ANL-0064"}],
+ "next": 65}
