@@ -11,6 +11,8 @@ predictable: spec
 
 `modelRef` gives the model of the request to `opencode run --model`, joined to the variant of the effort with `#`, and gives no `--model` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `opencode` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
 
+`opencode` has no setting for the language of the answers. When `language` is not `null`, the backend writes `languageNote(language)` to a temporary file and adds it to the `instructions` of the config, so every turn has it and the prompt does not change. With an `agentType`, that file also has the skill note before it and the definition of the agent after it. The backend removes the file when the run ends.
+
 ### Declarations
 
 `RateLimited` — Declares 1 operation:

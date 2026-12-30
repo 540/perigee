@@ -12,6 +12,7 @@ import {
   BackendError,
   countToolCalls,
   type FailureDetails,
+  languageNote,
   startFailureReason,
   type TokenUsage,
 } from '../backend.ts'
@@ -24,6 +25,7 @@ export type AntigravityCliSettings = {
   concurrency: number
   mode: (typeof AGY_MODES)[number]
   skipPermissions: boolean
+  language: string | null
 }
 
 export const ANTIGRAVITY_CLI_DEFAULTS: AntigravityCliSettings = {
@@ -31,6 +33,7 @@ export const ANTIGRAVITY_CLI_DEFAULTS: AntigravityCliSettings = {
   concurrency: 6,
   mode: 'accept-edits',
   skipPermissions: false,
+  language: null,
 }
 
 type AgyUsage = {
@@ -83,11 +86,12 @@ export const buildArgs = (request: AgentRequest, settings: AntigravityCliSetting
 
 // agy has no option for a system prompt and its --agent names its own agents, so the definition of a Claude agent goes
 // before the prompt.
-export const promptOf = ({ prompt, agentType, cwd }: AgentRequest) => {
-  if (!agentType) return prompt
+export const promptOf = ({ prompt, agentType, cwd }: AgentRequest, { language }: AntigravityCliSettings) => {
+  const note = language ? [languageNote(language)] : []
+  if (!agentType) return [...note, prompt].join('\n\n')
   const instructions = agentInstructions(agentType, cwd)
   if (instructions === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)
-  return `${instructions}\n\n${prompt}`
+  return [...note, instructions, prompt].join('\n\n')
 }
 
 // With --input-format stream-json, agy runs one turn for each line of stdin and exits when stdin ends.
@@ -196,7 +200,7 @@ export class AntigravityCliBackend implements Backend {
 
   async run(request: AgentRequest): Promise<AgentResult> {
     request.signal?.throwIfAborted()
-    const prompt = promptOf(request)
+    const prompt = promptOf(request, this.#settings)
     return new Promise((resolve, reject) => {
       const child = spawn(this.#settings.binary, buildArgs(request, this.#settings), {
         cwd: request.cwd,
