@@ -11,6 +11,7 @@ import {
   type Backend,
   BackendError,
   countToolCalls,
+  languageNote,
   startFailureReason,
   type TokenUsage,
 } from '../backend.ts'
@@ -85,7 +86,7 @@ export const repairPrompt = (problem: string) =>
 const tomlString = (text: string) => JSON.stringify(text)
 
 const developerInstructions = ({ agentType, cwd }: AgentRequest, { language }: CodexCliSettings) => {
-  const notes = language ? `${SKILL_NOTE}\n\nWrite every answer in ${language}.` : SKILL_NOTE
+  const notes = language ? `${SKILL_NOTE}\n\n${languageNote(language)}` : SKILL_NOTE
   if (!agentType) return notes
   const instructions = agentInstructions(agentType, cwd)
   if (instructions === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)

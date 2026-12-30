@@ -126,6 +126,23 @@ describe('AntigravityCliBackend', () => {
     assert.equal(call.argv.includes('--agent'), false)
   })
 
+  test('asks for the language before the prompt', async () => {
+    await run(recordedTurn('text'), { prompt: 'uno' }, { language: 'English' })
+
+    assert.equal(JSON.parse(fake.calls()[0].stdin).message.content, 'Write every answer in English.\n\nuno')
+  })
+
+  test('asks for the language before the definition of the agent type', async () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
+
+    await run(recordedTurn('text'), { prompt: 'uno', cwd, agentType: 'reviewer' }, { language: 'English' })
+
+    const { content } = JSON.parse(fake.calls()[0].stdin).message
+    assert.equal(content, 'Write every answer in English.\n\nReview with care.\n\nuno')
+  })
+
   test('fails before it starts agy when the agent type has no definition', async () => {
     const failure = await failureOf(run(recordedTurn('text'), { agentType: 'ghost' }))
 

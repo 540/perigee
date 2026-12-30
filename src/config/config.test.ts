@@ -27,6 +27,7 @@ const OPENCODE_DEFAULTS = {
   concurrency: 6,
   autoApprove: false,
   variants: { low: 'low', medium: 'medium', high: 'high', xhigh: 'high', max: 'high' },
+  language: null,
   model: null,
 }
 const ANTIGRAVITY_DEFAULTS = {
@@ -34,6 +35,7 @@ const ANTIGRAVITY_DEFAULTS = {
   concurrency: 6,
   mode: 'accept-edits',
   skipPermissions: false,
+  language: null,
   model: null,
 }
 const TWO_AGENTS = "return await parallel([() => agent('uno'), () => agent('dos')])"
@@ -184,13 +186,13 @@ describe('configuration', () => {
     assert.ok(!argv.includes('--setting-sources'))
   })
 
-  test('--language reaches claude beside the output style and wins over the file', () => {
+  test('--language reaches every backend, claude beside the output style, and wins over the file', () => {
     const child = perigee({ config: claudeConfig({ language: 'Deutsch' }), flags: ['--language', 'English'] })
 
     assert.equal(child.status, 0, child.stderr)
     const { backends } = child.effective()
-    assert.equal(backends['claude-cli'].language, 'English')
-    assert.equal(backends['codex-cli'].language, 'English')
+    for (const name of ['claude-cli', 'codex-cli', 'opencode-cli', 'antigravity-cli'])
+      assert.equal(backends[name].language, 'English', name)
     assert.deepEqual(JSON.parse(argAfter(child.calls()[0].argv, '--settings')), {
       outputStyle: 'default',
       language: 'English',

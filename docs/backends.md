@@ -50,7 +50,7 @@ Three options of `run` and `resume` work with every backend:
 - `--model MODEL` changes the `model` of each backend.
 - `--dangerously-skip-permissions` removes the permissions of the agents. On `claude-cli` it sets the `bypassPermissions` mode, on `codex-cli` the `danger-full-access` sandbox, on `opencode-cli` `autoApprove`, and on `antigravity-cli` `skipPermissions`.
 
-`--language LANGUAGE` changes the `language` of `claude-cli` and `codex-cli`: the language their agents answer in, for example `English`. The other backends ignore it.
+`--language LANGUAGE` changes the `language` of every backend: the language the agents answer in, for example `English`. Only Claude Code has a setting for it. The other CLIs get the sentence `Write every answer in LANGUAGE.` through the closest thing they have: the developer instructions of `codex`, an instructions file of `opencode`, and the prompt of `agy`, which has no option for a system prompt.
 
 ## claude-cli
 
@@ -84,12 +84,13 @@ The model of the call reaches `codex exec -m` as written.
 | --- | --- | --- |
 | `autoApprove` | `false` | with `true`, passes `--auto` to `opencode` |
 | `variants` | `low`, `medium` and `high` as they are; `xhigh` and `max` go to `high` | the `opencode` variant for each `effort` of `agent()` |
+| `language` | none | the language the agent answers in; it goes in a file of the `instructions` of `opencode`, which adds it to its own system prompt |
 
 The model reaches `opencode run --model`, joined to the variant with `#`.
 
 ## antigravity-cli
 
-The `antigravity-cli` backend starts `agy` with the prompt on stdin (`--input-format stream-json`). In `config.json` it takes `binary`, `concurrency`, `model` and `mode` (`accept-edits` by default, `auto` or `plan`). `--dangerously-skip-permissions` sets its `skipPermissions` and passes `--dangerously-skip-permissions` to `agy`. The effort of `agent()` goes to `--effort` as written. `agy` reports no cost: the usage of the agent has tokens and `costUsd: null`. In `accept-edits`, `agy` denies in headless mode the commands it cannot ask about and still ends well: the `agent-end` counts them in `permissionDenials`. `agy` gets the environment of Perigee as it is: with `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` or `ANTIGRAVITY_APP_DATA_DIR` set (for example, when you run Perigee from an Antigravity or a T3 Code session), `agy` looks for the login there and not in `~/.gemini`, and with no login the agent fails with `not-authenticated`. To use your usual login, run Perigee without those variables.
+The `antigravity-cli` backend starts `agy` with the prompt on stdin (`--input-format stream-json`). In `config.json` it takes `binary`, `concurrency`, `model`, `mode` (`accept-edits` by default, `auto` or `plan`) and `language`, the language the agent answers in, which goes before the prompt. `--dangerously-skip-permissions` sets its `skipPermissions` and passes `--dangerously-skip-permissions` to `agy`. The effort of `agent()` goes to `--effort` as written. `agy` reports no cost: the usage of the agent has tokens and `costUsd: null`. In `accept-edits`, `agy` denies in headless mode the commands it cannot ask about and still ends well: the `agent-end` counts them in `permissionDenials`. `agy` gets the environment of Perigee as it is: with `GEMINI_HOME`, `AGY_CLI_FORCE_FILE_TOKEN_STORAGE` or `ANTIGRAVITY_APP_DATA_DIR` set (for example, when you run Perigee from an Antigravity or a T3 Code session), `agy` looks for the login there and not in `~/.gemini`, and with no login the agent fails with `not-authenticated`. To use your usual login, run Perigee without those variables.
 
 ## Adding a backend
 
