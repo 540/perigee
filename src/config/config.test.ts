@@ -19,6 +19,7 @@ const CODEX_DEFAULTS = {
   concurrency: 6,
   sandbox: 'workspace-write',
   formatTimeoutSeconds: 300,
+  language: null,
   model: null,
 }
 const OPENCODE_DEFAULTS = {
@@ -183,6 +184,27 @@ describe('configuration', () => {
     assert.ok(!argv.includes('--setting-sources'))
   })
 
+  test('--language reaches claude beside the output style and wins over the file', () => {
+    const child = perigee({ config: claudeConfig({ language: 'Deutsch' }), flags: ['--language', 'English'] })
+
+    assert.equal(child.status, 0, child.stderr)
+    const { backends } = child.effective()
+    assert.equal(backends['claude-cli'].language, 'English')
+    assert.equal(backends['codex-cli'].language, 'English')
+    assert.deepEqual(JSON.parse(argAfter(child.calls()[0].argv, '--settings')), {
+      outputStyle: 'default',
+      language: 'English',
+    })
+  })
+
+  test('an empty language in the file exits 1 before launching any agent', () => {
+    const child = perigee({ config: claudeConfig({ language: '' }) })
+
+    assert.equal(child.status, 1)
+    assert.match(child.stderr, /invalid config .*\/backends\/claude-cli\/language/)
+    assert.equal(child.launched(), false)
+  })
+
   test('--setting-sources with an unknown source exits 1 before launching any agent', () => {
     const child = perigee({ flags: ['--setting-sources', 'project,global'] })
 
@@ -225,6 +247,7 @@ describe('configuration', () => {
           permissionMode: 'acceptEdits',
           disallowedTools: FORBIDDEN,
           settingSources: null,
+          language: null,
           model: null,
         },
         'codex-cli': CODEX_DEFAULTS,
@@ -249,6 +272,7 @@ describe('configuration', () => {
             permissionMode: 'plan',
             disallowedTools: ['Bash', 'Workflow'],
             settingSources: ['project'],
+            language: 'Deutsch',
             model: 'sonnet',
           },
         },
@@ -269,6 +293,7 @@ describe('configuration', () => {
           permissionMode: 'plan',
           disallowedTools: [...FORBIDDEN, 'Bash'],
           settingSources: ['project'],
+          language: 'Deutsch',
           model: 'sonnet',
         },
         'codex-cli': CODEX_DEFAULTS,

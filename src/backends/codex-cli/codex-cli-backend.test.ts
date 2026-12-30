@@ -81,6 +81,25 @@ describe('CodexCliBackend', () => {
     assert.equal(instructionsOf(fake.calls()[0].argv), `${SKILL_NOTE}\n\nReview with care.`)
   })
 
+  test('asks for the language in every turn, before the agent definition', async () => {
+    const cwd = makeTempDir()
+    mkdirSync(join(cwd, '.claude', 'agents'), { recursive: true })
+    writeFileSync(join(cwd, '.claude', 'agents', 'reviewer.md'), '---\nname: reviewer\n---\nReview with care.\n')
+
+    await backend([WORK, codexTurn(THREAD, '{"verdict":"ok"}')], { language: 'English' }).run({
+      prompt: 'uno',
+      cwd,
+      agentType: 'reviewer',
+      schema: SCHEMA,
+    })
+
+    const expected = `${SKILL_NOTE}\n\nWrite every answer in English.\n\nReview with care.`
+    assert.deepEqual(
+      fake.calls().map((call) => instructionsOf(call.argv)),
+      [expected, expected],
+    )
+  })
+
   test('does the work without a schema and asks for the JSON in a resumed turn of the same thread', async () => {
     const result = await backend([WORK, codexTurn(THREAD, '{"verdict":"ok","score":9}')]).run({
       prompt: 'Review the change',

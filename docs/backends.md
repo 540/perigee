@@ -50,6 +50,8 @@ Three options of `run` and `resume` work with every backend:
 - `--model MODEL` changes the `model` of each backend.
 - `--dangerously-skip-permissions` removes the permissions of the agents. On `claude-cli` it sets the `bypassPermissions` mode, on `codex-cli` the `danger-full-access` sandbox, on `opencode-cli` `autoApprove`, and on `antigravity-cli` `skipPermissions`.
 
+`--language LANGUAGE` changes the `language` of `claude-cli` and `codex-cli`: the language their agents answer in, for example `English`. The other backends ignore it.
+
 ## claude-cli
 
 | Key | Default | What it sets |
@@ -58,6 +60,7 @@ Three options of `run` and `resume` work with every backend:
 | `permissionMode` | `acceptEdits` | the permission mode of `claude -p` |
 | `disallowedTools` | `[]` | tools to forbid, on top of the default ones: `Workflow`, `ScheduleWakeup`, `CronCreate`, `CronDelete` and `RemoteTrigger` |
 | `settingSources` | all | the setting sources `claude -p` reads |
+| `language` | the one in your Claude Code settings | the language the agent answers in; it wins over the `language` of your Claude Code settings |
 
 `--permission-mode` changes the permission mode of `claude -p` (`acceptEdits`, `auto`, `manual`, `dontAsk` or `plan`) and wins over the one in `config.json`. You can repeat `--disallowed-tools`, one rule per flag, and each rule is added to the tools forbidden by default and to those in `config.json`. Both only affect the `claude-cli` backend.
 
@@ -70,6 +73,7 @@ Claude Code can start in another mode without telling you: if you ask for `auto`
 | Key | Default | What it sets |
 | --- | --- | --- |
 | `sandbox` | `workspace-write` | the sandbox of `codex`: `read-only`, `workspace-write` or `danger-full-access` |
+| `language` | none | the language the agent answers in; it goes in the developer instructions of every turn |
 | `formatTimeoutSeconds` | 300 | the longest each attempt to shape the answer to the `schema` may take; there are three attempts |
 
 The model of the call reaches `codex exec -m` as written.

@@ -52,6 +52,7 @@ export type ConfigFlags = {
   permissionMode?: string
   disallowedTools?: string[]
   settingSources?: string[]
+  language?: string
 }
 
 export const PERMISSION_MODES = ['acceptEdits', 'auto', 'manual', 'dontAsk', 'plan']
@@ -88,6 +89,7 @@ const SCHEMA = {
             permissionMode: { enum: PERMISSION_MODES },
             disallowedTools: { type: 'array', items: { type: 'string' } },
             settingSources: { type: 'array', items: { enum: SETTING_SOURCES }, minItems: 1, uniqueItems: true },
+            language: { type: 'string', minLength: 1 },
             model: { type: 'string', minLength: 1 },
           },
         },
@@ -99,6 +101,7 @@ const SCHEMA = {
             concurrency: count,
             sandbox: { enum: ['read-only', 'workspace-write', 'danger-full-access'] },
             formatTimeoutSeconds: { type: 'number', exclusiveMinimum: 0 },
+            language: { type: 'string', minLength: 1 },
             model: { type: 'string', minLength: 1 },
           },
         },
@@ -169,12 +172,14 @@ export const loadConfig = (stateDir: string, flags: ConfigFlags): Config => {
           ]),
         ],
         settingSources: flags.settingSources ?? claude.settingSources,
+        language: flags.language ?? claude.language,
         model: flags.model ?? claude.model,
       },
       'codex-cli': {
         ...codex,
         concurrency: flags.concurrency ?? codex.concurrency,
         sandbox: flags.skipPermissions ? 'danger-full-access' : codex.sandbox,
+        language: flags.language ?? codex.language,
         model: flags.model ?? codex.model,
       },
       'opencode-cli': {

@@ -42,6 +42,7 @@ export type CodexCliSettings = {
   concurrency: number
   sandbox: 'read-only' | 'workspace-write' | 'danger-full-access'
   formatTimeoutSeconds: number
+  language: string | null
 }
 
 export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
@@ -49,6 +50,7 @@ export const CODEX_CLI_DEFAULTS: CodexCliSettings = {
   concurrency: 6,
   sandbox: 'workspace-write',
   formatTimeoutSeconds: 300,
+  language: null,
 }
 
 export const FORMAT_ATTEMPTS = 3
@@ -82,11 +84,12 @@ export const repairPrompt = (problem: string) =>
 
 const tomlString = (text: string) => JSON.stringify(text)
 
-const developerInstructions = ({ agentType, cwd }: AgentRequest) => {
-  if (!agentType) return SKILL_NOTE
+const developerInstructions = ({ agentType, cwd }: AgentRequest, { language }: CodexCliSettings) => {
+  const notes = language ? `${SKILL_NOTE}\n\nWrite every answer in ${language}.` : SKILL_NOTE
+  if (!agentType) return notes
   const instructions = agentInstructions(agentType, cwd)
   if (instructions === undefined) throw new BackendError('error', `no agent definition found for ${agentType}`)
-  return `${SKILL_NOTE}\n\n${instructions}`
+  return `${notes}\n\n${instructions}`
 }
 
 const writeSchema = (schema: object) => {
@@ -106,7 +109,7 @@ const sessionArgs = (request: AgentRequest, settings: CodexCliSettings) => [
   ...(request.model ? ['-m', request.model] : []),
   ...(request.effort ? ['-c', `model_reasoning_effort=${tomlString(request.effort)}`] : []),
   '-c',
-  `developer_instructions=${tomlString(developerInstructions(request))}`,
+  `developer_instructions=${tomlString(developerInstructions(request, settings))}`,
 ]
 
 const workArgs = (request: AgentRequest, settings: CodexCliSettings) => [
