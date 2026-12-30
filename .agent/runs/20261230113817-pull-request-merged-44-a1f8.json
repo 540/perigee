@@ -1,0 +1,30 @@
+{
+  "id": "20261230113817-pull-request-merged-44-a1f8",
+  "event": {
+    "kind": "pull-request-merged",
+    "number": 44,
+    "title": "feat(cli): choose the language the agents answer in with --language",
+    "author": "mikelros",
+    "url": "https://github.com/540/perigee/pull/44",
+    "ref": "main",
+    "sha": "bae20f75eaa98335dd60b4b26bd4d91e67c3c315",
+    "body": "## Why\n\nA `claude -p` agent answers in the `language` of the user's Claude Code settings, even when the prompt is in another language. So the same workflow writes in a different language on each machine.\n\n## What changed\n\n`run` and `resume` take `--language LANGUAGE`, and every backend takes `language` in `config.json`. The option wins over the file.\n\nOnly Claude Code has a setting for this. The other CLIs get the sentence `Write every answer in LANGUAGE.`:\n\n- `claude-cli`: the native `language` setting, which wins over the user's.\n- `codex-cli`: the developer instructions of every turn.\n- `opencode-cli`: a file in the `instructions` of its config.\n- `antigravity-cli`: before the prompt. `agy --settings` rejects a language key, and `agy` has no option for a system prompt.\n\n## How I checked it\n\nAn English prompt with the real CLIs:\n\n- `claude`, with Spanish in the user settings: English with `--language English`, Spanish without it.\n- `codex` and `agy`: Spanish with `--language Spanish`, English without it.\n- `opencode`: only tested with the fake binary.\n\n## Tests\n\n`npm run check` is green. I have not run `npm run smoke`.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n",
+    "defaultBranch": "main"
+  },
+  "state": "not-acted",
+  "reason": "Pull request merged is not an event the agent reacts to",
+  "instructions": {
+    "agent": "",
+    "person": ""
+  },
+  "labels": null,
+  "openPullRequests": null,
+  "notices": [],
+  "messages": [],
+  "actions": [],
+  "title": null,
+  "summary": null,
+  "runUrl": null,
+  "startedAt": "2026-12-30T11:38:17.976Z",
+  "updatedAt": "2026-12-30T11:38:17.976Z"
+}
