@@ -131,6 +131,41 @@
       "detail": "P=…/predictable-runtime-installed/bin/predictable; git status -…",
       "tool": "toolu_01QNSc49gbqQe5ybu8Mu8NFJ",
       "description": "Check sync progress and list capabilities whose code changed since their prose"
+    },
+    {
+      "at": "2026-12-30T11:41:45.535Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; f=$(grep -l …",
+      "tool": "toolu_01V85dPUYpHagdCW4fY23ijR",
+      "description": "Read the Backend default settings spec and the backends' default objects"
+    },
+    {
+      "at": "2026-12-30T11:41:48.663Z",
+      "verb": "Ran",
+      "detail": "grep -rn \"_DEFAULTS\" src --include=*.test.ts",
+      "tool": "toolu_0159EHpiBakF1PMroHFm1zpm",
+      "description": "Look for tests that pin the backend defaults including language"
+    },
+    {
+      "at": "2026-12-30T11:41:48.663Z",
+      "verb": "Ran",
+      "detail": "grep -rn \"language\" src/config/config.test.ts",
+      "tool": "toolu_019japgg9vZgAhRfdGBNjKZF",
+      "description": "See how config tests treat the language default"
+    },
+    {
+      "at": "2026-12-30T11:41:51.821Z",
+      "verb": "Ran",
+      "detail": "sed -n 1,45p src/config/config.test.ts; sed -n 240,260p src/con…",
+      "tool": "toolu_01Rrw1Te2xYJ9AQpJzd8mDnu",
+      "description": "Read the config test fixtures that list the default settings"
+    },
+    {
+      "at": "2026-12-30T11:41:58.088Z",
+      "verb": "Ran",
+      "detail": "P=…/predictable-runtime-installed/bin/predictable; date -u; $P …",
+      "tool": "toolu_01UkRrwuUCJpZkS679c8FDVU",
+      "description": "Queue the new SPEC-132 description with language null defaults, then run the docs check"
     }
   ],
   "commands": [
@@ -189,9 +224,17 @@
     "team-onboarding"
   ],
   "changes": {
-    "at": "2026-12-30T11:41:20.470Z",
+    "at": "2026-12-30T11:42:01.256Z",
     "base": "bae20f75eaa98335dd60b4b26bd4d91e67c3c315",
     "files": [
+      {
+        "filename": "specs/backend-default-settings.spec.md",
+        "status": "modified",
+        "additions": 5,
+        "deletions": 5,
+        "patch": "@@ -3,14 +3,14 @@ predictable: spec\n ---\n # Backend default settings\n \n-<!-- predictable:capability={\"authors\":[\"runner\"],\"backlog\":false,\"covers\":[\"BACKEND_NAMES\",\"PERMISSION_MODES\",\"CLAUDE_CLI_DEFAULTS\",\"SETTING_SOURCES\",\"CODEX_CLI_DEFAULTS\",\"OPENCODE_CLI_DEFAULTS\",\"ANTIGRAVITY_CLI_DEFAULTS\",\"AGY_MODES\",\"FORMAT_ATTEMPTS\",\"RATE_LIMIT_ATTEMPTS\",\"NO_TOKENS\"],\"created\":\"\",\"guidelines\":[],\"id\":\"SPEC-132\",\"lastModified\":\"\",\"lastVerified\":\"\",\"proseDigest\":\"9ca22f79dc517a0d\",\"relatedSpecs\":[]} -->\n+<!-- predictable:capability={\"authors\":[\"runner\"],\"backlog\":false,\"covers\":[\"BACKEND_NAMES\",\"PERMISSION_MODES\",\"CLAUDE_CLI_DEFAULTS\",\"SETTING_SOURCES\",\"CODEX_CLI_DEFAULTS\",\"OPENCODE_CLI_DEFAULTS\",\"ANTIGRAVITY_CLI_DEFAULTS\",\"AGY_MODES\",\"FORMAT_ATTEMPTS\",\"RATE_LIMIT_ATTEMPTS\",\"NO_TOKENS\"],\"created\":\"\",\"guidelines\":[],\"id\":\"SPEC-132\",\"lastModified\":\"\",\"lastVerified\":\"\",\"proseDigest\":\"8dd5d5061181c347\",\"relatedSpecs\":[]} -->\n **Areas:** Backends\n \n The constants that name the backends and give each backend's settings when config.json says nothing.\n \n - BACKEND_NAMES lists the four backends: claude-cli, codex-cli, opencode-cli and antigravity-cli.\n-- CLAUDE_CLI_DEFAULTS: binary claude, auth subscription, concurrency 6, permissionMode acceptEdits, disallowedTools Workflow, ScheduleWakeup, CronCreate, CronDelete and RemoteTrigger, settingSources null. SETTING_SOURCES lists user, project and local. PERMISSION_MODES lists acceptEdits, auto, manual, dontAsk and plan.\n-- CODEX_CLI_DEFAULTS: binary codex, concurrency 6, sandbox workspace-write, formatTimeoutSeconds 300. FORMAT_ATTEMPTS of the codex backend is 3.\n-- OPENCODE_CLI_DEFAULTS: binary opencode, concurrency 6, autoApprove false, variants low to low, medium to medium, and high, xhigh and max to high. FORMAT_ATTEMPTS of the opencode backend is 3 and RATE_LIMIT_ATTEMPTS is 6.\n-- ANTIGRAVITY_CLI_DEFAULTS: binary agy, concurrency 6, mode accept-edits, skipPermissions false. AGY_MODES lists accept-edits, auto and plan.\n+- CLAUDE_CLI_DEFAULTS: binary claude, auth subscription, concurrency 6, permissionMode acceptEdits, disallowedTools Workflow, ScheduleWakeup, CronCreate, CronDelete and RemoteTrigger, settingSources null, language null. SETTING_SOURCES lists user, project and local. PERMISSION_MODES lists acceptEdits, auto, manual, dontAsk and plan.\n+- CODEX_CLI_DEFAULTS: binary codex, concurrency 6, sandbox workspace-write, formatTimeoutSeconds 300, language null. FORMAT_ATTEMPTS of the codex backend is 3.\n+- OPENCODE_CLI_DEFAULTS: binary opencode, concurrency 6, autoApprove false, variants low to low, medium to medium, and high, xhigh and max to high, language null. FORMAT_ATTEMPTS of the opencode backend is 3 and RATE_LIMIT_ATTEMPTS is 6.\n+- ANTIGRAVITY_CLI_DEFAULTS: binary agy, concurrency 6, mode accept-edits, skipPermissions false, language null. AGY_MODES lists accept-edits, auto and plan.\n - NO_TOKENS is a token usage with inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens and costUsd all 0.",
+        "patchTruncated": false
+      },
       {
         "filename": ".claude/settings.local.json",
         "status": "added",
@@ -227,5 +270,5 @@
     "model": null
   },
   "startedAt": "2026-12-30T11:40:06.655Z",
-  "updatedAt": "2026-12-30T11:41:39.960Z"
+  "updatedAt": "2026-12-30T11:42:01.941Z"
 }
