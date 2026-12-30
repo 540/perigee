@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=The List module implements the command that shows started workflow runs and their current status, drawing on workflow loading and resolution to do so. -->
 **Areas:** Run Listing
 
-`list.ts` — List. No requirements recorded yet.
+`listWorkflows(repo)` backs `perigee list`: for every workflow `findWorkflows(repo)` finds (those of the repo first, then those of the installed plugins), it loads the script with `loadWorkflow` and writes to stdout `<name>  [<origin>]`, then `  description: <meta.description>`, then `  whenToUse: <meta.whenToUse>` when the meta has one. Contract tests (`*.test.mjs`) beside the workflows are not listed.
 
 ### Declarations
 

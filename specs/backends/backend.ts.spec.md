@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=The Backend module defines the abstraction and error types that let the workflow runtime invoke different coding agent tools through a uniform interface. -->
 **Areas:** Backends
 
-`backend.ts` — Backend. No requirements recorded yet.
+`backend.ts` defines the contract every backend implements and the shapes they share. A `Backend` has a `name`, a `maxConcurrency` and `run(request)`, which takes an `AgentRequest` (the prompt, the working directory and optionally a label, a JSON schema for the answer, a model, an effort, an agent type, transcript paths, an abort signal and callbacks for each process group started and each command waited on) and resolves with an `AgentResult` (the output, the `AgentUsage`, and the permission mode the agent really ran in when the backend reports it). `NO_TOKENS` is a usage of zero tokens and zero cost. `addTokens(a, b)` adds the input, output, cache-read and cache-write tokens and the cost, and the cost of the sum is `null` when either cost is `null`. `countToolCalls(names)` counts how many times each tool name occurs. `BackendError(reason, message, details)` is an `Error` named `BackendError` that carries one `BackendFailureReason` (`error`, `schema-mismatch`, `timeout`, `usage-limit`, `spawn-failed`, `cancelled`) and details whose `failureReason` is the one given, else the reason mapped to its `AgentFailureReason` (`error` becomes `unclassified`, the others keep their name). `startFailureReason(error)` gives `binary-not-found` for an error with the code `ENOENT` and `spawn-failed` otherwise.
 
 ### Declarations
 
