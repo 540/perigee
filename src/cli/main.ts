@@ -20,7 +20,7 @@ import { inspectRun, listRuns, pidAlive } from './runs.ts'
 import { watchRun } from './watch.ts'
 
 const USAGE =
-  'usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]'
+  'usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list\nCONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--language LANGUAGE] [--dangerously-skip-permissions] [--routes FILE]'
 
 type ConfigFlagValues = {
   concurrency?: string
@@ -29,6 +29,7 @@ type ConfigFlagValues = {
   'permission-mode'?: string
   'disallowed-tools'?: string[]
   'setting-sources'?: string
+  language?: string
   'dangerously-skip-permissions'?: boolean
   routes?: string
 }
@@ -117,7 +118,16 @@ const waitForStart = async (runId: string, pid: number, before: number) => {
 
 const forwardedFlags = (values: RunFlags) => [
   ...(
-    ['args', 'budget', 'concurrency', 'agent-timeout', 'model', 'permission-mode', 'setting-sources'] as const
+    [
+      'args',
+      'budget',
+      'concurrency',
+      'agent-timeout',
+      'model',
+      'permission-mode',
+      'setting-sources',
+      'language',
+    ] as const
   ).flatMap((flag) => (values[flag] === undefined ? [] : [`--${flag}`, values[flag]])),
   ...(values['disallowed-tools'] ?? []).flatMap((rule) => ['--disallowed-tools', rule]),
   ...(values['dangerously-skip-permissions'] ? ['--dangerously-skip-permissions'] : []),
@@ -171,6 +181,7 @@ const config = (values: ConfigFlagValues) =>
     permissionMode: parsePermissionMode(values['permission-mode']),
     disallowedTools: values['disallowed-tools'],
     settingSources: parseSettingSources(values['setting-sources']),
+    language: values.language,
   })
 
 const routes = (values: ConfigFlagValues, repo: string) =>
@@ -244,6 +255,7 @@ const main = async (argv: string[]) => {
       'permission-mode': { type: 'string' },
       'disallowed-tools': { type: 'string', multiple: true },
       'setting-sources': { type: 'string' },
+      language: { type: 'string' },
       'dangerously-skip-permissions': { type: 'boolean' },
       routes: { type: 'string' },
     },

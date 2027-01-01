@@ -135,12 +135,13 @@ describe('perigee run', () => {
     assert.equal(code, 0)
   })
 
-  test('hands --setting-sources to the detached run', async () => {
+  test('hands --setting-sources and --language to the detached run', async () => {
     const repo = makeTempDir()
     const stateDir = makeTempDir()
     writeFileSync(join(repo, 'wf.mjs'), `${SCRIPT.split('\n')[0]}\nreturn 1\n`)
 
-    const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', '--setting-sources', 'project,local'], {
+    const flags = ['--setting-sources', 'project,local', '--language', 'English']
+    const child = spawn(process.execPath, [MAIN, 'run', './wf.mjs', ...flags], {
       cwd: repo,
       env: { ...process.env, PERIGEE_HOME: stateDir },
     })
@@ -150,6 +151,7 @@ describe('perigee run', () => {
     const runId = stdout.split('\n')[0]
     const run = JSON.parse(readFileSync(join(stateDir, 'runs', runId, 'run.json'), 'utf8'))
     assert.deepEqual(run.effectiveConfig.backends['claude-cli'].settingSources, ['project', 'local'])
+    assert.equal(run.effectiveConfig.backends['claude-cli'].language, 'English')
   })
 
   test('leaves the --budget of a detached run in its run-start', async () => {

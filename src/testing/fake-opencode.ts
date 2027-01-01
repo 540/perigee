@@ -12,6 +12,7 @@ export type FakeOpencodeCall = {
   pwd: string | null
   runPid: string | null
   config: string | null
+  instructionFiles: Record<string, string>
 }
 
 export const FAKE_OPENCODE = fileURLToPath(new URL('../../test/fake-opencode/opencode', import.meta.url))

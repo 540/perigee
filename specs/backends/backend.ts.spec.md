@@ -17,7 +17,7 @@ predictable: spec
 
 `Backend` — Declares 1 operation: `run`(`request`).
 
-`backend` — Declares 3 functions: `addCost`(`a`, `b`) (internal), `addTokens`(`a`, `b`) and `countToolCalls`(`names`).
+`backend` — Declares 4 functions: `addCost`(`a`, `b`) (internal), `addTokens`(`a`, `b`), `countToolCalls`(`names`) and `languageNote`(`language`), the sentence that asks an agent to answer in that language.
 
 ### Notation
 

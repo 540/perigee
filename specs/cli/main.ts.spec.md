@@ -13,6 +13,8 @@ predictable: spec
 
 `--setting-sources LIST` takes a comma-separated list of `user`, `project` and `local`; any other name fails with `--setting-sources expects a comma-separated list of user, project, local: <value>` and exit 1 before any agent starts. The list reaches the config as `settingSources`, so it wins over the config file, and a detached `run` forwards `--setting-sources` to its child.
 
+`--language LANGUAGE` reaches the config as `language`, so it wins over the config file, and a detached `run` or `resume` forwards it to its child.
+
 ### Declarations
 
 `main` — Declares 21 functions:
@@ -37,7 +39,7 @@ predictable: spec
 - `warn`(`message`) — internal, no requirement inferred
 - `resume`(`runId`, `values`) — internal; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
 - `main`(`argv`) — internal; can fail with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
-CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]"; can be rejected with the error "--budget expects a number of output tokens, optionally with a k suffix:" — it delegates to `parseBudget`, which enforces that precondition; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
+CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--language LANGUAGE] [--dangerously-skip-permissions] [--routes FILE]"; can be rejected with the error "--budget expects a number of output tokens, optionally with a k suffix:" — it delegates to `parseBudget`, which enforces that precondition; can be rejected with the error "--" — it delegates to `parsePositive`, which enforces that precondition; can be rejected with the error "--permission-mode expects one of" — it delegates to `parsePermissionMode`, which enforces that precondition; can be rejected with the error "run" — it delegates to `waitForStart`, which enforces that precondition
 
 ### Notation
 
@@ -58,7 +60,7 @@ On the cards: `internal` — nothing outside this file can reach the operation (
 
 ##### REQ-0001 [implemented, stated-failure]
 Calling `main` can fail with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
-CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]".
+CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--language LANGUAGE] [--dangerously-skip-permissions] [--routes FILE]".
 
 <!-- predictable:inferred -->
 
@@ -168,7 +170,7 @@ Calling `waitForStart` can fail with the error `run`.
 
 ##### REQ-0006 [implemented, stated-failure]
 Calling `__moduleInit__` can be rejected with the error "usage: perigee --version | run <file> [--foreground] [--args JSON] [--budget TOKENS] [CONFIG] | resume <runId> [--foreground] [--script PATH] [CONFIG] | watch <runId> | stop <runId> | runs | list
-CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--dangerously-skip-permissions] [--routes FILE]" — it delegates to `main`, which enforces that precondition.
+CONFIG: [--concurrency N] [--agent-timeout MINUTES] [--model MODEL] [--permission-mode MODE] [--disallowed-tools RULE]... [--setting-sources LIST] [--language LANGUAGE] [--dangerously-skip-permissions] [--routes FILE]" — it delegates to `main`, which enforces that precondition.
 
 <!-- predictable:inferred -->
 

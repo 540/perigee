@@ -127,3 +127,5 @@ export interface Backend {
   readonly maxConcurrency: number
   run(request: AgentRequest): Promise<AgentResult>
 }
+
+export const languageNote = (language: string) => `Write every answer in ${language}.`

@@ -35,9 +35,9 @@ perigee resume <runId>                          # resume a run, reusing the agen
 
 `run` leaves the run in the background: closing the view with Ctrl+C does not stop it. Use `--foreground` to keep it in the foreground.
 
-Options for `run` and `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--setting-sources LIST`, `--routes FILE` and `--dangerously-skip-permissions`.
+Options for `run` and `resume`: `--concurrency N`, `--agent-timeout MINUTES`, `--model MODEL`, `--budget TOKENS`, `--permission-mode MODE`, `--disallowed-tools RULE`, `--setting-sources LIST`, `--language LANGUAGE`, `--routes FILE` and `--dangerously-skip-permissions`.
 
-`--concurrency`, `--model` and `--dangerously-skip-permissions` work with every backend. `--permission-mode`, `--disallowed-tools` and `--setting-sources` only affect `claude-cli`. [docs/backends.md](docs/backends.md) has the details of each one.
+`--concurrency`, `--model`, `--language` and `--dangerously-skip-permissions` work with every backend. `--permission-mode`, `--disallowed-tools` and `--setting-sources` only affect `claude-cli`. [docs/backends.md](docs/backends.md) has the details of each one.
 
 Runs are saved in `~/.perigee/runs/<runId>/` (`journal.jsonl`, `run.json` and the output of each agent in `agents/`). Set `PERIGEE_HOME` to change that folder.
 

@@ -9,7 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=This module implements the backend adapter that runs workflow agents through the Codex command line tool, translating Codex CLI events and usage data into the workflow runtime's backend interface. -->
 **Areas:** Codex CLI Backend
 
-`CodexCliBackend` gives the model of the request to `codex exec -m`, and gives no `-m` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. A `codex` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
+`CodexCliBackend` gives the model of the request to `codex exec -m`, and gives no `-m` when the request has no model. The backend passes the model of the request as written, with no alias map: a Claude model name such as `haiku` reaches the CLI unchanged and fails there with the normal error of the CLI. The usage records that same model. When `language` is not `null`, the developer instructions of every turn ask the agent to write in that language, before the definition of the agent; with `null` they do not name a language. A `codex` that exits before it reads the prompt closes stdin; the backend ignores that write error and names the failure from the exit, so perigee does not crash.
 
 ### Declarations
 
