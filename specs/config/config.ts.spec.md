@@ -9,11 +9,7 @@ predictable: spec
 <!-- predictable:module-summary=Loads and validates the project configuration, including per-backend settings for the Claude, Codex, and Opencode CLI backends, that governs how workflow runs behave. -->
 **Areas:** Config
 
-`config.ts` — Config. Checks: “`loadConfig` throws `Error` unless `validate`(`file`) returns true.” and 1 more. 2 requirements: 2 verified. 1 stated failure.
-
-`loadConfig(stateDir, flags)` reads `config.json` of `stateDir` (no file is an empty config) and fails with `invalid config <path>: …` when it does not match the schema. The `settingSources` of `claude-cli` must be a non-empty list of distinct names from `SETTING_SOURCES` (`user`, `project`, `local`); `flags.settingSources`, when given, replaces the one of the file, and with neither the effective value is `null`. The `language` of each backend is a non-empty string; `flags.language`, when given, replaces all of them, and with neither the effective value is `null`.
-
-The `antigravity-cli` entry takes `binary`, `concurrency`, `mode` (`accept-edits`, `auto` or `plan`), `skipPermissions` and `model`; `--dangerously-skip-permissions` sets its `skipPermissions`, as it sets `bypassPermissions` for `claude-cli`, `danger-full-access` for `codex-cli` and `autoApprove` for `opencode-cli`. `BACKEND_NAMES`, and with it the backends a route can name, includes `antigravity-cli`.
+`loadConfig(stateDir, flags)` reads `<stateDir>/config.json`, or an empty object when the file is missing, and validates it against a closed schema: only the keys `backends` (with `claude-cli`, `codex-cli`, `opencode-cli` and `antigravity-cli`), `maxConcurrency`, `maxAgents` and `agentTimeoutMinutes` are allowed, counts are integers of at least 1, `agentTimeoutMinutes` is a number above 0, and each backend accepts only its own keys and enum values. An invalid file throws `invalid config <path>: ` followed by every problem joined with `; ` (an unknown key reads `unknown key <path>/<key>`, an enum reads `<path> must be one of …`). `claude-cli` with `auth: "api-key"` and no `ANTHROPIC_API_KEY` in the environment throws as well. Each backend gets its defaults overlaid by the file; the defaults are `maxConcurrency` 16, `maxAgents` 1000, `agentTimeoutMinutes` 60 and no default model. The flags then win over the file: `concurrency` (`--concurrency`) sets the `concurrency` of every backend (not `maxConcurrency`), `model` (`--model`) sets the default model of every backend, `agentTimeoutMinutes` (`--agent-timeout`) sets the timeout, and `skipPermissions` (`--dangerously-skip-permissions`) gives `claude-cli` the permission mode `bypassPermissions` (over `--permission-mode`), `codex-cli` the sandbox `danger-full-access`, and `opencode-cli` `autoApprove` and `antigravity-cli` `skipPermissions` true. The forbidden tools of `claude-cli` are the union, without duplicates, of its defaults, the file and every `--disallowed-tools` flag; The `settingSources` of `claude-cli` must be a non-empty list of distinct names from `SETTING_SOURCES` (`user`, `project`, `local`); `--setting-sources` replaces those of the file, and with neither the value is `null`. Every backend accepts a non-empty `language`; `language` (`--language`) replaces it on every backend, and with neither the value is `null`. `configuredRunOptions(config, routes)` builds one backend of each kind with its settings and its configured model as default model, uses `claude-cli` as the default backend, converts the timeout to milliseconds, and records the config with the path of the routes file (or null) as `effectiveConfig`.
 
 ### Declarations
 
@@ -51,7 +47,7 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:subject=config.loadConfig -->
 
-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/REQ-0001.md -->
 
@@ -72,7 +68,7 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:canonical=`config.loadConfig` only works when `validate`(`file`) returns true. -->
 
-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0055.md -->
 
@@ -89,6 +85,6 @@ Calling `loadConfig` can fail with the error "invalid config".
 
 <!-- predictable:canonical=`config.loadConfig` only works when it is not the case that (`validate`(`file`) returns true and the `auth` of `claude` is equal to "api-key" and the `ANTHROPIC_API_KEY` of the `env` of `process` is missing, empty, zero or false). -->
 
-- **Code locations:** [src/config/config.ts:120-164](../../src/config/config.ts#L120-L164)
+- **Code locations:** [src/config/config.ts:144-195](../../src/config/config.ts#L144-L195)
 
 <!-- predictable:code-locations=.predictable-code/specs/locations/SPEC-058/ANL-0056.md -->

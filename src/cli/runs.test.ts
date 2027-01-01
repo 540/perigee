@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { appendFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, test } from 'node:test'
 import { makeTempDir } from '../testing/fake-claude.ts'
@@ -85,5 +85,16 @@ describe('perigee runs', () => {
 
   test('prints only the header when there are no runs', () => {
     assert.deepEqual(perigeeRuns(makeTempDir()).rows, [])
+  })
+
+  test('skips a run directory that has no journal', () => {
+    const stateDir = makeTempDir()
+    mkdirSync(join(stateDir, 'runs', 'stray-1'), { recursive: true })
+    prepareRun(stateDir, { runId: 'wf-1', pid: process.pid, events: [{ type: 'run-start', runId: 'wf-1' }] })
+
+    assert.deepEqual(
+      perigeeRuns(stateDir).rows.map((row) => row[0]),
+      ['wf-1'],
+    )
   })
 })
